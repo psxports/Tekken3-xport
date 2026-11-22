@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <!-- <a href="https://psxports.to/T3/"><strong>Play Game</strong></a> -->
+  <a href="https://psxports.to/T3/"><strong>Play Game</strong></a>
 </p>
 
 ## Project Status
