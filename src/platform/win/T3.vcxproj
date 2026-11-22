@@ -31,10 +31,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\screen_presentation.c" />
+    <ClCompile Include="..\..\hd.c" />
     <ClCompile Include="..\..\game_math.c" />
     <ClCompile Include="..\..\extras_results.c" />
     <ClCompile Include="..\..\team.c" />
-    <ClCompile Include="..\..\audio.c" />
     <ClCompile Include="..\..\resource_files.c" />
     <ClCompile Include="..\..\resource_loading.c" />
     <ClCompile Include="..\..\resource_cache.c" />
@@ -94,7 +94,6 @@
     <ClCompile Include="..\..\sound.c" />
     <ClCompile Include="..\..\..\..\xport\src\psx_seq.c" />
     <ClInclude Include="..\..\game_functions.h" />
-    <ClInclude Include="..\..\audio.h" />
     <ClInclude Include="..\..\resource_files.h" />
     <ClInclude Include="..\..\resource_loading.h" />
     <ClInclude Include="..\..\resource_cache.h" />

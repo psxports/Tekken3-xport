@@ -5,7 +5,10 @@
 #include "match.h"
 #include "actor.h"
 
-enum { HUD_SIDE_COUNT = 2 };
+enum
+{
+    HUD_SIDE_COUNT = 2
+};
 
 typedef struct HUD_PORTRAIT
 {
@@ -31,6 +34,14 @@ typedef struct HUD_STATE
     uint32 streak_side;
     uint32 streak_wins;
 } HUD_STATE;
+
+typedef struct HUD_NATIVE_BAR
+{
+    float origin, y, boundary[4];
+    uint32 forward;
+} HUD_NATIVE_BAR;
+
+void hud_capture_native_segment(uint32 kind, uint32 side, uint32 segment, const void *packet, uint32 *ordering, const HUD_NATIVE_BAR *before, const HUD_NATIVE_BAR *current, uint32 color, uint16 clut);
 
 extern HUD_STATE hud_state;
 

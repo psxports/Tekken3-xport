@@ -1,6 +1,7 @@
 #include <stdlib.h>
 
 #include "game_functions.h"
+#include "hd.h"
 #include "frontend_assets.h"
 #include "boot_assets.h"
 #include "psx_gpu.h"
@@ -76,163 +77,163 @@ uint32 frontend_configure_match(uint32 mode, uint32 pad)
 
     switch (mode)
     {
-    case 0:
-        state->options.data.pause_enabled = (uint8)1;
-        state->options.data.join_enabled = (uint8)1;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.round_hud_variant = (uint8)1;
-        state->options.data.draw_winner_policy = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        state->options.data.early_result_policy = (uint8)0;
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.selection.data.skip = (uint8)0;
-        match_reset_result_totals();
-        break;
-    case 1:
-        state->options.data.pause_enabled = (uint8)1;
-        state->options.data.round_hud_variant = (uint8)1;
-        state->options.data.draw_winner_policy = (uint8)1;
-        state->options.data.early_result_policy = (uint8)1;
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.selection.data.skip = (uint8)1;
-        state->options.data.join_enabled = (uint8)0;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        match_control.human_enabled[1] = (uint16)1;
-        match_control.human_enabled[0] = (uint16)1;
-        state->variant.result.player[0].half[1] = (uint16)3;
-        state->variant.result.player[1].half[1] = (uint16)3;
-        state->variant.result.totals.half[0] = (uint16)0;
-        state->variant.result.player[0].half[0] = (uint16)0;
-        state->variant.result.player[1].half[0] = (uint16)0;
-        state->variant.result.opponent.word = (0xFFFFFFFF);
-        state->variant.result.recent_idx.word = (0xFFFFFFFF);
-        state->variant.result.stage_key.word = (0xFFFFFFFF);
-        break;
-    case 2:
-        state->options.data.pause_enabled = (uint8)1;
-        state->options.data.join_enabled = (uint8)1;
-        state->options.data.reset_selection_on_join = (uint8)1;
-        state->options.data.draw_winner_policy = (uint8)1;
-        state->options.data.restore_health = (uint8)1;
-        state->options.data.early_result_policy = (uint8)1;
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.selection.data.skip = (uint8)1;
-        state->options.data.round_hud_variant = (uint8)0;
-        state->round_limit = (uint8)0;
-        state->variant.team.team[0].total = (uint8)4;
-        state->variant.team.team[1].total = (uint8)4;
-        for (idx = 0; idx < 22; ++idx)
-            state->variant.team.frequency[21 - idx] = (uint16)0;
-        break;
-    case 3:
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.pause_enabled = (uint8)0;
-        state->options.data.join_enabled = (uint8)0;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.round_hud_variant = (uint8)0;
-        state->options.data.draw_winner_policy = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        state->options.data.early_result_policy = (uint8)0;
-        state->options.data.selection.data.skip = (uint8)0;
-        state->options.data.selection.data.change_character = (uint8)0;
-        match_control.difficulty = (uint16)1;
-        state->round_limit = (uint8)1;
-        match_control.round_time_setting = (uint16)2;
-        match_control.guard_damage = (uint16)0;
-        match_reset_result_totals();
-        break;
-    case 4:
-        state->options.data.round_hud_variant = (uint8)1;
-        state->options.data.restore_health = (uint8)1;
-        state->options.data.early_result_policy = (uint8)1;
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.pause_enabled = (uint8)0;
-        state->options.data.join_enabled = (uint8)0;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.draw_winner_policy = (uint8)0;
-        state->options.data.selection.data.skip = (uint8)0;
-        match_control.difficulty = (uint16)1;
-        state->round_limit = (uint8)0;
-        match_control.round_time_setting = (uint16)2;
-        match_control.guard_damage = (uint16)0;
-        state->variant.result.totals.word = (0);
-        state->variant.result.stage_key.word = (0);
-        state->variant.result.opponent.word = (0);
-        for (idx = 0; idx < 22; ++idx)
-            state->variant.result.defeat_count[21 - idx] = (uint16)0;
-        state->variant.result.recent_idx.word = (0);
-        for (idx = 0; idx < 4; ++idx)
-            state->variant.result.recent_character[3 - idx] = (22);
-        break;
-    case 5:
-        state->options.data.pause_enabled = (uint8)1;
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.join_enabled = (uint8)0;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.round_hud_variant = (uint8)0;
-        state->options.data.draw_winner_policy = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        state->options.data.early_result_policy = (uint8)0;
-        state->options.data.selection.data.skip = (uint8)0;
-        state->round_limit = (uint8)0;
-        match_control.round_time_setting = (uint16)5;
-        match_control.damage_disabled = (1);
-        match_control.guard_damage = (uint16)0;
-        goto finish;
-    case 6:
-        state->options.data.pause_enabled = (uint8)0;
-        state->options.data.join_enabled = (uint8)0;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.round_hud_variant = (uint8)0;
-        state->options.data.draw_winner_policy = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        state->options.data.early_result_policy = (uint8)1;
-        state->options.data.defeat_policy = (uint8)1;
-        state->options.data.selection.data.skip = (uint8)0;
-        pad_set_rumble_enabled(0, 0);
-        pad_set_rumble_enabled(1, 0);
-        match_control.round_time_setting = (uint16)2;
-        match_control.demo_active = (uint16)1;
-        frontend_select_demo_fighters();
-        goto finish;
-    case 7:
-        state->options.data.pause_enabled = (uint8)1;
-        state->options.data.join_enabled = (uint8)1;
-        state->options.data.draw_winner_policy = (uint8)1;
-        state->options.data.selection.data.skip = (uint8)1;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.round_hud_variant = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        state->options.data.early_result_policy = (uint8)0;
-        state->options.data.defeat_policy = (uint8)0;
-        match_control.round_time_setting = (uint16)5;
-        match_control.guard_damage = (uint16)0;
-        state->variant.result.player[0].half[1] = (uint16)3;
-        state->variant.result.player[1].half[1] = (uint16)3;
-        state->variant.result.totals.half[0] = (uint16)0;
-        state->variant.result.player[0].half[0] = (uint16)0;
-        state->variant.result.player[1].half[0] = (uint16)0;
-        state->variant.result.opponent.word = (0xFFFFFFFF);
-        state->variant.result.recent_idx.word = (0xFFFFFFFF);
-        state->variant.result.stage_key.word = (0xFFFFFFFF);
-        break;
-    case 8:
-        state->options.data.pause_enabled = (uint8)1;
-        state->options.data.join_enabled = (uint8)0;
-        state->options.data.reset_selection_on_join = (uint8)0;
-        state->options.data.round_hud_variant = (uint8)0;
-        state->options.data.draw_winner_policy = (uint8)0;
-        state->options.data.restore_health = (uint8)0;
-        state->options.data.early_result_policy = (uint8)0;
-        state->options.data.defeat_policy = (uint8)0;
-        state->options.data.selection.data.skip = (uint8)0;
-        match_control.round_time_setting = (uint16)4;
-        state->round_limit = (uint8)0;
-        match_control.guard_damage = (uint16)0;
-        break;
-    default:
-        goto finish;
+        case 0:
+            state->options.data.pause_enabled = (uint8)1;
+            state->options.data.join_enabled = (uint8)1;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.round_hud_variant = (uint8)1;
+            state->options.data.draw_winner_policy = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            state->options.data.early_result_policy = (uint8)0;
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.selection.data.skip = (uint8)0;
+            match_reset_result_totals();
+            break;
+        case 1:
+            state->options.data.pause_enabled = (uint8)1;
+            state->options.data.round_hud_variant = (uint8)1;
+            state->options.data.draw_winner_policy = (uint8)1;
+            state->options.data.early_result_policy = (uint8)1;
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.selection.data.skip = (uint8)1;
+            state->options.data.join_enabled = (uint8)0;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            match_control.human_enabled[1] = (uint16)1;
+            match_control.human_enabled[0] = (uint16)1;
+            state->variant.result.player[0].half[1] = (uint16)3;
+            state->variant.result.player[1].half[1] = (uint16)3;
+            state->variant.result.totals.half[0] = (uint16)0;
+            state->variant.result.player[0].half[0] = (uint16)0;
+            state->variant.result.player[1].half[0] = (uint16)0;
+            state->variant.result.opponent.word = (0xFFFFFFFF);
+            state->variant.result.recent_idx.word = (0xFFFFFFFF);
+            state->variant.result.stage_key.word = (0xFFFFFFFF);
+            break;
+        case 2:
+            state->options.data.pause_enabled = (uint8)1;
+            state->options.data.join_enabled = (uint8)1;
+            state->options.data.reset_selection_on_join = (uint8)1;
+            state->options.data.draw_winner_policy = (uint8)1;
+            state->options.data.restore_health = (uint8)1;
+            state->options.data.early_result_policy = (uint8)1;
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.selection.data.skip = (uint8)1;
+            state->options.data.round_hud_variant = (uint8)0;
+            state->round_limit = (uint8)0;
+            state->variant.team.team[0].total = (uint8)4;
+            state->variant.team.team[1].total = (uint8)4;
+            for (idx = 0; idx < 22; ++idx)
+                state->variant.team.frequency[21 - idx] = (uint16)0;
+            break;
+        case 3:
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.pause_enabled = (uint8)0;
+            state->options.data.join_enabled = (uint8)0;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.round_hud_variant = (uint8)0;
+            state->options.data.draw_winner_policy = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            state->options.data.early_result_policy = (uint8)0;
+            state->options.data.selection.data.skip = (uint8)0;
+            state->options.data.selection.data.change_character = (uint8)0;
+            match_control.difficulty = (uint16)1;
+            state->round_limit = (uint8)1;
+            match_control.round_time_setting = (uint16)2;
+            match_control.guard_damage = (uint16)0;
+            match_reset_result_totals();
+            break;
+        case 4:
+            state->options.data.round_hud_variant = (uint8)1;
+            state->options.data.restore_health = (uint8)1;
+            state->options.data.early_result_policy = (uint8)1;
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.pause_enabled = (uint8)0;
+            state->options.data.join_enabled = (uint8)0;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.draw_winner_policy = (uint8)0;
+            state->options.data.selection.data.skip = (uint8)0;
+            match_control.difficulty = (uint16)1;
+            state->round_limit = (uint8)0;
+            match_control.round_time_setting = (uint16)2;
+            match_control.guard_damage = (uint16)0;
+            state->variant.result.totals.word = (0);
+            state->variant.result.stage_key.word = (0);
+            state->variant.result.opponent.word = (0);
+            for (idx = 0; idx < 22; ++idx)
+                state->variant.result.defeat_count[21 - idx] = (uint16)0;
+            state->variant.result.recent_idx.word = (0);
+            for (idx = 0; idx < 4; ++idx)
+                state->variant.result.recent_character[3 - idx] = (22);
+            break;
+        case 5:
+            state->options.data.pause_enabled = (uint8)1;
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.join_enabled = (uint8)0;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.round_hud_variant = (uint8)0;
+            state->options.data.draw_winner_policy = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            state->options.data.early_result_policy = (uint8)0;
+            state->options.data.selection.data.skip = (uint8)0;
+            state->round_limit = (uint8)0;
+            match_control.round_time_setting = (uint16)5;
+            match_control.damage_disabled = (1);
+            match_control.guard_damage = (uint16)0;
+            goto finish;
+        case 6:
+            state->options.data.pause_enabled = (uint8)0;
+            state->options.data.join_enabled = (uint8)0;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.round_hud_variant = (uint8)0;
+            state->options.data.draw_winner_policy = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            state->options.data.early_result_policy = (uint8)1;
+            state->options.data.defeat_policy = (uint8)1;
+            state->options.data.selection.data.skip = (uint8)0;
+            pad_set_rumble_enabled(0, 0);
+            pad_set_rumble_enabled(1, 0);
+            match_control.round_time_setting = (uint16)2;
+            match_control.demo_active = (uint16)1;
+            frontend_select_demo_fighters();
+            goto finish;
+        case 7:
+            state->options.data.pause_enabled = (uint8)1;
+            state->options.data.join_enabled = (uint8)1;
+            state->options.data.draw_winner_policy = (uint8)1;
+            state->options.data.selection.data.skip = (uint8)1;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.round_hud_variant = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            state->options.data.early_result_policy = (uint8)0;
+            state->options.data.defeat_policy = (uint8)0;
+            match_control.round_time_setting = (uint16)5;
+            match_control.guard_damage = (uint16)0;
+            state->variant.result.player[0].half[1] = (uint16)3;
+            state->variant.result.player[1].half[1] = (uint16)3;
+            state->variant.result.totals.half[0] = (uint16)0;
+            state->variant.result.player[0].half[0] = (uint16)0;
+            state->variant.result.player[1].half[0] = (uint16)0;
+            state->variant.result.opponent.word = (0xFFFFFFFF);
+            state->variant.result.recent_idx.word = (0xFFFFFFFF);
+            state->variant.result.stage_key.word = (0xFFFFFFFF);
+            break;
+        case 8:
+            state->options.data.pause_enabled = (uint8)1;
+            state->options.data.join_enabled = (uint8)0;
+            state->options.data.reset_selection_on_join = (uint8)0;
+            state->options.data.round_hud_variant = (uint8)0;
+            state->options.data.draw_winner_policy = (uint8)0;
+            state->options.data.restore_health = (uint8)0;
+            state->options.data.early_result_policy = (uint8)0;
+            state->options.data.defeat_policy = (uint8)0;
+            state->options.data.selection.data.skip = (uint8)0;
+            match_control.round_time_setting = (uint16)4;
+            state->round_limit = (uint8)0;
+            match_control.guard_damage = (uint16)0;
+            break;
+        default:
+            goto finish;
     }
     score_flow_show_usage();
 finish:
@@ -255,60 +256,69 @@ void frontend_draw_background(uint32 draw_mode)
     FUNCTION_MARKER(0x800DA4BC, "SLUS_004.02-BNS-logical-05");
     switch (draw_mode)
     {
-    case 0:
-        ordering = graphics_ui_ordering_entry(0);
-        cursor = work_memory.packet_cursor;
-        result = graphics_append_native_three_word_packet(ordering, cursor, 0x60000000, 0, 0x01E00170);
-        work_memory.packet_cursor = result;
-        return;
-    case 1:
-    case 7:
-        return;
-    case 2:
-        pad_draw_start_prompt();
-        /* Fall through */
-    case 3:
-        cursor = work_memory.packet_cursor;
-        ordering = graphics_ui_ordering_entry(0);
-        result = spr_draw_tex_rect(ordering + 7, cursor, 151, 388, 72, 16, 800, 0, 0x7820, 0);
-        work_memory.packet_cursor = result;
-        /* Fall through */
-    case 4:
-        frontend_draw_copyright();
-        /* Fall through */
-    case 5:
-        clut = 0x7EA0;
-        break;
-    case 6:
-        clut = 0x7D20;
-        break;
-    default:
-        ordering = graphics_ui_ordering_entry(0);
-        cursor = work_memory.packet_cursor;
-        result = scr_append_fade(ordering + 7, cursor, 0);
-        work_memory.packet_cursor = result;
-        return;
+        case 0:
+            ordering = graphics_ui_ordering_entry(0);
+            cursor = work_memory.packet_cursor;
+            result = scr_append_opaque_backdrop(ordering, cursor, 0);
+            work_memory.packet_cursor = result;
+            return;
+        case 1:
+        case 7:
+            return;
+        case 2:
+            pad_draw_start_prompt();
+            /* Fall through */
+        case 3:
+            cursor = work_memory.packet_cursor;
+            ordering = graphics_ui_ordering_entry(0);
+            result = spr_draw_tex_rect(ordering + 7, cursor, 151, 388, 72, 16, 800, 0, 0x7820, 0);
+            work_memory.packet_cursor = result;
+            /* Fall through */
+        case 4:
+            frontend_draw_copyright();
+            /* Fall through */
+        case 5:
+            clut = 0x7EA0;
+            break;
+        case 6:
+            clut = 0x7D20;
+            break;
+        default:
+            ordering = graphics_ui_ordering_entry(0);
+            cursor = work_memory.packet_cursor;
+            result = scr_append_fade(ordering + 7, cursor, 0);
+            work_memory.packet_cursor = result;
+            return;
     }
 
     ordering = graphics_ui_ordering_entry(0);
     cursor = work_memory.packet_cursor;
+    hd_ui_backdrop_region(0, 128, 256, 0);
     result = spr_draw_tex_rect(ordering, cursor, 0, 0, 128, 256, 512, 0, clut, 128);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = result;
+    hd_ui_backdrop_region(128, 128, 256, 0);
     result = spr_draw_tex_rect(ordering, result, 128, 0, 128, 256, 576, 0, clut + 0x40, 128);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = result;
+    hd_ui_backdrop_region(0, 112, 256, 0);
     result = spr_draw_tex_rect(ordering, result, 256, 0, 112, 256, 640, 0, clut + 0x80, 128);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = result;
+    hd_ui_backdrop_region(0, 128, 224, 0);
     result = spr_draw_tex_rect(ordering, result, 0, 256, 128, 224, 512, 256, clut + 0xC0, 128);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = result;
+    hd_ui_backdrop_region(128, 128, 224, 0);
     result = spr_draw_tex_rect(ordering, result, 128, 256, 128, 224, 576, 256, clut + 0x100, 128);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = result;
+    hd_ui_backdrop_region(0, 112, 224, 0);
     result = spr_draw_tex_rect(ordering, result, 256, 256, 112, 224, 640, 256, clut + 0x140, 128);
     work_memory.packet_cursor = result;
+    hd_ui_backdrop_end();
+    if (draw_mode == 5 || draw_mode == 6)
+        frame_clock.rebuild_scene = draw_mode == 5 ? FRAME_REBUILD_MAIN_MENU : FRAME_REBUILD_OPTIONS;
 }
 
 uint32 frontend_apply_disp_settings(void)
@@ -320,7 +330,7 @@ uint32 frontend_apply_disp_settings(void)
     x = game_settings.scr_x;
     y = game_settings.scr_y;
     gs_set_display_screen(&(PSX_RECT){(sint8)x, (sint8)y, 258, 240});
-    return frame_clock_update_timer_target();
+    return 0x80090000;
 }
 
 static uint32 frontend_match_resource_file(uint32 mode)
@@ -328,21 +338,21 @@ static uint32 frontend_match_resource_file(uint32 mode)
     FUNCTION_MARKER(0x800DAEC8, "SLUS_004.02-BNS-logical-05");
     switch (mode)
     {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 6:
-        return 0;
-    case 5:
-        return 1;
-    case 7:
-        return 3;
-    case 8:
-        return 2;
-    default:
-        return game_exit(1);
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 6:
+            return 0;
+        case 5:
+            return 1;
+        case 7:
+            return 3;
+        case 8:
+            return 2;
+        default:
+            return game_exit(1);
     }
 }
 
@@ -406,8 +416,7 @@ uint32 frontend_draw_selection_highlight(uint32 x, uint32 y, uint32 width, uint3
     }
     else
         color = 0x00FF4020;
-    cursor = graphics_append_native_three_word_packet(ordering, cursor, color | 0x60000000,
-        ((x - 3) & 0xFFFF) | ((y - 3) << 16), ((width + 6) & 0xFFFF) | 0x00160000);
+    cursor = graphics_append_native_three_word_packet(ordering, cursor, color | 0x60000000, ((x - 3) & 0xFFFF) | ((y - 3) << 16), ((width + 6) & 0xFFFF) | 0x00160000);
     work_memory.packet_cursor = cursor;
     return cursor;
 }
@@ -464,13 +473,10 @@ uint32 frontend_load_texs(void)
     FUNCTION_MARKER(0x800DB12C, "SLUS_004.02-BNS-logical-05");
     frame_clock_adjust_draw_hold(1);
     scratch = malloc(TIM_DECOMPRESSED_LIMIT);
-    tim_load_archive(scratch ? frontend_menu_texs.data : NULL,
-        frontend_menu_texs.bytes, scratch);
-    tim_load_archive(scratch ? boot_font_archive.data : NULL,
-        boot_font_archive.size, scratch);
+    tim_load_archive(scratch ? frontend_menu_texs.data : NULL, frontend_menu_texs.bytes, scratch);
+    tim_load_archive(scratch ? boot_font_archive.data : NULL, boot_font_archive.size, scratch);
     if (game_settings.alternate_menu_style)
-        tim_load_compressed(scratch ? frontend_alternate_tex.data : NULL,
-            frontend_alternate_tex.bytes, scratch, &initialized_bytes);
+        tim_load_compressed(scratch ? frontend_alternate_tex.data : NULL, frontend_alternate_tex.bytes, scratch, &initialized_bytes);
     free(scratch);
     return frame_clock_adjust_draw_hold(0);
 }
@@ -494,133 +500,131 @@ void frontend_attract_update(void)
     phase = (sint16)game_flow.phase;
     switch (phase)
     {
-    case 0:
-        x = game_settings.scr_x;
-        y = game_settings.scr_y;
-        gs_set_display_screen(&(PSX_RECT){(sint8)x, (sint8)y, 258, 240});
-        frame_clock_update_timer_target();
-        frontend_clear_letterbox();
-        frontend_attract.movie_result = (0);
-        val = game_flow.frontend_cycle;
-        if (val == 2)
-        {
-            frontend_attract.movie_selection = (1);
-            game_flow.phase = (uint16)1;
-        }
-        else if (val == 3)
-            game_flow.phase = (uint16)3;
-        else
-        {
-            frontend_attract.movie_selection = (0);
-            game_flow.phase = (uint16)1;
-        }
-        frontend_attract.draw_mode = (8);
-        game_flow.timer = (0);
-        break;
-    case 1:
-        val = frontend_attract.movie_selection;
-        frontend_attract.draw_mode = (1);
-        frontend_prepare_movie(val & 1);
-        game_flow.phase = (uint16)2;
-        break;
-    case 2:
-        do
-        {
-            result = frontend_poll_movie();
-            frontend_attract.movie_result = (result);
-            if ((sint32)result > 0)
-                game_flow.phase = (uint16)6;
-        } while (media_is_render_held());
-        break;
-    case 3:
-        frontend_attract.draw_mode = (0);
-        game_flow.timer = (0);
-        game_flow.phase = (uint16)4;
-        /* Fall through */
-    case 4:
-        val = game_flow.timer;
-        next = val + 10;
-        game_flow.timer = (next);
-        if ((sint32)next < 256)
-        {
-            ordering = graphics_ui_ordering_entry(0);
-            cursor = work_memory.packet_cursor;
-            result = scr_append_fade(ordering + 3, cursor, (val + 266));
-            work_memory.packet_cursor = result;
-            break;
-        }
-        game_flow.timer = (0);
-        game_flow.phase = (uint16)5;
-        /* Fall through */
-    case 5:
-        ordering = graphics_ui_ordering_entry(0);
-        cursor = work_memory.packet_cursor;
-        result = scr_append_fade(ordering + 3, cursor, 512);
-        val = game_flow.timer;
-        work_memory.packet_cursor = result;
-        next = val + 1;
-        game_flow.timer = (next);
-        if ((sint32)next >= 11)
-            game_flow.phase = (uint16)6;
-        break;
-    case 6:
-        frontend_attract.draw_mode = (5);
-        game_flow.timer = (256);
-        game_flow.phase = (uint16)7;
-        /* Fall through */
-    case 7:
-        val = game_flow.timer;
-        if ((sint32)val > 0)
-        {
-            cursor = work_memory.packet_cursor;
-            ordering = graphics_ui_ordering_entry(0);
-            game_flow.timer = (val - 3);
-            result = scr_append_fade(ordering + 3, cursor, (val + 253));
-            work_memory.packet_cursor = result;
-        }
-        else
-        {
-            game_flow.timer = (300);
-            game_flow.phase = (uint16)8;
-        }
-        break;
-    case 8:
-        val = game_flow.timer;
-        frontend_attract.draw_mode = (2);
-        next = val - 1;
-        game_flow.timer = (next);
-        if (next == 0)
-        {
-            game_flow.timer = (256);
-            game_flow.phase = (uint16)9;
-        }
-        break;
-    case 9:
-        val = game_flow.timer;
-        if ((sint32)val > 0)
-        {
-            cursor = work_memory.packet_cursor;
-            ordering = graphics_ui_ordering_entry(0);
-            next = val - 8;
-            game_flow.timer = (next);
-            result = scr_append_fade(ordering + 7, cursor, next);
-            work_memory.packet_cursor = result;
-        }
-        else
-        {
+        case 0:
+            x = game_settings.scr_x;
+            y = game_settings.scr_y;
+            gs_set_display_screen(&(PSX_RECT){(sint8)x, (sint8)y, 258, 240});
+            frontend_clear_letterbox();
+            frontend_attract.movie_result = (0);
+            val = game_flow.frontend_cycle;
+            if (val == 2)
+            {
+                frontend_attract.movie_selection = (1);
+                game_flow.phase = (uint16)1;
+            }
+            else if (val == 3)
+                game_flow.phase = (uint16)3;
+            else
+            {
+                frontend_attract.movie_selection = (0);
+                game_flow.phase = (uint16)1;
+            }
             frontend_attract.draw_mode = (8);
-            game_flow.phase = (uint16)10;
-        }
-        break;
-    default:
+            game_flow.timer = (0);
+            break;
+        case 1:
+            val = frontend_attract.movie_selection;
+            frontend_attract.draw_mode = (1);
+            frontend_prepare_movie(val & 1);
+            game_flow.phase = (uint16)2;
+            break;
+        case 2:
+            do
+            {
+                result = frontend_poll_movie();
+                frontend_attract.movie_result = (result);
+                if ((sint32)result > 0)
+                    game_flow.phase = (uint16)6;
+            } while (media_is_render_held());
+            break;
+        case 3:
+            frontend_attract.draw_mode = (0);
+            game_flow.timer = (0);
+            game_flow.phase = (uint16)4;
+            /* Fall through */
+        case 4:
+            val = game_flow.timer;
+            next = val + 10;
+            game_flow.timer = (next);
+            if ((sint32)next < 256)
+            {
+                ordering = graphics_ui_ordering_entry(0);
+                cursor = work_memory.packet_cursor;
+                result = scr_append_fade(ordering + 3, cursor, (val + 266));
+                work_memory.packet_cursor = result;
+                break;
+            }
+            game_flow.timer = (0);
+            game_flow.phase = (uint16)5;
+            /* Fall through */
+        case 5:
+            ordering = graphics_ui_ordering_entry(0);
+            cursor = work_memory.packet_cursor;
+            result = scr_append_fade(ordering + 3, cursor, 512);
+            val = game_flow.timer;
+            work_memory.packet_cursor = result;
+            next = val + 1;
+            game_flow.timer = (next);
+            if ((sint32)next >= 11)
+                game_flow.phase = (uint16)6;
+            break;
+        case 6:
+            frontend_attract.draw_mode = (5);
+            game_flow.timer = (256);
+            game_flow.phase = (uint16)7;
+            /* Fall through */
+        case 7:
+            val = game_flow.timer;
+            if ((sint32)val > 0)
+            {
+                cursor = work_memory.packet_cursor;
+                ordering = graphics_ui_ordering_entry(0);
+                game_flow.timer = (val - 3);
+                result = scr_append_fade(ordering + 3, cursor, (val + 253));
+                work_memory.packet_cursor = result;
+            }
+            else
+            {
+                game_flow.timer = (300);
+                game_flow.phase = (uint16)8;
+            }
+            break;
+        case 8:
+            val = game_flow.timer;
+            frontend_attract.draw_mode = (2);
+            next = val - 1;
+            game_flow.timer = (next);
+            if (next == 0)
+            {
+                game_flow.timer = (256);
+                game_flow.phase = (uint16)9;
+            }
+            break;
+        case 9:
+            val = game_flow.timer;
+            if ((sint32)val > 0)
+            {
+                cursor = work_memory.packet_cursor;
+                ordering = graphics_ui_ordering_entry(0);
+                next = val - 8;
+                game_flow.timer = (next);
+                result = scr_append_fade(ordering + 7, cursor, next);
+                work_memory.packet_cursor = result;
+            }
+            else
+            {
+                frontend_attract.draw_mode = (8);
+                game_flow.phase = (uint16)10;
+            }
+            break;
+        default:
         {
-            tim_load_archive(frontend_default_tex.data,
-                frontend_default_tex.bytes, NULL);
+            tim_load_archive(frontend_default_tex.data, frontend_default_tex.bytes, NULL);
         }
-        game_flow_advance_cycle();
-        frontend_attract.draw_mode = (8);
-        frontend_configure_match(6, 0);
-        break;
+            game_flow_advance_cycle();
+            frontend_attract.draw_mode = (8);
+            frontend_configure_match(6, 0);
+            break;
     }
 
     if (pad_any_start_pressed() || frontend_attract.movie_result == 0xFFFFFFFF)

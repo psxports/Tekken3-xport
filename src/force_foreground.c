@@ -2,6 +2,7 @@
 
 #include "force.h"
 #include "game_functions.h"
+#include "hd.h"
 #include "psx_gpu.h"
 
 typedef struct FORCE_FOREGROUND
@@ -50,9 +51,7 @@ uint32 force_init_foreground(const uint8 *cfg, uint32 size)
     width = (uint32)cfg[0] | ((uint32)cfg[1] << 8);
     height = (uint32)cfg[2] | ((uint32)cfg[3] << 8);
     cells = width * height;
-    if (width < 3 || height == 0 || height > 5 ||
-        cells > sizeof(force_foreground.tiles) / sizeof(force_foreground.tiles[0]) ||
-        cells > (size - 4) / 4)
+    if (width < 3 || height == 0 || height > 5 || cells > sizeof(force_foreground.tiles) / sizeof(force_foreground.tiles[0]) || cells > (size - 4) / 4)
         abort();
     stage = stage_selection.stage - 15;
     force_foreground.stage = stage;
@@ -60,28 +59,36 @@ uint32 force_init_foreground(const uint8 *cfg, uint32 size)
     force_foreground.rows = height;
     tiles = cfg + 4;
     pals = tiles + cells * 2;
-    for (cell = 0; cell < cells; ++cell) {
+    for (cell = 0; cell < cells; ++cell)
+    {
         force_foreground.tiles[cell] = (uint16)((uint32)tiles[0] | ((uint32)tiles[1] << 8));
         force_foreground.pals[cell] = (uint16)((uint32)pals[0] | ((uint32)pals[1] << 8));
         tiles += 2;
         pals += 2;
     }
     force_foreground.scroll_divisor = 20;
-    if (stage == 3) {
+    if (stage == 3)
+    {
         force_foreground.angle = (216);
         force_foreground.bucket = (1022);
-    } else {
+    }
+    else
+    {
         force_foreground.angle = (0);
         force_foreground.bucket = (1008);
     }
     if (force_script.boss_stage)
         force_foreground.bucket = (1008);
-    for (buffer = 0; buffer < 2; ++buffer) {
+    for (buffer = 0; buffer < 2; ++buffer)
+    {
         spr = force_foreground_packets.sprs[buffer];
-        if (((sint32)force_foreground.rows) > 0) {
+        if (((sint32)force_foreground.rows) > 0)
+        {
             row = 0;
-            do {
-                for (idx = 0; idx < 7; ++idx) {
+            do
+            {
+                for (idx = 0; idx < 7; ++idx)
+                {
                     spr->rgbc.r = (uint8)128;
                     spr->rgbc.g = (uint8)128;
                     spr->rgbc.b = (uint8)128;
@@ -94,9 +101,11 @@ uint32 force_init_foreground(const uint8 *cfg, uint32 size)
                 ++row;
             } while ((sint32)row < ((sint32)force_foreground.rows));
         }
-        if (force_foreground.stage == 3 || force_script.boss_stage) {
+        if (force_foreground.stage == 3 || force_script.boss_stage)
+        {
             mask = &force_foreground_packets.mask[buffer];
-            if (!force_script.boss_stage) {
+            if (!force_script.boss_stage)
+            {
                 mask->w = (sint16)272;
                 mask->h = (sint16)100;
             }
@@ -106,7 +115,8 @@ uint32 force_init_foreground(const uint8 *cfg, uint32 size)
             mask->rgbc.g = (uint8)0;
             mask->rgbc.b = (uint8)0;
             setTile(mask);
-            for (idx = 0; idx < 3; ++idx) {
+            for (idx = 0; idx < 3; ++idx)
+            {
                 mask = &force_foreground_packets.bottom[buffer][idx];
                 mask->rgbc.r = (uint8)0;
                 mask->rgbc.g = (uint8)0;
@@ -117,6 +127,9 @@ uint32 force_init_foreground(const uint8 *cfg, uint32 size)
             }
         }
     }
+    HD_FORCE_FOREGROUND_SOURCE source = {.tiles = force_foreground.tiles, .pals = force_foreground.pals, .columns = force_foreground.columns, .rows = force_foreground.rows, .stage = force_foreground.stage, .boss = force_script.boss_stage, .bucket = force_foreground.bucket, .scroll_divisor = force_foreground.scroll_divisor, .cosine = (float)rcos(force_foreground.angle & 0xfff) / 4096.0f, .sine = (float)rsin(force_foreground.angle & 0xfff) / 4096.0f};
+
+    hd_prepare_force_foreground(&source);
     force_court.proj_x = (0);
     return 0x800B0000;
 }
@@ -126,7 +139,7 @@ uint32 force_draw_foreground(void)
     WORK_ORDERING_TABLE *owner_header;
     VECTOR input;
     VECTOR rotated;
-    SVECTOR origin = { 0 };
+    SVECTOR origin = {0};
     MATRIX matrix;
     sint32 scr;
     sint32 proj;
@@ -180,8 +193,13 @@ uint32 force_draw_foreground(void)
     height = (force_foreground.rows);
     base_y = (uint32)(scr >> 16) - ((uint32)height << 6);
     first_column = ((sint32)offset / 64);
-    if (force_foreground.stage == 3 || force_script.boss_stage) {
-        if (force_script.boss_stage) {
+    const HD_FORCE_FOREGROUND_PACKETS native_packets = {.data = {force_foreground_packets.sprs[buffer], force_foreground_packets.commands[buffer], &force_foreground_packets.mask[buffer], force_foreground_packets.bottom[buffer]}, .bytes = {sizeof(force_foreground_packets.sprs[buffer]), sizeof(force_foreground_packets.commands[buffer]), sizeof(force_foreground_packets.mask[buffer]), sizeof(force_foreground_packets.bottom[buffer])}};
+
+    hd_capture_force_foreground(&camera_state.matrix.data, &input, buffer, &native_packets);
+    if (force_foreground.stage == 3 || force_script.boss_stage)
+    {
+        if (force_script.boss_stage)
+        {
             mask = &force_foreground_packets.mask[frame_clock.draw_bank];
             mask->w = (sint16)368;
             mask->h = (sint16)((uint32)(scr >> 16) - 16);
@@ -210,15 +228,18 @@ uint32 force_draw_foreground(void)
     if (height <= 0)
         return height;
     row = 0;
-    do {
+    do
+    {
         uint32 column = first_column;
         uint32 x = x_start;
         uint32 y = row_y;
         uint32 cell;
         SPRT *spr = spr_cursor;
         DR_TPAGE *command = command_cursor;
-        for (cell = 0; cell < 7; ++cell) {
-            if ((sint32)y >= -262144 && (sint32)y <= 1966080) {
+        for (cell = 0; cell < 7; ++cell)
+        {
+            if ((sint32)y >= -262144 && (sint32)y <= 1966080)
+            {
                 uint32 remainder;
                 uint32 tile_idx;
                 uint32 tile;
@@ -252,11 +273,13 @@ uint32 force_draw_foreground(void)
                 ordering = graphics_game_ordering_entry(owner_header, bucket);
                 AddPrim(ordering, packet);
             }
-            if (force_foreground.stage == 3 && row == force_foreground.rows - 1) {
+            if (force_foreground.stage == 3 && row == force_foreground.rows - 1)
+            {
                 uint32 remainder;
                 columns = force_foreground.columns;
                 remainder = column - camera_divide(column, columns) * columns;
-                if (!remainder) {
+                if (!remainder)
+                {
                     buffer = frame_clock.draw_bank;
                     mask = &force_foreground_packets.bottom[buffer][bottom_count];
                     mask->p[0].x = (sint16)((uint32)((sint32)x / 4096));

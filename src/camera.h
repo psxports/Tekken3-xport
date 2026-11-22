@@ -10,7 +10,8 @@
 #include "psx.h"
 #include "actor_contact.h"
 
-enum {
+enum
+{
     CAMERA_HIT_CHOICE_COUNT = 5,
     CAMERA_HIT_GROUP_COUNT = 3,
     CAMERA_HIT_RULE_COUNT = 4
@@ -23,6 +24,7 @@ typedef struct CAMERA_HIT_WEIGHT_STATE
 } CAMERA_HIT_WEIGHT_STATE;
 
 extern CAMERA_HIT_WEIGHT_STATE camera_hit_weights;
+int camera_render_pose(VECTORF *angles, VECTORF *position);
 extern const CAMERA_HIT_WEIGHT_STATE camera_hit_weight_defaults;
 uint32 camera_prepare_hit_weights(void);
 
@@ -30,16 +32,20 @@ typedef struct CAMERA_TRACK_FRAME
 {
     union
     {
-        struct { uint16 eye[3]; uint16 target[3]; };
+        struct
+        {
+            uint16 eye[3];
+            uint16 target[3];
+        };
+
         uint16 coords[6];
     };
+
     uint16 depth;
     uint16 distance;
 } CAMERA_TRACK_FRAME;
 
-typedef char CAMERA_TRACK_FRAME_LAYOUT[(sizeof(CAMERA_TRACK_FRAME) == 16 &&
-    offsetof(CAMERA_TRACK_FRAME, eye) == 0 && offsetof(CAMERA_TRACK_FRAME, target) == 6 &&
-    offsetof(CAMERA_TRACK_FRAME, depth) == 12 && offsetof(CAMERA_TRACK_FRAME, distance) == 14) ? 1 : -1];
+typedef char CAMERA_TRACK_FRAME_LAYOUT[(sizeof(CAMERA_TRACK_FRAME) == 16 && offsetof(CAMERA_TRACK_FRAME, eye) == 0 && offsetof(CAMERA_TRACK_FRAME, target) == 6 && offsetof(CAMERA_TRACK_FRAME, depth) == 12 && offsetof(CAMERA_TRACK_FRAME, distance) == 14) ? 1 : -1];
 
 typedef struct CAMERA_ANCHOR
 {
@@ -63,6 +69,7 @@ typedef union CAMERA_VIEW
         sint32 yaw;
         sint32 distance;
     } data;
+
     uint32 word[6];
 } CAMERA_VIEW;
 
@@ -108,6 +115,7 @@ typedef union CAMERA_TRANSFORM
         CAMERA_ANCHOR pos;
         uint32 private_tail;
     } data;
+
     uint32 word[9];
 } CAMERA_TRANSFORM;
 
@@ -149,14 +157,7 @@ typedef struct CAMERA_RETURN_TRACK
     sint16 yaw[4];
 } CAMERA_RETURN_TRACK;
 
-typedef char CAMERA_RETURN_TRACK_LAYOUT[(sizeof(CAMERA_RETURN_TRACK) == 32 &&
-    offsetof(CAMERA_RETURN_TRACK, total_ticks) == 2 &&
-    offsetof(CAMERA_RETURN_TRACK, prepare_ticks) == 4 &&
-    offsetof(CAMERA_RETURN_TRACK, blend_ticks) == 6 &&
-    offsetof(CAMERA_RETURN_TRACK, start_radius) == 8 &&
-    offsetof(CAMERA_RETURN_TRACK, end_radius) == 12 &&
-    offsetof(CAMERA_RETURN_TRACK, pitch) == 16 &&
-    offsetof(CAMERA_RETURN_TRACK, yaw) == 24) ? 1 : -1];
+typedef char CAMERA_RETURN_TRACK_LAYOUT[(sizeof(CAMERA_RETURN_TRACK) == 32 && offsetof(CAMERA_RETURN_TRACK, total_ticks) == 2 && offsetof(CAMERA_RETURN_TRACK, prepare_ticks) == 4 && offsetof(CAMERA_RETURN_TRACK, blend_ticks) == 6 && offsetof(CAMERA_RETURN_TRACK, start_radius) == 8 && offsetof(CAMERA_RETURN_TRACK, end_radius) == 12 && offsetof(CAMERA_RETURN_TRACK, pitch) == 16 && offsetof(CAMERA_RETURN_TRACK, yaw) == 24) ? 1 : -1];
 
 struct POSE_COMPRESSED_WORD;
 

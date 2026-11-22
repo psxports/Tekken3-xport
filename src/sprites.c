@@ -1,4 +1,5 @@
 #include "game_functions.h"
+#include "hd.h"
 #include "render_scratch.h"
 
 static const uint16 spr_page_limits[4][2] = {
@@ -22,43 +23,11 @@ static const uint32 spr_portrait_pal[4][3] = {
 };
 
 static const uint32 spr_portrait_lines[10][3] = {
-    {0x00000000, 0x00000001, 0x00000022},
-    {0x00000001, 0x00010001, 0x00010022},
-    {0x00000002, 0x00020001, 0x00020022},
-    {0x00000002, 0x003D0001, 0x003D0022},
-    {0x00000001, 0x003E0001, 0x003E0022},
-    {0x00000000, 0x003F0001, 0x003F0022},
-    {0x00000000, 0x00000000, 0x003F0000},
-    {0x00000000, 0x00000023, 0x003F0023},
-    {0x00000002, 0x00030001, 0x003C0001},
-    {0x00000002, 0x00030022, 0x003C0022},
+    {0x00000000, 0x00000001, 0x00000022}, {0x00000001, 0x00010001, 0x00010022}, {0x00000002, 0x00020001, 0x00020022}, {0x00000002, 0x003D0001, 0x003D0022}, {0x00000001, 0x003E0001, 0x003E0022}, {0x00000000, 0x003F0001, 0x003F0022}, {0x00000000, 0x00000000, 0x003F0000}, {0x00000000, 0x00000023, 0x003F0023}, {0x00000002, 0x00030001, 0x003C0001}, {0x00000002, 0x00030022, 0x003C0022},
 };
 
 static const SPRITE_PORTRAIT_IMAGE spr_portrait_images[24] = {
-    {0x78101880, 0x0000008E},
-    {0x785018A0, 0x0000008E},
-    {0x789018C0, 0x0000008E},
-    {0x78D018E0, 0x0000008E},
-    {0x79105280, 0x0000008E},
-    {0x795052A0, 0x0000008E},
-    {0x799052C0, 0x0000008E},
-    {0x79D052E0, 0x0000008E},
-    {0x7A108C80, 0x0000008E},
-    {0x7A508CA0, 0x0000008E},
-    {0x7A908CC0, 0x0000008E},
-    {0x7AD08CE0, 0x0000008E},
-    {0x7B10C680, 0x0000008E},
-    {0x7B50C6A0, 0x0000008E},
-    {0x7B90C6C0, 0x0000008E},
-    {0x7BD0C6E0, 0x0000008E},
-    {0x7C101860, 0x0000008E},
-    {0x7C505260, 0x0000008E},
-    {0x7C908C60, 0x0000008E},
-    {0x7CD0C660, 0x0000008E},
-    {0x7D100080, 0x0000008E},
-    {0x7D100080, 0x0000008E},
-    {0x7F1B0EA0, 0x0000000F},
-    {0x7F1A0EA0, 0x0000000F},
+    {0x78101880, 0x0000008E}, {0x785018A0, 0x0000008E}, {0x789018C0, 0x0000008E}, {0x78D018E0, 0x0000008E}, {0x79105280, 0x0000008E}, {0x795052A0, 0x0000008E}, {0x799052C0, 0x0000008E}, {0x79D052E0, 0x0000008E}, {0x7A108C80, 0x0000008E}, {0x7A508CA0, 0x0000008E}, {0x7A908CC0, 0x0000008E}, {0x7AD08CE0, 0x0000008E}, {0x7B10C680, 0x0000008E}, {0x7B50C6A0, 0x0000008E}, {0x7B90C6C0, 0x0000008E}, {0x7BD0C6E0, 0x0000008E}, {0x7C101860, 0x0000008E}, {0x7C505260, 0x0000008E}, {0x7C908C60, 0x0000008E}, {0x7CD0C660, 0x0000008E}, {0x7D100080, 0x0000008E}, {0x7D100080, 0x0000008E}, {0x7F1B0EA0, 0x0000000F}, {0x7F1A0EA0, 0x0000000F},
 };
 
 uint32 spr_draw_portrait_border(uint32 *ordering, uint32 packet, uint32 x, uint32 y, uint32 flags)
@@ -72,7 +41,8 @@ uint32 spr_draw_portrait_border(uint32 *ordering, uint32 packet, uint32 x, uint3
     for (idx = 0; idx != 3; ++idx)
         colors[idx] = graphics_scale_rgb(spr_portrait_pal[flags & 3][idx], intensity << 1) | 0x40000000;
     pos = (x & 0xFFFF) | (y << 16);
-    for (idx = 0; idx != 10; ++idx) {
+    for (idx = 0; idx != 10; ++idx)
+    {
         first_xy = spr_portrait_lines[idx][1];
         second_xy = spr_portrait_lines[idx][2];
         color_idx = spr_portrait_lines[idx][0];
@@ -174,7 +144,8 @@ uint32 spr_draw_tex_rect(uint32 *ordering, uint32 packet, uint32 x, uint32 y, ui
         scratch->chunk_height = (uint16)(256 - (tex_origin_y & 255));
     if (!(height & 0xFFFF))
         return packet;
-    do {
+    do
+    {
         uint32 available = scratch->remaining_height;
         uint32 extent = scratch->chunk_height;
         uint32 shifted;
@@ -189,9 +160,11 @@ uint32 spr_draw_tex_rect(uint32 *ordering, uint32 packet, uint32 x, uint32 y, ui
         if (shifted & 255)
             scratch->chunk_width = (uint16)(256 - (shifted & 255));
         remaining_x = scratch->remaining_width;
-        if (remaining_x) {
+        if (remaining_x)
+        {
             uint32 *ordering_tag = ordering;
-            do {
+            do
+            {
                 uint32 rows;
                 uint32 span;
                 uint32 scr_y;
@@ -214,7 +187,8 @@ uint32 spr_draw_tex_rect(uint32 *ordering, uint32 packet, uint32 x, uint32 y, ui
                 mask = scratch->row_mask;
                 if (tex_y & mask)
                     span -= tex_y & mask;
-                while (rows & 0xFFFF) {
+                while (rows & 0xFFFF)
+                {
                     uint32 columns;
                     uint32 limit;
                     uint32 horizontal_mask;
@@ -228,8 +202,10 @@ uint32 spr_draw_tex_rect(uint32 *ordering, uint32 packet, uint32 x, uint32 y, ui
                     horizontal_mask = scratch->column_mask;
                     if (tex_x & horizontal_mask)
                         limit -= tex_x & horizontal_mask;
-                    if (columns & 0xFFFF) {
-                        do {
+                    if (columns & 0xFFFF)
+                    {
+                        do
+                        {
                             uint32 uv = tex_x | tex_y;
                             uint32 xy;
                             uint32 size;
@@ -254,6 +230,7 @@ uint32 spr_draw_tex_rect(uint32 *ordering, uint32 packet, uint32 x, uint32 y, ui
                             words[0] = (tag & 0xFFFFFF) | 0x04000000;
                             tag = *ordering_tag;
                             *ordering_tag = ui_packet_link(packet, words) | (tag & 0xFF000000);
+                            hd_capture_ui_rectangle(words, 20, command, xy, size, uv, 0, 1);
                             limit = scratch->column_span;
                             packet += 20;
                         } while (columns & 0xFFFF);

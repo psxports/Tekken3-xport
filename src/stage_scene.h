@@ -6,12 +6,23 @@
 #include "actor.h"
 #include "geometry.h"
 
-enum { STAGE_GRID_PROJECT_WORDS = 126, STAGE_GRID_OUTPUT_WORDS = 123, STAGE_GRID_QUAD_WORDS = 100 };
-enum { STAGE_POLYGON_PACKET_BANK_BYTES = 8400, STAGE_POLYGON_PACKET_LIMIT = 200 };
+enum
+{
+    STAGE_GRID_PROJECT_WORDS = 126,
+    STAGE_GRID_OUTPUT_WORDS = 123,
+    STAGE_GRID_QUAD_WORDS = 100
+};
+
+enum
+{
+    STAGE_POLYGON_PACKET_BANK_BYTES = 8400,
+    STAGE_POLYGON_PACKET_LIMIT = 200
+};
 
 typedef union STAGE_GRID_VERTEX
 {
     uint32 packed;
+
     struct
     {
         sint16 z, x;
@@ -27,7 +38,10 @@ typedef struct STAGE_GRID_GEOMETRY
     uint32 carry_offset;
 } STAGE_GRID_GEOMETRY;
 
-enum { STAGE_UV_COUNT = 4 };
+enum
+{
+    STAGE_UV_COUNT = 4
+};
 
 typedef union STAGE_UV_QUAD
 {
@@ -43,7 +57,10 @@ typedef struct STAGE_ACTOR_SAMPLE
     uint32 z;
 } STAGE_ACTOR_SAMPLE;
 
-enum { STAGE_INSTANCE_CAPACITY = 36 };
+enum
+{
+    STAGE_INSTANCE_CAPACITY = 36
+};
 
 typedef union STAGE_SCREEN_POINT
 {
@@ -63,6 +80,19 @@ typedef struct STAGE_POLYGON_STREAM
     const uint8 *data;
     uint32 size;
 } STAGE_POLYGON_STREAM;
+
+typedef struct STAGE_POLYGON
+{
+    uint32 color;
+    uint16 uv[4];
+    uint16 clut;
+    uint16 tpage;
+    uint8 vertex[4];
+    uint8 vertex_count;
+    uint8 textured;
+} STAGE_POLYGON;
+
+uint32 stage_scene_decode_polygon(const uint8 *data, uint32 size, STAGE_POLYGON *polygon);
 
 typedef struct STAGE_INSTANCE
 {
@@ -94,7 +124,11 @@ typedef struct STAGE_INTRO_GRID_STATE
     STAGE_UV_QUAD uv[STAGE_UV_COUNT];
 } STAGE_INTRO_GRID_STATE;
 
-enum { STAGE_INTRO_SPLIT_LIMIT = 11, STAGE_INTRO_SPLIT_PACKETS = STAGE_INTRO_SPLIT_LIMIT * 4 };
+enum
+{
+    STAGE_INTRO_SPLIT_LIMIT = 11,
+    STAGE_INTRO_SPLIT_PACKETS = STAGE_INTRO_SPLIT_LIMIT * 4
+};
 
 typedef struct STAGE_FLOOR_PACKET_BANKS
 {
@@ -110,6 +144,7 @@ typedef struct STAGE_CONFIGURATION_STORAGE
         GEOMETRY_VERTEX alignment;
         uint8 bytes[23100];
     } data;
+
     uint32 size;
 } STAGE_CONFIGURATION_STORAGE;
 
@@ -146,11 +181,13 @@ typedef struct STAGE_SCENE_STATE
     uint32 camera_forward[2];
     uint32 prev_camera_forward[2];
     STAGE_INTRO_GRID_STATE intro_grid;
+
     struct
     {
         TILE background[2];
         TILE overlay[2];
     } tiles;
+
     uint32 object_ordering[2][2];
     uint32 polygon_packets[2][STAGE_POLYGON_PACKET_BANK_BYTES / sizeof(uint32)];
 } STAGE_SCENE_STATE;
@@ -179,5 +216,10 @@ uint32 stage_cfg_storage_size(void);
 uint32 stage_archive_storage_size(void);
 
 uint32 stage_render_reserved_storage_size(void);
+
+void stage_scene_recovery_cells(uint32 field_of_view, sint32 yaw, sint32 x, sint32 z, uint32 spacing, uint32 selection[36]);
+
+typedef void (*STAGE_INTRO_EMIT)(void *context, uint32 layer, const POLY_FT4 *packet);
+void stage_intro_floor_packets(const STAGE_GRID_GEOMETRY *geometry, const STAGE_FLOOR_TILE *tiles, const STAGE_UV_QUAD *uv_table, const uint8 *layers, uint32 tile_x, uint32 tile_z, const uint32 *screen, const uint16 *depths, uint32 pitch, uint32 threshold, POLY_FT4 *packets, POLY_FT4 *split, STAGE_INTRO_EMIT emit, void *context);
 
 #endif

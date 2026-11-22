@@ -1,9 +1,11 @@
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #include "psx_gpu.h"
 #include "actor_render.h"
 #include "game_functions.h"
+#include "hd.h"
 #include "render_scratch.h"
 
 static uint32 actor_render_update_part18_enabled(const ACTOR_IDENTITY *object);
@@ -39,7 +41,7 @@ static inline uint32 actor_render_packed_lane(ACTOR_MODEL_WORD_VIEW input, uint3
 
 static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uint32 ordering, uint32 packet);
 static uint32 actor_render_relocate_auxiliary(ACTOR_AUX_RESOURCE *resource, uint32 encoded_base, uint32 count);
-static uint32 actor_render_emit_aux_packets(ACTOR_AUX_RESOURCE *resource, uint32 ordering, uint32 packet, const uint32 *projected);
+static uint32 actor_render_emit_aux_packets(uint32 actor, ACTOR_AUX_RESOURCE *resource, uint32 ordering, uint32 packet, const uint32 *projected);
 
 typedef struct ACTOR_STAGE_LIGHTING
 {
@@ -57,27 +59,8 @@ typedef struct ACTOR_STAGE_LIGHTING
 } ACTOR_STAGE_LIGHTING;
 
 static const ACTOR_STAGE_LIGHTING actor_stage_lighting[21] = {
-    {0x00808080, 0x00000000, 0x00202020, 2200, 512, 2560, 512, 2560, 200, 200, 200},
-    {0x007E92B0, 0x00101836, 0x00FFFFFF, 1500, 384, 2560, 416, 2560, 180, 184, 152},
-    {0x00767676, 0x001C2024, 0x00FFFFFF, 2800, 512, 2560, 512, 2560, 188, 188, 188},
-    {0x0080807E, 0x000C140E, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 192, 248, 164},
-    {0x00F88C78, 0x001C1010, 0x00FFFFFF, 2000, 512, 2560, 512, 2560, 234, 234, 34},
-    {0x00807E7E, 0x00000000, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 234, 220, 188},
-    {0x00808080, 0x00101010, 0x00FFFFFF, 2600, 512, 2560, 512, 2560, 174, 174, 174},
-    {0x00708AB0, 0x00000000, 0x00FFFFFF, 1800, 512, 2560, 32, 2560, 228, 154, 74},
-    {0x007E809C, 0x00001828, 0x00FFFFFF, 1800, 384, 2560, 384, 2560, 152, 152, 152},
-    {0x00808080, 0x00161014, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 200, 200, 200},
-    {0x00FE8E80, 0x00081400, 0x00FFFFFF, 1600, 512, 2560, 512, 2560, 210, 158, 62},
-    {0x00888888, 0x000E140E, 0x00FFFFFF, 1800, 704, 2752, 704, 2752, 242, 242, 242},
-    {0x00808080, 0x00000000, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 200, 200, 200},
-    {0x00808080, 0x00020C10, 0x00FFFFFF, 2200, 512, 320, 512, 320, 200, 200, 200},
-    {0x00888888, 0x000E140E, 0x00FFFFFF, 1800, 704, 2752, 704, 2752, 242, 242, 242},
-    {0x00848484, 0x00000C0C, 0x00808080, 1200, 160, 2592, 160, 2592, 200, 200, 120},
-    {0x006E82A0, 0x00303030, 0x00373737, 2000, 384, 3840, 1024, 2560, 164, 168, 136},
-    {0x00808080, 0x00000000, 0x003B3F46, 2200, 512, 1536, 1024, 2560, 200, 114, 80},
-    {0x00FEC0C0, 0x00000000, 0x00505050, 1300, 672, 512, 1024, 512, 128, 254, 128},
-    {0x00607080, 0x00000000, 0x00303030, 2200, 384, 1280, 1024, 2560, 200, 168, 64},
-    {0x00808080, 0x00000000, 0x00808080, 2200, 512, 2560, 1024, 2560, 200, 200, 200},
+    {0x00808080, 0x00000000, 0x00202020, 2200, 512, 2560, 512, 2560, 200, 200, 200}, {0x007E92B0, 0x00101836, 0x00FFFFFF, 1500, 384, 2560, 416, 2560, 180, 184, 152}, {0x00767676, 0x001C2024, 0x00FFFFFF, 2800, 512, 2560, 512, 2560, 188, 188, 188}, {0x0080807E, 0x000C140E, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 192, 248, 164}, {0x00F88C78, 0x001C1010, 0x00FFFFFF, 2000, 512, 2560, 512, 2560, 234, 234, 34},  {0x00807E7E, 0x00000000, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 234, 220, 188},  {0x00808080, 0x00101010, 0x00FFFFFF, 2600, 512, 2560, 512, 2560, 174, 174, 174}, {0x00708AB0, 0x00000000, 0x00FFFFFF, 1800, 512, 2560, 32, 2560, 228, 154, 74},  {0x007E809C, 0x00001828, 0x00FFFFFF, 1800, 384, 2560, 384, 2560, 152, 152, 152}, {0x00808080, 0x00161014, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 200, 200, 200},  {0x00FE8E80, 0x00081400, 0x00FFFFFF, 1600, 512, 2560, 512, 2560, 210, 158, 62},
+    {0x00888888, 0x000E140E, 0x00FFFFFF, 1800, 704, 2752, 704, 2752, 242, 242, 242}, {0x00808080, 0x00000000, 0x00FFFFFF, 2200, 512, 2560, 512, 2560, 200, 200, 200}, {0x00808080, 0x00020C10, 0x00FFFFFF, 2200, 512, 320, 512, 320, 200, 200, 200},   {0x00888888, 0x000E140E, 0x00FFFFFF, 1800, 704, 2752, 704, 2752, 242, 242, 242}, {0x00848484, 0x00000C0C, 0x00808080, 1200, 160, 2592, 160, 2592, 200, 200, 120}, {0x006E82A0, 0x00303030, 0x00373737, 2000, 384, 3840, 1024, 2560, 164, 168, 136}, {0x00808080, 0x00000000, 0x003B3F46, 2200, 512, 1536, 1024, 2560, 200, 114, 80}, {0x00FEC0C0, 0x00000000, 0x00505050, 1300, 672, 512, 1024, 512, 128, 254, 128}, {0x00607080, 0x00000000, 0x00303030, 2200, 384, 1280, 1024, 2560, 200, 168, 64}, {0x00808080, 0x00000000, 0x00808080, 2200, 512, 2560, 1024, 2560, 200, 200, 200},
 };
 
 static const ACTOR_STAGE_LIGHTING *actor_stage_lighting_profile(uint32 stage)
@@ -108,9 +91,10 @@ static uint32 actor_render_stage_force_auxiliary_color(uint32 idx)
 }
 
 ACTOR_RENDER_STATE actor_render_state;
+static MATRIXF actor_render_native_light;
 
-const uint8 actor_light_pulse_orange[3] = { 255, 128, 0 };
-const uint8 actor_light_pulse_b[3] = { 192, 192, 255 };
+const uint8 actor_light_pulse_orange[3] = {255, 128, 0};
+const uint8 actor_light_pulse_b[3] = {192, 192, 255};
 
 static const GEOMETRY_VERTEX actor_shadow_vertices[4] = {
     {{0xFF6A003C, 0x00000000}},
@@ -119,88 +103,30 @@ static const GEOMETRY_VERTEX actor_shadow_vertices[4] = {
     {{0xFC4AFFC4, 0x00000000}},
 };
 
-typedef struct { uint16 x, y; } TEXTURE_POINT;
-typedef struct { uint16 w, h; } TEXTURE_SIZE;
+typedef struct
+{
+    uint16 x, y;
+} TEXTURE_POINT;
+
+typedef struct
+{
+    uint16 w, h;
+} TEXTURE_SIZE;
 
 static const uint8 actor_default_tex_selectors[55] = {
-    1, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0,
-    0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1,
-    0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0,
-    0, 1, 1, 0, 0, 0, 1, 2, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    1, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 static const uint8 actor_alternate_tex_selectors[55] = {
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
-    0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 19,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 19,
 };
 
 static const TEXTURE_POINT tex_pos[52] = {
-    {384, 0},
-    {400, 0},
-    {416, 0},
-    {432, 0},
-    {448, 0},
-    {464, 0},
-    {480, 0},
-    {496, 0},
-    {512, 0},
-    {528, 0},
-    {544, 0},
-    {560, 0},
-    {576, 0},
-    {592, 0},
-    {608, 0},
-    {624, 0},
-    {384, 64},
-    {400, 64},
-    {416, 64},
-    {432, 64},
-    {448, 64},
-    {464, 64},
-    {480, 64},
-    {496, 64},
-    {512, 64},
-    {528, 64},
-    {544, 64},
-    {560, 64},
-    {576, 64},
-    {592, 64},
-    {608, 64},
-    {624, 64},
-    {408, 0},
-    {424, 48},
-    {424, 0},
-    {416, 112},
-    {384, 128},
-    {408, 64},
-    {408, 112},
-    {416, 48},
-    {400, 128},
-    {416, 128},
-    {456, 0},
-    {440, 64},
-    {240, 506},
-    {48, 504},
-    {64, 504},
-    {220, 506},
-    {424, 128},
-    {400, 176},
-    {408, 128},
-    {408, 176},
+    {384, 0}, {400, 0}, {416, 0}, {432, 0}, {448, 0}, {464, 0}, {480, 0}, {496, 0}, {512, 0}, {528, 0}, {544, 0}, {560, 0}, {576, 0}, {592, 0}, {608, 0}, {624, 0}, {384, 64}, {400, 64}, {416, 64}, {432, 64}, {448, 64}, {464, 64}, {480, 64}, {496, 64}, {512, 64}, {528, 64}, {544, 64}, {560, 64}, {576, 64}, {592, 64}, {608, 64}, {624, 64}, {408, 0}, {424, 48}, {424, 0}, {416, 112}, {384, 128}, {408, 64}, {408, 112}, {416, 48}, {400, 128}, {416, 128}, {456, 0}, {440, 64}, {240, 506}, {48, 504}, {64, 504}, {220, 506}, {424, 128}, {400, 176}, {408, 128}, {408, 176},
 };
 
 static const TEXTURE_SIZE tex_dimensions[7] = {
-    {16, 64},
-    {16, 48},
-    {16, 44},
-    {8, 64},
-    {8, 34},
-    {16, 1},
-    {256, 1},
+    {16, 64}, {16, 48}, {16, 44}, {8, 64}, {8, 34}, {16, 1}, {256, 1},
 };
 
 static const sint8 tex_offset_profiles[2][6] = {
@@ -214,58 +140,7 @@ static const sint8 tex_frame_profiles[2][4] = {
 };
 
 static const sint8 tex_switch_profiles[52][4] = {
-    {17, 0, 4, 0},
-    {1, 0, 4, 0},
-    {33, 2, 4, 34},
-    {35, 2, 4, 18},
-    {17, 0, 4, 0},
-    {36, 0, 4, 0},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {16, 0, 4, 0},
-    {16, 0, 4, 0},
-    {16, 0, 4, 0},
-    {36, 0, 4, 0},
-    {36, 0, 4, 0},
-    {36, 0, 4, 0},
-    {1, 0, 4, 0},
-    {-1, -1, -1, -1},
-    {16, 0, 4, 0},
-    {16, 0, 4, 0},
-    {36, 0, 4, 0},
-    {1, 0, 4, 0},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {16, 0, 4, 0},
-    {16, 0, 4, 0},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {49, 1, 4, 40},
-    {-1, -1, -1, -1},
-    {40, 0, 4, 0},
-    {36, 0, 4, 0},
-    {51, 2, 4, 50},
-    {49, 1, 4, 40},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {40, 1, 4, 0},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
-    {-1, -1, -1, -1},
+    {17, 0, 4, 0}, {1, 0, 4, 0}, {33, 2, 4, 34}, {35, 2, 4, 18}, {17, 0, 4, 0}, {36, 0, 4, 0}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {16, 0, 4, 0}, {16, 0, 4, 0}, {16, 0, 4, 0}, {36, 0, 4, 0}, {36, 0, 4, 0}, {36, 0, 4, 0}, {1, 0, 4, 0}, {-1, -1, -1, -1}, {16, 0, 4, 0}, {16, 0, 4, 0}, {36, 0, 4, 0}, {1, 0, 4, 0}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {16, 0, 4, 0}, {16, 0, 4, 0}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {49, 1, 4, 40}, {-1, -1, -1, -1}, {40, 0, 4, 0}, {36, 0, 4, 0}, {51, 2, 4, 50}, {49, 1, 4, 40}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {40, 1, 4, 0}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1},
 };
 
 static void actor_render_reset_tex_switch(const ACTOR_IDENTITY *object)
@@ -306,7 +181,8 @@ static void actor_render_init_tex_offsets(const ACTOR_IDENTITY *object)
     size = &tex_dimensions[(uint32)rec[0]];
     rect.w = size->w;
     rect.h = size->h;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         sint32 first;
         sint32 second;
         const TEXTURE_POINT *pos;
@@ -324,7 +200,8 @@ static void actor_render_init_tex_offsets(const ACTOR_IDENTITY *object)
         y = (sint16)dst->y;
         side = identity_object->side;
         x = (sint16)dst->x;
-        if (side) {
+        if (side)
+        {
             rect.y = (sint16)((uint16)rect.y + 256);
             y += 256;
         }
@@ -336,100 +213,29 @@ static void actor_render_init_tex_offsets(const ACTOR_IDENTITY *object)
 typedef char ACTOR_PACKET_LAYOUT[(sizeof(RGBC) == 4 && sizeof(POINT_T) == 8 && sizeof(POINT_CT) == 12 && sizeof(POLY_F3) == 20 && sizeof(POLY_F4) == 24 && sizeof(POLY_FT3) == 32 && sizeof(POLY_FT4) == 40 && sizeof(POLY_GT3) == 40 && sizeof(POLY_GT4) == 52) ? 1 : -1];
 
 static const uint8 actor_extra_part_flags[53][6] = {
-    {0, 0, 255, 255, 255, 255},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 0, 0, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 1, 1, 1, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {1, 1, 1, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {1, 1, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0},
+    {0, 0, 255, 255, 255, 255}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 1, 1, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0},
+    {1, 1, 0, 0, 0, 0},         {1, 1, 1, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0}, {1, 1, 1, 0, 0, 0}, {1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {1, 1, 1, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {1, 1, 1, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0},
 };
 
-static const uint8 part_secondary_enabled[22] = {
-    0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0
-};
+static const uint8 part_secondary_enabled[22] = {0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0};
 
-static const uint8 part_model_idx[22] = {
-    0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24
-};
+static const uint8 part_model_idx[22] = {0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24};
 
-const uint8 actor_render_pos_map[22] = {
-    0, 1, 11, 12, 13, 14, 15, 16, 17, 3, 4, 5, 6, 7, 8, 9, 10, 2, 18, 19, 20, 21
-};
+const uint8 actor_render_pos_map[22] = {0, 1, 11, 12, 13, 14, 15, 16, 17, 3, 4, 5, 6, 7, 8, 9, 10, 2, 18, 19, 20, 21};
 
-static const sint16 part_packet_flags[22] = {
-    -1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0
-};
+static const sint16 part_packet_flags[22] = {-1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0};
 
-static const uint32 special_color_words[4] = {
-    0x0C183018, 0x1E480C1E, 0x1818301E, 0x1E0C1E3C
-};
+static const uint32 special_color_words[4] = {0x0C183018, 0x1E480C1E, 0x1818301E, 0x1E0C1E3C};
 
-static const uint8 special_color_tail[2] = {
-    0x12, 0x0C
-};
+static const uint8 special_color_tail[2] = {0x12, 0x0C};
 
-static const uint32 special_selector_words[2] = {
-    0x03030302, 0x03030202
-};
+static const uint32 special_selector_words[2] = {0x03030302, 0x03030202};
 
-static const uint8 special_selector_tail[2] = {
-    0x03, 0x02
-};
+static const uint8 special_selector_tail[2] = {0x03, 0x02};
 
-static const uint32 special_face_words[12] = {
-    0x0D0C0100, 0x0D020100, 0x0302010E, 0x03020F0E, 0x03100F04, 0x10110405, 0x06010003, 0x02010007, 0x02010807, 0x02090803, 0x0A090403, 0x0B040503
-};
+static const uint32 special_face_words[12] = {0x0D0C0100, 0x0D020100, 0x0302010E, 0x03020F0E, 0x03100F04, 0x10110405, 0x06010003, 0x02010007, 0x02010807, 0x02090803, 0x0A090403, 0x0B040503};
 
-static const uint8 special_face_tail[2] = {
-    0x0A, 0x03
-};
+static const uint8 special_face_tail[2] = {0x0A, 0x03};
 
 static uint32 actor_render_get_tex_motion_base(const ACTOR_IDENTITY *actor)
 {
@@ -447,7 +253,8 @@ static void actor_render_relocate_model(ACTOR_MODEL_RECORD *recs, uint32 encoded
     uint32 idx;
     FUNCTION_MARKER(0x80034EE4, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_object = object;
-    for (idx = 0; idx < count; ++idx) {
+    for (idx = 0; idx < count; ++idx)
+    {
         uint32 offset;
         uint32 base = encoded_base;
         uint32 table;
@@ -456,9 +263,11 @@ static void actor_render_relocate_model(ACTOR_MODEL_RECORD *recs, uint32 encoded
         uint32 *frames[41];
         uint32 *frame_words;
         ACTOR_RESOURCE_INPUT frame_input;
-        for (offset = 16; offset <= 32; offset += 4) {
+        for (offset = 16; offset <= 32; offset += 4)
+        {
             val = model_resource_field(part, streams.word[offset / 4 - 4]);
-            if (val && !(val & 0xFF000000)) {
+            if (val && !(val & 0xFF000000))
+            {
                 model_resource_field(part, streams.word[offset / 4 - 4]) = val + encoded_base;
             }
         }
@@ -468,15 +277,15 @@ static void actor_render_relocate_model(ACTOR_MODEL_RECORD *recs, uint32 encoded
         if (!table)
             continue;
         frame_input = model_resource_stream_input(part, ACTOR_MODEL_FRAMES);
-        XASSERT(frame_input.data != NULL && !(table & 3) &&
-            frame_input.size >= 41 * sizeof(uint32));
+        XASSERT(frame_input.data != NULL && !(table & 3) && frame_input.size >= 41 * sizeof(uint32));
         frame_words = (uint32 *)frame_input.data;
         for (offset = 0; offset < 41; ++offset)
             frames[offset] = frame_words + offset;
         val = *frames[0];
         if (val && !(val & 0xFF000000))
             *frames[0] = val + encoded_base;
-        for (offset = 4; offset <= 160; offset += 4) {
+        for (offset = 4; offset <= 160; offset += 4)
+        {
             val = *frames[offset / 4];
             if (val && !(val & 0xFF000000))
                 *frames[offset / 4] = val + base;
@@ -505,14 +314,15 @@ static uint32 actor_render_select_tex_frame(ACTOR_MODEL_RECORD *model, uint32 se
     streams = model_resource_stream_view(model);
     const ACTOR_IDENTITY *identity_actor = actor;
     table = model_stream_field(streams, ACTOR_MODEL_FRAMES);
-    if (table) {
+    if (table)
+    {
         ACTOR_RESOURCE_INPUT frame_input = model_resource_stream_input(model, ACTOR_MODEL_FRAMES);
         uint32 frame_offset = selection * 4;
 
-        XASSERT(frame_input.data != NULL && frame_input.size >= sizeof(val) &&
-            frame_offset <= frame_input.size - sizeof(val));
+        XASSERT(frame_input.data != NULL && frame_input.size >= sizeof(val) && frame_offset <= frame_input.size - sizeof(val));
         memcpy(&val, frame_input.data + frame_offset, sizeof(val));
-        if (val) {
+        if (val)
+        {
             model_stream_field(streams, ACTOR_MODEL_VERTICES) = val;
         }
     }
@@ -538,7 +348,8 @@ static uint32 actor_render_select_tex_frame(ACTOR_MODEL_RECORD *model, uint32 se
     dst_y = (sint16)dst->y;
     side = identity_actor->side;
     dst_x = (sint16)dst->x;
-    if (side) {
+    if (side)
+    {
         rect.y = (sint16)(src_y + 4);
         dst_y += 4;
     }
@@ -551,8 +362,7 @@ static void actor_render_write_gte_vertices(const ACTOR_RESOURCE_INPUT *input, u
     ACTOR_MODEL_WORD_VIEW packed = {0};
     uint32 input_offset = address - input->address;
 
-    if (input->data && !(address & 3) && input_offset <= input->size &&
-        word_count <= (input->size - input_offset) / sizeof(uint32))
+    if (input->data && !(address & 3) && input_offset <= input->size && word_count <= (input->size - input_offset) / sizeof(uint32))
         packed = (ACTOR_MODEL_WORD_VIEW){(const uint32 *)(input->data + input_offset)};
     if (!packed.data)
         packed = actor_render_packed_words(*input, address, word_count);
@@ -567,14 +377,14 @@ static void actor_render_read_gte_triplet(const ACTOR_RESOURCE_INPUT *input, uin
     ACTOR_MODEL_WORD_VIEW packed = {0};
     uint32 input_offset = address - input->address;
 
-    if (input->data && !(address & 3) && input_offset <= input->size &&
-        6 <= (input->size - input_offset) / sizeof(uint32))
+    if (input->data && !(address & 3) && input_offset <= input->size && 6 <= (input->size - input_offset) / sizeof(uint32))
         packed = (ACTOR_MODEL_WORD_VIEW){(const uint32 *)(input->data + input_offset)};
     if (!packed.data)
         packed = actor_render_packed_words(*input, address, 6);
     uint32 lane;
 
-    if (packed.data) {
+    if (packed.data)
+    {
         memcpy(words, packed.data, 6 * sizeof(*words));
         return;
     }
@@ -582,11 +392,16 @@ static void actor_render_read_gte_triplet(const ACTOR_RESOURCE_INPUT *input, uin
         words[lane] = packed.data ? actor_render_packed_lane(packed, lane) : actor_render_packed_word(*input, (uint32)(address + lane * 4 - input->address));
 }
 
-static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_CURSOR packets, const WORK_ORDERING_TABLE *chain, uint32 phase)
+static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_CURSOR packets, const WORK_ORDERING_TABLE *chain, uint32 phase, HD_ACTOR_SOURCE source)
 {
     /* original signed-address overflow boundary, expressed as a workspace offset */
-    enum { ACTOR_DRAW_DEPTH_OFFSET = 0x1B8, ACTOR_DRAW_COLOR_OFFSET = 0x294,
-        ACTOR_SCRATCH_OVERFLOW_OFFSET = 0x60800000 };
+    enum
+    {
+        ACTOR_DRAW_DEPTH_OFFSET = 0x1B8,
+        ACTOR_DRAW_COLOR_OFFSET = 0x294,
+        ACTOR_SCRATCH_OVERFLOW_OFFSET = 0x60800000
+    };
+
     ACTOR_DRAW_SCRATCH *scratch;
     ACTOR_RESOURCE_INPUT packet_storage = packets.storage;
     uint32 output = packet_storage.address + packets.offset;
@@ -639,6 +454,7 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
     sint32 remaining;
     sint32 clip;
     sint32 bias;
+    sint32 capture;
     FUNCTION_MARKER(0x80036CAC, "SLUS_004.02");
     streams = model_resource_stream_view(model);
     scratch = &render_workspace.actor_draw;
@@ -647,29 +463,31 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
     stream = model_stream_field(streams, ACTOR_MODEL_VERTICES);
     if (!stream)
         return;
-    if (stream_input.data && stream_input.size >= sizeof(depth) &&
-        (stream - stream_input.address) <= stream_input.size - sizeof(depth))
+    capture = hd_capture_actor_model(source, vertex_input);
+    if (stream_input.data && stream_input.size >= sizeof(depth) && (stream - stream_input.address) <= stream_input.size - sizeof(depth))
         memcpy(&depth, stream_input.data + (stream - stream_input.address), sizeof(depth));
     else
         depth = actor_render_packed_word(stream_input, (stream - stream_input.address));
     stream += 4;
-    for (pass = 0; pass < 2; ++pass) {
-        if (stream_input.data && stream_input.size >= sizeof(count) &&
-            (stream - stream_input.address) <= stream_input.size - sizeof(count))
+    for (pass = 0; pass < 2; ++pass)
+    {
+        if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
             memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
         else
             count = actor_render_packed_word(stream_input, (stream - stream_input.address));
         stream += 4;
         packed = 0;
-        while (count) {
-            if (count == 0x80000000) {
+        while (count)
+        {
+            if (count == 0x80000000)
+            {
                 xport_mips_overflow_exception(0x80036D18);
                 return;
             }
             --count;
-            if (!packed) {
-                if (stream_input.data && stream_input.size >= sizeof(packed) &&
-                    (stream - stream_input.address) <= stream_input.size - sizeof(packed))
+            if (!packed)
+            {
+                if (stream_input.data && stream_input.size >= sizeof(packed) && (stream - stream_input.address) <= stream_input.size - sizeof(packed))
                     memcpy(&packed, stream_input.data + (stream - stream_input.address), sizeof(packed));
                 else
                     packed = actor_render_packed_word(stream_input, (stream - stream_input.address));
@@ -683,51 +501,59 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             scr = pass ? actor_render_state.geometry_cache.scr[idx >> 1] : scratch->scr[src_scr_offset >> 2];
             scratch->depth[(depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = depth;
             scratch->scr[scr_offset >> 2] = scr;
-            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 2)) < 2) {
+            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 2)) < 2)
+            {
                 xport_mips_overflow_exception(0x80036D60);
                 return;
             }
             depth_offset += 2;
-            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+            {
                 xport_mips_overflow_exception(0x80036D68);
                 return;
             }
             scr_offset += 4;
         }
     }
-    if (stream_input.data && stream_input.size >= sizeof(count) &&
-        (stream - stream_input.address) <= stream_input.size - sizeof(count))
+    if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
         memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
     else
         count = actor_render_packed_word(stream_input, (stream - stream_input.address));
-    if ((sint32)stream > 0x7FFFFFFB) {
+    if ((sint32)stream > 0x7FFFFFFB)
+    {
         xport_mips_overflow_exception(0x80036D7C);
         return;
     }
     stream += 4;
     if (!count)
         return;
-    if ((sint32)count < -2147483645) {
+    if ((sint32)count < -2147483645)
+    {
         xport_mips_overflow_exception(0x80036D88);
         return;
     }
     remaining = (count - 3);
-    if (remaining >= 0) {
+    if (remaining >= 0)
+    {
         actor_render_write_gte_vertices(&stream_input, stream, 3);
-        if ((sint32)stream > 0x7FFFFFE7) {
+        if ((sint32)stream > 0x7FFFFFE7)
+        {
             xport_mips_overflow_exception(0x80036DAC);
             return;
         }
         stream += 24;
         xport_gte_execute(0x4A280030);
         remaining -= 3;
-        for (;;) {
-            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 12)) < 12) {
+        for (;;)
+        {
+            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 12)) < 12)
+            {
                 xport_mips_overflow_exception(0x80036E28);
                 return;
             }
             scr_offset += 12;
-            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 6)) < 6) {
+            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 6)) < 6)
+            {
                 xport_mips_overflow_exception(0x80036E2C);
                 return;
             }
@@ -753,7 +579,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             scratch->depth[((depth_offset - 6) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)first_depth >> 5;
             scratch->depth[((depth_offset - 4) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)second_depth >> 5;
             scratch->depth[((depth_offset - 2) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)third_depth >> 5;
-            if ((sint32)stream > 0x7FFFFFE7) {
+            if ((sint32)stream > 0x7FFFFFE7)
+            {
                 xport_mips_overflow_exception(0x80036E20);
                 return;
             }
@@ -770,21 +597,26 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
         scratch->depth[((depth_offset - 2) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)third_depth >> 5;
     }
     remaining += 2;
-    if (remaining >= 0) {
+    if (remaining >= 0)
+    {
         actor_render_write_gte_vertices(&stream_input, stream, remaining ? 2 : 1);
-        if (remaining) {
-            if ((sint32)stream > 0x7FFFFFEF) {
+        if (remaining)
+        {
+            if ((sint32)stream > 0x7FFFFFEF)
+            {
                 xport_mips_overflow_exception(0x80036E88);
                 return;
             }
             stream += 16;
             xport_gte_execute(0x4A280030);
-            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 8)) < 8) {
+            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 8)) < 8)
+            {
                 xport_mips_overflow_exception(0x80036E90);
                 return;
             }
             scr_offset += 8;
-            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+            {
                 xport_mips_overflow_exception(0x80036E94);
                 return;
             }
@@ -795,19 +627,24 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             second_depth = xport_gte_read_data(18);
             scratch->depth[((depth_offset - 4) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)first_depth >> 5;
             scratch->depth[((depth_offset - 2) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)second_depth >> 5;
-        } else {
-            if ((sint32)stream > 0x7FFFFFF7) {
+        }
+        else
+        {
+            if ((sint32)stream > 0x7FFFFFF7)
+            {
                 xport_mips_overflow_exception(0x80036EC0);
                 return;
             }
             stream += 8;
             xport_gte_execute(0x4A180001);
-            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+            {
                 xport_mips_overflow_exception(0x80036EC8);
                 return;
             }
             scr_offset += 4;
-            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 2)) < 2) {
+            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 2)) < 2)
+            {
                 xport_mips_overflow_exception(0x80036ECC);
                 return;
             }
@@ -816,41 +653,45 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             scratch->depth[((depth_offset - 2) - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = (sint32)xport_gte_read_data(19) >> 5;
         }
     }
-    if (vertex_input.data && vertex_input.size >= sizeof(depth) &&
-        (model_stream_field(streams, ACTOR_MODEL_VERTICES) - vertex_input.address) <= vertex_input.size - sizeof(depth))
+    if (vertex_input.data && vertex_input.size >= sizeof(depth) && (model_stream_field(streams, ACTOR_MODEL_VERTICES) - vertex_input.address) <= vertex_input.size - sizeof(depth))
         memcpy(&depth, vertex_input.data + (model_stream_field(streams, ACTOR_MODEL_VERTICES) - vertex_input.address), sizeof(depth));
     else
         depth = actor_render_packed_word(vertex_input, (model_stream_field(streams, ACTOR_MODEL_VERTICES) - vertex_input.address));
     depth_offset = (ACTOR_DRAW_DEPTH_OFFSET - 2) + depth;
-    if (depth >= ACTOR_SCRATCH_OVERFLOW_OFFSET - (ACTOR_DRAW_DEPTH_OFFSET - 2) && depth < 0x80000000u) {
+    if (depth >= ACTOR_SCRATCH_OVERFLOW_OFFSET - (ACTOR_DRAW_DEPTH_OFFSET - 2) && depth < 0x80000000u)
+    {
         xport_mips_overflow_exception(0x80036F00);
         return;
     }
     extra_scr = depth * 2;
     scr_offset = (uint32)-4 + extra_scr;
-    if (extra_scr >= ACTOR_SCRATCH_OVERFLOW_OFFSET + 4 && extra_scr < 0x80000000u) {
+    if (extra_scr >= ACTOR_SCRATCH_OVERFLOW_OFFSET + 4 && extra_scr < 0x80000000u)
+    {
         xport_mips_overflow_exception(0x80036F04);
         return;
     }
-    for (stage = 0; stage < 6; ++stage) {
-        if (stream_input.data && stream_input.size >= sizeof(count) &&
-            (stream - stream_input.address) <= stream_input.size - sizeof(count))
+    for (stage = 0; stage < 6; ++stage)
+    {
+        if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
             memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
         else
             count = actor_render_packed_word(stream_input, (stream - stream_input.address));
         stream += 4;
         packed = 0;
-        while (count) {
-            if (stage >= 1 && stage <= 4) {
-                if (count == 0x80000000) {
+        while (count)
+        {
+            if (stage >= 1 && stage <= 4)
+            {
+                if (count == 0x80000000)
+                {
                     xport_mips_overflow_exception(stage <= 2 ? 0x80036FE8 : 0x80037084);
                     return;
                 }
                 --count;
             }
-            if (!packed) {
-                if (stream_input.data && stream_input.size >= sizeof(packed) &&
-                    (stream - stream_input.address) <= stream_input.size - sizeof(packed))
+            if (!packed)
+            {
+                if (stream_input.data && stream_input.size >= sizeof(packed) && (stream - stream_input.address) <= stream_input.size - sizeof(packed))
                     memcpy(&packed, stream_input.data + (stream - stream_input.address), sizeof(packed));
                 else
                     packed = actor_render_packed_word(stream_input, (stream - stream_input.address));
@@ -858,13 +699,16 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             }
             idx = packed & 255;
             half_entry = packed & 0x100;
-            if (stage == 5) {
-                if (count == 0x80000000) {
+            if (stage == 5)
+            {
+                if (count == 0x80000000)
+                {
                     xport_mips_overflow_exception(0x8003712C);
                     return;
                 }
                 --count;
-                if ((packed & 3) != 1) {
+                if ((packed & 3) != 1)
+                {
                     depth = scratch->depth[(depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].val;
                     scr = scratch->scr[scr_offset >> 2];
                     depth = (sint32)depth >> 1;
@@ -872,32 +716,41 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                     scratch->depth[(depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = depth;
                     scratch->scr[scr_offset >> 2] = scr;
                 }
-            } else {
+            }
+            else
+            {
                 pass = stage == 0 || stage == 1 || stage == 3;
                 src_depth_offset = (ACTOR_DRAW_DEPTH_OFFSET - 2) + idx;
                 src_scr_offset = (uint32)-4 + idx * 2;
                 depth = scratch->depth[(depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].val;
-                if (stage <= 2) {
-                    if (stage == 0) {
+                if (stage <= 2)
+                {
+                    if (stage == 0)
+                    {
                         scr = scratch->scr[scr_offset >> 2];
-                        if (packed & 0x100) {
+                        if (packed & 0x100)
+                        {
                             depth = (sint32)depth >> 1;
                             scr = ((sint32)scr >> 1) & 0xFFFF7FFF;
                         }
                         extra_depth = pass ? (sint32)actor_render_state.geometry_cache.depth[idx >> 1] : scratch->depth[(src_depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].val;
                         extra_scr = pass ? actor_render_state.geometry_cache.scr[idx >> 1] : scratch->scr[src_scr_offset >> 2];
-                    } else {
+                    }
+                    else
+                    {
                         extra_depth = pass ? (sint32)actor_render_state.geometry_cache.depth[idx >> 1] : scratch->depth[(src_depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].val;
                         extra_scr = pass ? actor_render_state.geometry_cache.scr[idx >> 1] : scratch->scr[src_scr_offset >> 2];
                         scr = scratch->scr[scr_offset >> 2];
-                        if (packed & 0x100) {
+                        if (packed & 0x100)
+                        {
                             depth = (sint32)depth >> 1;
                             scr = ((sint32)scr >> 1) & 0xFFFF7FFF;
                         }
                     }
                     depth += extra_depth;
                     sum = scr + extra_scr;
-                    if ((~(scr ^ extra_scr) & (scr ^ sum)) & 0x80000000) {
+                    if ((~(scr ^ extra_scr) & (scr ^ sum)) & 0x80000000)
+                    {
                         xport_mips_overflow_exception(stage == 0 ? (packed & 0x100 ? 0x80036F6C : 0x80036FA8) : 0x80037048);
                         return;
                     }
@@ -907,9 +760,12 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                     if (stage == 0)
                         actor_render_state.geometry_cache.scr[idx >> 1] = sum;
                     scratch->scr[scr_offset >> 2] = sum;
-                } else {
+                }
+                else
+                {
                     scr = scratch->scr[scr_offset >> 2];
-                    if (packed & 0x100) {
+                    if (packed & 0x100)
+                    {
                         depth = (sint32)depth >> 1;
                         scr = ((sint32)scr >> 1) & 0xFFFF7FFF;
                         scratch->depth[(depth_offset - ACTOR_DRAW_DEPTH_OFFSET) >> 1].bits = depth;
@@ -925,18 +781,22 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                         scratch->scr[src_scr_offset >> 2] = scr;
                 }
             }
-            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 2)) < 2) {
+            if ((depth_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 2)) < 2)
+            {
                 xport_mips_overflow_exception(stage == 0 ? (half_entry ? 0x80036F80 : 0x80036FBC) : stage <= 2 ? 0x80037054 : stage <= 4 ? 0x800370E8 : 0x80037154);
                 return;
             }
             depth_offset += 2;
-            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+            if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+            {
                 xport_mips_overflow_exception(stage == 0 ? (half_entry ? 0x80036F84 : 0x80036FC0) : stage <= 2 ? 0x80037058 : stage <= 4 ? 0x800370EC : 0x80037158);
                 return;
             }
             scr_offset += 4;
-            if (stage == 0) {
-                if (count == 0x80000000) {
+            if (stage == 0)
+            {
+                if (count == 0x80000000)
+                {
                     xport_mips_overflow_exception(half_entry ? 0x80036F88 : 0x80036FC4);
                     return;
                 }
@@ -945,32 +805,37 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             packed >>= stage == 5 ? 2 : 9;
         }
     }
-    if (phase) {
+    if (phase)
+    {
+        hd_capture_actor_lighting(source, actor_render_state.light_color);
         color_base_offset = (ACTOR_DRAW_COLOR_OFFSET - 4);
         lighting_input = model_resource_stream_input(model, ACTOR_MODEL_LIGHTING);
         stream_input = lighting_input;
         stream = model_stream_field(streams, ACTOR_MODEL_LIGHTING) + 4;
         scr_offset = ACTOR_DRAW_COLOR_OFFSET;
-        for (pass = 0; pass < 2; ++pass) {
-            if (stream_input.data && stream_input.size >= sizeof(count) &&
-                (stream - stream_input.address) <= stream_input.size - sizeof(count))
+        for (pass = 0; pass < 2; ++pass)
+        {
+            if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
                 memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
             else
                 count = actor_render_packed_word(stream_input, (stream - stream_input.address));
-            if ((sint32)stream > 0x7FFFFFFB) {
+            if ((sint32)stream > 0x7FFFFFFB)
+            {
                 xport_mips_overflow_exception(0x80037194);
                 return;
             }
             stream += 4;
             packed = 0;
-            while (count) {
-                if (!packed) {
-                    if (stream_input.data && stream_input.size >= sizeof(packed) &&
-                        (stream - stream_input.address) <= stream_input.size - sizeof(packed))
+            while (count)
+            {
+                if (!packed)
+                {
+                    if (stream_input.data && stream_input.size >= sizeof(packed) && (stream - stream_input.address) <= stream_input.size - sizeof(packed))
                         memcpy(&packed, stream_input.data + (stream - stream_input.address), sizeof(packed));
                     else
                         packed = actor_render_packed_word(stream_input, (stream - stream_input.address));
-                    if ((sint32)stream > 0x7FFFFFFB) {
+                    if ((sint32)stream > 0x7FFFFFFB)
+                    {
                         xport_mips_overflow_exception(0x800371B0);
                         return;
                     }
@@ -978,13 +843,15 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 }
                 idx = (packed & 255) * 2;
                 color = pass ? actor_render_state.geometry_cache.color[idx >> 2] : scratch->color[(((ACTOR_DRAW_COLOR_OFFSET - 4) + idx) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
-                if (count == 0x80000000) {
+                if (count == 0x80000000)
+                {
                     xport_mips_overflow_exception(0x800371D4);
                     return;
                 }
                 --count;
                 scratch->color[(scr_offset - ACTOR_DRAW_COLOR_OFFSET) >> 2] = color;
-                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+                {
                     xport_mips_overflow_exception(0x800371DC);
                     return;
                 }
@@ -992,34 +859,39 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 packed >>= 8;
             }
         }
-        if (stream_input.data && stream_input.size >= sizeof(count) &&
-            (stream - stream_input.address) <= stream_input.size - sizeof(count))
+        if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
             memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
         else
             count = actor_render_packed_word(stream_input, (stream - stream_input.address));
-        if ((sint32)stream > 0x7FFFFFFB) {
+        if ((sint32)stream > 0x7FFFFFFB)
+        {
             xport_mips_overflow_exception(0x800371F4);
             return;
         }
         stream += 4;
-        if ((sint32)count < -2147483645) {
+        if ((sint32)count < -2147483645)
+        {
             xport_mips_overflow_exception(0x800371F8);
             return;
         }
         remaining = (count - 3);
         color = actor_render_state.light_color;
-        if (remaining >= 0) {
+        if (remaining >= 0)
+        {
             actor_render_write_gte_vertices(&stream_input, stream, 3);
-            for (;;) {
+            for (;;)
+            {
                 xport_gte_write_data(6, color);
                 remaining -= 3;
                 xport_gte_execute(0x4B18043F);
-                if ((sint32)stream > 0x7FFFFFE7) {
+                if ((sint32)stream > 0x7FFFFFE7)
+                {
                     xport_mips_overflow_exception(0x80037274);
                     return;
                 }
                 stream += 24;
-                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 12)) < 12) {
+                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 12)) < 12)
+                {
                     xport_mips_overflow_exception(0x8003727C);
                     return;
                 }
@@ -1043,23 +915,24 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             scratch->color[((scr_offset - 4) - ACTOR_DRAW_COLOR_OFFSET) >> 2] = xport_gte_read_data(22);
         }
         remaining += 2;
-        if (remaining >= 0) {
+        if (remaining >= 0)
+        {
             actor_render_write_gte_vertices(&stream_input, stream, 1);
             xport_gte_write_data(6, color);
-            if (remaining) {
-                if ((sint32)stream > 0x7FFFFFEF) {
+            if (remaining)
+            {
+                if ((sint32)stream > 0x7FFFFFEF)
+                {
                     xport_mips_overflow_exception(0x800372AC);
                     return;
                 }
                 stream += 16;
                 xport_gte_execute(0x4B08041B);
-                if (stream_input.data && stream_input.size >= sizeof(first_xy) &&
-                    (stream - 8 - stream_input.address) <= stream_input.size - sizeof(first_xy))
+                if (stream_input.data && stream_input.size >= sizeof(first_xy) && (stream - 8 - stream_input.address) <= stream_input.size - sizeof(first_xy))
                     memcpy(&first_xy, stream_input.data + (stream - 8 - stream_input.address), sizeof(first_xy));
                 else
                     first_xy = actor_render_packed_word(stream_input, (stream - 8 - stream_input.address));
-                if (stream_input.data && stream_input.size >= sizeof(first_z) &&
-                    (stream - 4 - stream_input.address) <= stream_input.size - sizeof(first_z))
+                if (stream_input.data && stream_input.size >= sizeof(first_z) && (stream - 4 - stream_input.address) <= stream_input.size - sizeof(first_z))
                     memcpy(&first_z, stream_input.data + (stream - 4 - stream_input.address), sizeof(first_z));
                 else
                     first_z = actor_render_packed_word(stream_input, (stream - 4 - stream_input.address));
@@ -1067,7 +940,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 xport_gte_write_data(1, first_z);
                 xport_gte_write_data(6, color);
                 sum = xport_gte_read_data(22);
-                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 8)) < 8) {
+                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 8)) < 8)
+                {
                     xport_mips_overflow_exception(0x800372CC);
                     return;
                 }
@@ -1075,14 +949,18 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 xport_gte_execute(0x4B08041B);
                 scratch->color[((scr_offset - 8) - ACTOR_DRAW_COLOR_OFFSET) >> 2] = sum;
                 scratch->color[((scr_offset - 4) - ACTOR_DRAW_COLOR_OFFSET) >> 2] = xport_gte_read_data(22);
-            } else {
-                if ((sint32)stream > 0x7FFFFFF7) {
+            }
+            else
+            {
+                if ((sint32)stream > 0x7FFFFFF7)
+                {
                     xport_mips_overflow_exception(0x800372E0);
                     return;
                 }
                 stream += 8;
                 xport_gte_execute(0x4B08041B);
-                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+                {
                     xport_mips_overflow_exception(0x800372E8);
                     return;
                 }
@@ -1090,36 +968,39 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 scratch->color[((scr_offset - 4) - ACTOR_DRAW_COLOR_OFFSET) >> 2] = xport_gte_read_data(22);
             }
         }
-        if (lighting_input.data && lighting_input.size >= sizeof(idx) &&
-            (model_stream_field(streams, ACTOR_MODEL_LIGHTING) - lighting_input.address) <= lighting_input.size - sizeof(idx))
+        if (lighting_input.data && lighting_input.size >= sizeof(idx) && (model_stream_field(streams, ACTOR_MODEL_LIGHTING) - lighting_input.address) <= lighting_input.size - sizeof(idx))
             memcpy(&idx, lighting_input.data + (model_stream_field(streams, ACTOR_MODEL_LIGHTING) - lighting_input.address), sizeof(idx));
         else
             idx = actor_render_packed_word(lighting_input, (model_stream_field(streams, ACTOR_MODEL_LIGHTING) - lighting_input.address));
         scr_offset = color_base_offset + idx;
-        if (idx >= ACTOR_SCRATCH_OVERFLOW_OFFSET - color_base_offset && idx < 0x80000000u) {
+        if (idx >= ACTOR_SCRATCH_OVERFLOW_OFFSET - color_base_offset && idx < 0x80000000u)
+        {
             xport_mips_overflow_exception(0x80037300);
             return;
         }
-        for (pass = 0; pass < 2; ++pass) {
-            if (stream_input.data && stream_input.size >= sizeof(count) &&
-                (stream - stream_input.address) <= stream_input.size - sizeof(count))
+        for (pass = 0; pass < 2; ++pass)
+        {
+            if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
                 memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
             else
                 count = actor_render_packed_word(stream_input, (stream - stream_input.address));
-            if ((sint32)stream > 0x7FFFFFFB) {
+            if ((sint32)stream > 0x7FFFFFFB)
+            {
                 xport_mips_overflow_exception(0x8003730C);
                 return;
             }
             stream += 4;
             packed = 0;
-            while (count) {
-                if (!packed) {
-                    if (stream_input.data && stream_input.size >= sizeof(packed) &&
-                        (stream - stream_input.address) <= stream_input.size - sizeof(packed))
+            while (count)
+            {
+                if (!packed)
+                {
+                    if (stream_input.data && stream_input.size >= sizeof(packed) && (stream - stream_input.address) <= stream_input.size - sizeof(packed))
                         memcpy(&packed, stream_input.data + (stream - stream_input.address), sizeof(packed));
                     else
                         packed = actor_render_packed_word(stream_input, (stream - stream_input.address));
-                    if ((sint32)stream > 0x7FFFFFFB) {
+                    if ((sint32)stream > 0x7FFFFFFB)
+                    {
                         xport_mips_overflow_exception(0x80037328);
                         return;
                     }
@@ -1129,7 +1010,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 packed >>= 8;
                 src_scr_offset = (ACTOR_DRAW_COLOR_OFFSET - 4) + idx;
                 color = scratch->color[(scr_offset - ACTOR_DRAW_COLOR_OFFSET) >> 2];
-                if (count == 0x80000000) {
+                if (count == 0x80000000)
+                {
                     xport_mips_overflow_exception(0x80037350);
                     return;
                 }
@@ -1138,7 +1020,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                     scratch->color[(src_scr_offset - ACTOR_DRAW_COLOR_OFFSET) >> 2] = color;
                 else
                     actor_render_state.geometry_cache.color[idx >> 2] = color;
-                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4) {
+                if ((scr_offset - (ACTOR_SCRATCH_OVERFLOW_OFFSET - 4)) < 4)
+                {
                     xport_mips_overflow_exception(0x8003735C);
                     return;
                 }
@@ -1146,37 +1029,39 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             }
         }
     }
+    hd_capture_actor_scene(source, frame_clock.draw_bank, phase, chain, packets);
     stream_input = model_resource_stream_input(model, ACTOR_MODEL_POLYGONS);
     stream = model_stream_field(streams, ACTOR_MODEL_POLYGONS);
-    for (shape = 0; shape < 4; ++shape) {
+    for (shape = 0; shape < 4; ++shape)
+    {
         uint32 rec_words = shape == 3 ? 3 : 2;
         ACTOR_MODEL_WORD_VIEW rec = {0};
         uint32 rec_idx = 0;
-        if (stream_input.data && stream_input.size >= sizeof(count) &&
-            (stream - stream_input.address) <= stream_input.size - sizeof(count))
+        if (stream_input.data && stream_input.size >= sizeof(count) && (stream - stream_input.address) <= stream_input.size - sizeof(count))
             memcpy(&count, stream_input.data + (stream - stream_input.address), sizeof(count));
         else
             count = actor_render_packed_word(stream_input, (stream - stream_input.address));
-        if ((sint32)stream > 0x7FFFFFFB) {
+        if ((sint32)stream > 0x7FFFFFFB)
+        {
             xport_mips_overflow_exception(shape == 0 ? 0x80037388 : shape == 1 ? 0x80037488 : shape == 2 ? 0x80037594 : 0x800376B8);
             return;
         }
         stream += 4;
-        if (count <= PSX_DRAM_SIZE / sizeof(uint32) / rec_words) {
+        if (count <= PSX_DRAM_SIZE / sizeof(uint32) / rec_words)
+        {
             uint32 word_count = count * rec_words;
             uint32 input_offset = stream - stream_input.address;
 
-            if (stream_input.data && !(stream & 3) && input_offset <= stream_input.size &&
-                word_count <= (stream_input.size - input_offset) / sizeof(uint32))
+            if (stream_input.data && !(stream & 3) && input_offset <= stream_input.size && word_count <= (stream_input.size - input_offset) / sizeof(uint32))
                 rec = (ACTOR_MODEL_WORD_VIEW){(const uint32 *)(stream_input.data + input_offset)};
             else
                 rec = actor_render_packed_words(stream_input, stream, word_count);
         }
-        while (count) {
+        while (count)
+        {
             if (rec.data)
                 polygon = actor_render_packed_lane(rec, rec_idx);
-            else if (stream_input.data && stream_input.size >= sizeof(polygon) &&
-                (stream - stream_input.address) <= stream_input.size - sizeof(polygon))
+            else if (stream_input.data && stream_input.size >= sizeof(polygon) && (stream - stream_input.address) <= stream_input.size - sizeof(polygon))
                 memcpy(&polygon, stream_input.data + (stream - stream_input.address), sizeof(polygon));
             else
                 polygon = actor_render_packed_word(stream_input, (stream - stream_input.address));
@@ -1188,17 +1073,19 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             xport_gte_write_data(13, scratch->scr[second_idx >> 2]);
             xport_gte_write_data(14, scratch->scr[clip_idx >> 2]);
             xport_gte_execute(0x4B400006);
-            if (shape & 1) {
+            if (shape & 1)
+            {
                 if (rec.data)
                     flags = actor_render_packed_lane(rec, rec_idx + 1);
-                else if (stream_input.data && stream_input.size >= sizeof(flags) &&
-                    (stream + 4 - stream_input.address) <= stream_input.size - sizeof(flags))
+                else if (stream_input.data && stream_input.size >= sizeof(flags) && (stream + 4 - stream_input.address) <= stream_input.size - sizeof(flags))
                     memcpy(&flags, stream_input.data + (stream + 4 - stream_input.address), sizeof(flags));
                 else
                     flags = actor_render_packed_word(stream_input, (stream + 4 - stream_input.address));
                 if (shape == 1)
                     first_depth = scratch->depth[first_idx >> 2].bits;
-            } else {
+            }
+            else
+            {
                 first_depth = scratch->depth[first_idx >> 2].bits;
                 second_depth = scratch->depth[third_idx >> 2].bits;
                 flags = polygon;
@@ -1210,8 +1097,10 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 bias = -bias;
             if (shape == 1)
                 second_depth = scratch->depth[clip_idx >> 2].bits;
-            if ((flags & 0x1000000) || clip > 0) {
-                if (shape == 3) {
+            if ((flags & 0x1000000) || clip > 0)
+            {
+                if (shape == 3)
+                {
                     first_depth = scratch->depth[first_idx >> 2].bits;
                     second_depth = scratch->depth[clip_idx >> 2].bits;
                 }
@@ -1222,70 +1111,82 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 ordering_header = graphics_game_ordering_entry(chain, ordering_entry);
                 ordering_tag = *ordering_header;
                 packet_link = output & 0xFFFFFF;
-                if (shape == 0) {
-                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size &&
-                        sizeof(POLY_FT3) <= packet_storage.size - (output - packet_storage.address));
+                if (shape == 0)
+                {
+                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size && sizeof(POLY_FT3) <= packet_storage.size - (output - packet_storage.address));
                     flat_triangle = (POLY_FT3 *)(packet_storage.data + (output - packet_storage.address));
                     packet_tag = &flat_triangle->tag;
-                } else if (shape == 1) {
-                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size &&
-                        sizeof(POLY_FT4) <= packet_storage.size - (output - packet_storage.address));
+                }
+                else if (shape == 1)
+                {
+                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size && sizeof(POLY_FT4) <= packet_storage.size - (output - packet_storage.address));
                     flat_quad = (POLY_FT4 *)(packet_storage.data + (output - packet_storage.address));
                     packet_tag = &flat_quad->tag;
-                } else if (shape == 2) {
-                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size &&
-                        sizeof(POLY_GT3) <= packet_storage.size - (output - packet_storage.address));
+                }
+                else if (shape == 2)
+                {
+                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size && sizeof(POLY_GT3) <= packet_storage.size - (output - packet_storage.address));
                     gouraud_triangle = (POLY_GT3 *)(packet_storage.data + (output - packet_storage.address));
                     packet_tag = &gouraud_triangle->tag;
-                } else {
-                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size &&
-                        sizeof(POLY_GT4) <= packet_storage.size - (output - packet_storage.address));
+                }
+                else
+                {
+                    XASSERT(packet_storage.data && output - packet_storage.address <= packet_storage.size && sizeof(POLY_GT4) <= packet_storage.size - (output - packet_storage.address));
                     gouraud_quad = (POLY_GT4 *)(packet_storage.data + (output - packet_storage.address));
                     packet_tag = &gouraud_quad->tag;
                 }
-                if (phase) {
+                if (phase)
+                {
                     if (!(shape & 1))
                         if (rec.data)
                             packed = actor_render_packed_lane(rec, rec_idx + 1);
-                        else if (stream_input.data && stream_input.size >= sizeof(packed) &&
-                            (stream + 4 - stream_input.address) <= stream_input.size - sizeof(packed))
+                        else if (stream_input.data && stream_input.size >= sizeof(packed) && (stream + 4 - stream_input.address) <= stream_input.size - sizeof(packed))
                             memcpy(&packed, stream_input.data + (stream + 4 - stream_input.address), sizeof(packed));
                         else
                             packed = actor_render_packed_word(stream_input, (stream + 4 - stream_input.address));
-                    if (shape == 0) {
+                    if (shape == 0)
+                    {
                         idx = packed;
                         src_scr_offset = color_base_offset + idx;
-                        if (idx >= ACTOR_SCRATCH_OVERFLOW_OFFSET - color_base_offset && idx < 0x80000000u) {
+                        if (idx >= ACTOR_SCRATCH_OVERFLOW_OFFSET - color_base_offset && idx < 0x80000000u)
+                        {
                             xport_mips_overflow_exception(0x80037448);
                             return;
                         }
                         color = scratch->color[(src_scr_offset - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         flat_triangle->rgbc.rgbc = color | 0x24000000;
-                    } else if (shape == 1) {
+                    }
+                    else if (shape == 1)
+                    {
                         color = scratch->color[((color_base_offset + (flags & 0x1FC)) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         sum = color + 0x2C000000;
-                        if ((~(color ^ 0x2C000000) & (color ^ sum)) & 0x80000000) {
+                        if ((~(color ^ 0x2C000000) & (color ^ sum)) & 0x80000000)
+                        {
                             xport_mips_overflow_exception(0x8003755C);
                             return;
                         }
                         flat_quad->rgbc.rgbc = sum;
-                    } else if (shape == 2) {
+                    }
+                    else if (shape == 2)
+                    {
                         color = scratch->color[((color_base_offset + (packed & 0x1FC)) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         first_xy = scratch->color[((color_base_offset + ((packed >> 7) & 0x1FC)) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         second_xy = scratch->color[((color_base_offset + (packed >> 16)) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         sum = color + 0x34000000;
-                        if ((~(color ^ 0x34000000) & (color ^ sum)) & 0x80000000) {
+                        if ((~(color ^ 0x34000000) & (color ^ sum)) & 0x80000000)
+                        {
                             xport_mips_overflow_exception(0x8003767C);
                             return;
                         }
                         gouraud_triangle->p[0].rgbc.rgbc = sum;
                         gouraud_triangle->p[1].rgbc.rgbc = first_xy;
                         gouraud_triangle->p[2].rgbc.rgbc = second_xy;
-                    } else {
+                    }
+                    else
+                    {
                         if (rec.data)
                             packed = actor_render_packed_lane(rec, rec_idx + 2);
-                        else if (stream_input.data && stream_input.size >= sizeof(packed) &&
-                            (stream + 8 - stream_input.address) <= stream_input.size - sizeof(packed))
+                        else if (stream_input.data && stream_input.size >= sizeof(packed) && (stream + 8 - stream_input.address) <= stream_input.size - sizeof(packed))
                             memcpy(&packed, stream_input.data + (stream + 8 - stream_input.address), sizeof(packed));
                         else
                             packed = actor_render_packed_word(stream_input, (stream + 8 - stream_input.address));
@@ -1294,7 +1195,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                         second_xy = scratch->color[((color_base_offset + ((packed >> 7) & 0x1FC)) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         third_xy = scratch->color[((color_base_offset + (packed >> 16)) - ACTOR_DRAW_COLOR_OFFSET) >> 2];
                         sum = color + 0x3C000000;
-                        if ((~(color ^ 0x3C000000) & (color ^ sum)) & 0x80000000) {
+                        if ((~(color ^ 0x3C000000) & (color ^ sum)) & 0x80000000)
+                        {
                             xport_mips_overflow_exception(0x800377B4);
                             return;
                         }
@@ -1304,20 +1206,27 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                         gouraud_quad->p[3].rgbc.rgbc = third_xy;
                     }
                 }
-                if (shape == 0) {
+                if (shape == 0)
+                {
                     flat_triangle->p[0].xy.xy = xport_gte_read_data(12);
                     flat_triangle->p[1].xy.xy = xport_gte_read_data(13);
                     flat_triangle->p[2].xy.xy = xport_gte_read_data(14);
-                } else if (shape == 1) {
+                }
+                else if (shape == 1)
+                {
                     flat_quad->p[0].xy.xy = xport_gte_read_data(12);
                     flat_quad->p[1].xy.xy = xport_gte_read_data(13);
                     flat_quad->p[2].xy.xy = fourth_scr;
                     flat_quad->p[3].xy.xy = xport_gte_read_data(14);
-                } else if (shape == 2) {
+                }
+                else if (shape == 2)
+                {
                     gouraud_triangle->p[0].xy.xy = xport_gte_read_data(12);
                     gouraud_triangle->p[1].xy.xy = xport_gte_read_data(13);
                     gouraud_triangle->p[2].xy.xy = xport_gte_read_data(14);
-                } else {
+                }
+                else
+                {
                     gouraud_quad->p[0].xy.xy = xport_gte_read_data(12);
                     gouraud_quad->p[1].xy.xy = xport_gte_read_data(13);
                     gouraud_quad->p[2].xy.xy = fourth_scr;
@@ -1327,7 +1236,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
                 *ordering_header = packet_link;
             }
             idx = rec_words * sizeof(uint32);
-            if ((sint32)stream > 0x7FFFFFFF - (sint32)idx) {
+            if ((sint32)stream > 0x7FFFFFFF - (sint32)idx)
+            {
                 xport_mips_overflow_exception(shape == 0 ? 0x80037478 : shape == 1 ? 0x80037584 : shape == 2 ? 0x800376A8 : 0x800377EC);
                 return;
             }
@@ -1335,7 +1245,8 @@ static void actor_render_draw_geometry(ACTOR_MODEL_RECORD *model, ACTOR_PACKET_C
             if (rec.data)
                 rec_idx += rec_words;
             idx = shape == 0 ? 32 : shape == 3 ? 52 : 40;
-            if ((shape == 1 || shape == 3) && (sint32)output > 0x7FFFFFFF - (sint32)idx) {
+            if ((shape == 1 || shape == 3) && (sint32)output > 0x7FFFFFFF - (sint32)idx)
+            {
                 xport_mips_overflow_exception(shape == 1 ? 0x8003758C : 0x800377F4);
                 return;
             }
@@ -1375,7 +1286,8 @@ static uint32 actor_render_copy_initial_switch_tex(const ACTOR_IDENTITY *object)
     y = (sint16)dst->y;
     side = identity_object->side;
     x = (sint16)dst->x;
-    if (side) {
+    if (side)
+    {
         rect.y = (sint16)((uint16)rect.y + 256);
         y += 256;
     }
@@ -1411,7 +1323,8 @@ static uint32 actor_render_copy_initial_frame_tex(const ACTOR_IDENTITY *object)
     y = (sint16)dst->y;
     side = identity_object->side;
     x = (sint16)dst->x;
-    if (side) {
+    if (side)
+    {
         rect.y = (sint16)((uint16)rect.y + 4);
         y += 4;
     }
@@ -1432,27 +1345,33 @@ void actor_render_load_resources(const ACTOR_IDENTITY *object, RESOURCE_ARCHIVE_
     character = (sint16)identity_object->model;
     actor = (uint32)(object - actor_identity);
     ACTOR_TRANSFORM *transform_object = &actor_transform[actor];
-    if ((uint32)(character - 47) < 4) {
+    if ((uint32)(character - 47) < 4)
+    {
         RESOURCE_ARCHIVE_SECTION directory_src = archive_src;
         if (native_size < 36)
             directory_src.data = NULL;
-        for (idx = 47; idx < 51; ++idx) {
+        for (idx = 47; idx < 51; ++idx)
+        {
             RESOURCE_ARCHIVE_SECTION member;
             member.address = resource_archive_member_address(work_resource_storage_input(), directory_src, (idx - 47));
             member.data = NULL;
             member.size = 0;
             uint32 offset = member.address - archive;
-            if (native_data && native_size >= (idx - 47) * 8 + 12) {
+            if (native_data && native_size >= (idx - 47) * 8 + 12)
+            {
                 uint32 len;
                 memcpy(&len, native_data + (idx - 47) * 8 + 8, sizeof(len));
-                if (offset <= native_size && len <= native_size - offset) {
+                if (offset <= native_size && len <= native_size - offset)
+                {
                     member.data = native_data + offset;
                     member.size = len;
                 }
             }
             actor_render_upload_texs(actor, (sint32)idx, member, archive);
         }
-    } else {
+    }
+    else
+    {
         actor_render_upload_texs(actor, character, archive_src, archive);
     }
     DrawSync(0);
@@ -1483,7 +1402,8 @@ static uint32 actor_render_init_special_packets(const ACTOR_IDENTITY *object)
         return 15;
     saved_cursors = work_memory.special_actor_packets[actor];
     draw_packets_copy_actor_cursors(actor, saved_cursors, saved_cursors + 1);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         ACTOR_RESOURCE_INPUT storage = saved_cursors[row].storage;
         uint32 packet = storage.address + saved_cursors[row].offset;
         uint8 colors[18];
@@ -1494,7 +1414,8 @@ static uint32 actor_render_init_special_packets(const ACTOR_IDENTITY *object)
         uint32 color_offset;
         uint32 page;
         sint32 character;
-        for (idx = 0; idx < 4; ++idx) {
+        for (idx = 0; idx < 4; ++idx)
+        {
             const uint32 *address = special_color_words + idx;
             uint32 upper = *address;
             uint32 val = *address;
@@ -1506,7 +1427,8 @@ static uint32 actor_render_init_special_packets(const ACTOR_IDENTITY *object)
         }
         colors[16] = special_color_tail[0];
         colors[17] = special_color_tail[1];
-        for (idx = 0; idx < 2; ++idx) {
+        for (idx = 0; idx < 2; ++idx)
+        {
             const uint32 *address = special_selector_words + idx;
             uint32 upper = *address;
             uint32 val = *address;
@@ -1523,15 +1445,16 @@ static uint32 actor_render_init_special_packets(const ACTOR_IDENTITY *object)
         pal[0] = black;
         pal[1] = colors + color_offset;
         page = getTPage(0, 1, 512, 0) & 0xFFFF;
-        for (idx = 0; idx < 10; ++idx) {
-            XASSERT(storage.data && packet - storage.address <= storage.size &&
-                sizeof(POLY_GT4) <= storage.size - (packet - storage.address));
+        for (idx = 0; idx < 10; ++idx)
+        {
+            XASSERT(storage.data && packet - storage.address <= storage.size && sizeof(POLY_GT4) <= storage.size - (packet - storage.address));
             POLY_GT4 *polygon = (POLY_GT4 *)(storage.data + (packet - storage.address));
             uint32 selector = selectors[idx];
             uint32 vertex;
             uint32 opcode;
             setPolyGT4(polygon);
-            for (vertex = 0; vertex < 4; ++vertex) {
+            for (vertex = 0; vertex < 4; ++vertex)
+            {
                 const uint8 *color = pal[(selector >> vertex) & 1];
                 setRGB0((uint8 *)polygon + vertex * sizeof(POINT_CT), color[0], color[1], color[2]);
             }
@@ -1550,10 +1473,12 @@ static uint32 actor_render_init_special_packets(const ACTOR_IDENTITY *object)
 
 static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
 {
-    union {
+    union
+    {
         uint32 words[18];
         uint16 halves[36];
     } points;
+
     uint16 depths[4];
     uint8 idxs[50];
     sint32 mode;
@@ -1571,7 +1496,8 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
     FUNCTION_MARKER(0x8003172C, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_actor = actor;
     mode = (sint16)identity_actor->character;
-    if (mode != 4) {
+    if (mode != 4)
+    {
         if (mode != 15)
             return 15;
         mode = (sint16)identity_actor->motion_character;
@@ -1581,10 +1507,8 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
     actor_render_set_composed_gte_matrix(&camera_state.render_matrix[0].data, &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[10].world.sdk);
     geometry_project_vertices(actor_shadow_vertices, points.words + 1, depths, 4);
     scale = (sint16)depths[0] < 10 ? 200 : 2000 / (sint16)depths[0];
-    angle0 = ratan2((sint16)points.halves[4] - (sint16)points.halves[2],
-        (sint16)points.halves[5] - (sint16)points.halves[3]);
-    angle1 = ratan2((sint16)points.halves[8] - (sint16)points.halves[6],
-        (sint16)points.halves[9] - (sint16)points.halves[7]);
+    angle0 = ratan2((sint16)points.halves[4] - (sint16)points.halves[2], (sint16)points.halves[5] - (sint16)points.halves[3]);
+    angle1 = ratan2((sint16)points.halves[8] - (sint16)points.halves[6], (sint16)points.halves[9] - (sint16)points.halves[7]);
     c0 = rcos(((uint32)angle0 & 4095)) * scale / 4096;
     s0 = rsin(((uint32)angle0 & 4095)) * scale / 4096;
     c1 = rcos(((uint32)angle1 & 4095)) * scale / 4096;
@@ -1593,10 +1517,12 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
     points.halves[1] = (uint16)(points.halves[3] - c0);
     points.halves[10] = (uint16)(points.halves[8] + s1);
     points.halves[11] = (uint16)(points.halves[9] + c1);
-    for (idx = 0; idx < 6; ++idx) {
+    for (idx = 0; idx < 6; ++idx)
+    {
         uint32 upper = 12 + idx * 2;
         uint32 lower = 24 + idx * 2;
-        if (idx == 3) {
+        if (idx == 3)
+        {
             c0 = c1;
             s0 = s1;
         }
@@ -1604,7 +1530,8 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
         points.halves[upper + 1] = (uint16)(points.halves[idx * 2 + 1] - s0);
         points.halves[lower] = (uint16)(points.halves[idx * 2] - c0);
         points.halves[lower + 1] = (uint16)(points.halves[idx * 2 + 1] + s0);
-        if (idx == 0 || idx == 5) {
+        if (idx == 0 || idx == 5)
+        {
             points.halves[upper] = (uint16)(points.halves[upper] - (c0 >> 2));
             points.halves[upper + 1] = (uint16)(points.halves[upper + 1] + (s0 >> 2));
             points.halves[lower] = (uint16)(points.halves[lower] + (c0 >> 2));
@@ -1617,13 +1544,15 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
     idx = frame_clock.draw_bank;
     storage = work_memory.special_actor_packets[(uint32)mode][idx].storage;
     packet = storage.address + work_memory.special_actor_packets[(uint32)mode][idx].offset;
-    for (idx = 0; idx < 48; idx += 16) {
+    for (idx = 0; idx < 48; idx += 16)
+    {
         uint32 first = special_face_words[idx / 4];
         uint32 second = special_face_words[idx / 4 + 1];
         uint32 third = special_face_words[idx / 4 + 2];
         uint32 fourth = special_face_words[idx / 4 + 3];
         uint32 byte;
-        for (byte = 0; byte < 4; ++byte) {
+        for (byte = 0; byte < 4; ++byte)
+        {
             idxs[idx + byte] = (first >> (byte * 8));
             idxs[idx + byte + 4] = (second >> (byte * 8));
             idxs[idx + byte + 8] = (third >> (byte * 8));
@@ -1637,9 +1566,9 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
         idxs[49] = second;
     }
     ordering = work_memory.ordering_table;
-    for (idx = 0; idx < 10; ++idx) {
-        XASSERT(storage.data && packet - storage.address <= storage.size &&
-            sizeof(POLY_GT4) <= storage.size - (packet - storage.address));
+    for (idx = 0; idx < 10; ++idx)
+    {
+        XASSERT(storage.data && packet - storage.address <= storage.size && sizeof(POLY_GT4) <= storage.size - (packet - storage.address));
         POLY_GT4 *polygon = (POLY_GT4 *)(storage.data + (packet - storage.address));
         uint32 *ordering_header;
         uint32 face = idx * 5;
@@ -1659,6 +1588,20 @@ static uint32 actor_render_draw_special_packets(const ACTOR_IDENTITY *actor)
         polygon->tag = (link & 0xFFFFFF) | 0x0C000000;
         link = *ordering_header;
         *ordering_header = (link & 0xFF000000) | (packet & 0xFFFFFF);
+        HD_SPECIAL_QUAD native = {.packet = polygon, .mode = 1, .bias = 8, .command = polygon->p[0].rgbc.code, .page = polygon->p[1].attr, .clut = polygon->p[0].attr};
+
+        hd_camera_transform(&native.camera, 1);
+        hd_actor_world_transform((uint32)(actor - actor_identity), 10, &native.model);
+        for (uint32 axis = 0; axis < 3; ++axis)
+            ((float *)&native.relative)[axis] = native.model.t[axis];
+        for (uint32 corner = 0; corner < 4; ++corner)
+        {
+            native.ribbon[corner] = actor_shadow_vertices[corner].vector;
+            native.geometry[corner].vx = idxs[face + corner];
+            native.colors[corner] = polygon->p[corner].rgbc.rgbc;
+            native.uv[corner] = polygon->p[corner].uv.uv;
+        }
+        hd_capture_special_quad((uint32)(actor - actor_identity) * 10 + idx, &native, NULL, frame_clock.draw_bank);
         packet += 52;
     }
     return 0;
@@ -1693,7 +1636,8 @@ static uint32 actor_render_build_part_packets(ACTOR_MODEL_RECORD *recs, ACTOR_RE
     model_idx = part_model_idx[(uint32)idx] + buffer_idx;
     first_uv = actor ? 0x7F000000 : 0x7E000000;
     second_uv = actor ? 0x00160000 : 0x00060000;
-    if (character_offset < 4) {
+    if (character_offset < 4)
+    {
         first_uv += character_offset * 0x00400040;
         uv_adjust = character_offset << 6;
         second_uv += uv_adjust;
@@ -1701,18 +1645,23 @@ static uint32 actor_render_build_part_packets(ACTOR_MODEL_RECORD *recs, ACTOR_RE
     rec_offset = model_idx * 56;
     model_part = &recs[model_idx];
     val = model_resource_field(model_part, streams.word[ACTOR_MODEL_VERTICES]);
-    if (!val) {
+    if (!val)
+    {
         slot->models[1] = NULL;
         return 0;
     }
-    if (buffer_idx) {
+    if (buffer_idx)
+    {
         uint32 eligible = part_secondary_enabled[(uint32)idx];
-        if (eligible != 1) {
+        if (eligible != 1)
+        {
             slot->models[1] = NULL;
             return rec_offset + 16;
         }
         slot->models[1] = model_part;
-    } else {
+    }
+    else
+    {
         slot->models[0] = model_part;
     }
     stream = model_resource_field(model_part, streams.word[ACTOR_MODEL_TEXTURE_PACKETS]);
@@ -1720,12 +1669,9 @@ static uint32 actor_render_build_part_packets(ACTOR_MODEL_RECORD *recs, ACTOR_RE
     {
         ACTOR_RESOURCE_INPUT common = work_resource_storage_input();
 
-        if (common.data && common.address >= 0x800B0548u && common.address < 0x80200000u &&
-            common.size >= 0x80200000u - common.address && tex_input.data &&
-            tex_input.address >= 0x800B0548u && tex_input.address < 0x80200000u &&
-            tex_input.size <= 0x80200000u - tex_input.address) {
-            const uint8 *expected = common.data - (common.address - 0x800B0548u) +
-                (tex_input.address - 0x800B0548u);
+        if (common.data && common.address >= 0x800B0548u && common.address < 0x80200000u && common.size >= 0x80200000u - common.address && tex_input.data && tex_input.address >= 0x800B0548u && tex_input.address < 0x80200000u && tex_input.size <= 0x80200000u - tex_input.address)
+        {
+            const uint8 *expected = common.data - (common.address - 0x800B0548u) + (tex_input.address - 0x800B0548u);
 
             if (tex_input.data == expected)
                 shared_tex_data = expected;
@@ -1733,47 +1679,50 @@ static uint32 actor_render_build_part_packets(ACTOR_MODEL_RECORD *recs, ACTOR_RE
     }
     first_table = work_memory.actor_primary[actor];
     second_table = first_table + 1;
-    if (buffer_idx) {
+    if (buffer_idx)
+    {
         slot->packets[1][0] = *first_table;
         slot->packets[1][1] = *second_table;
-    } else {
+    }
+    else
+    {
         slot->packets[0][0] = *first_table;
         slot->packets[0][1] = *second_table;
     }
     pal = stream + 2;
     first_packet = first_table->storage.address + first_table->offset;
-    if (tex_input.data && tex_input.size >= sizeof(uint16)) {
+    if (tex_input.data && tex_input.size >= sizeof(uint16))
+    {
         uint16 len;
 
         memcpy(&len, tex_input.data, sizeof(len));
         val = len;
-    } else
+    }
+    else
         val = actor_render_tex_val(tex_input, stream - tex_input.address, ACTOR_TEXTURE_HALFWORD);
     second_packet = second_table->storage.address + second_table->offset;
     pal_bytes = val;
     stream += pal_bytes;
-    if (tex_input.data && stream - tex_input.address <= tex_input.size &&
-        sizeof(uint16) <= tex_input.size - (stream - tex_input.address)) {
+    if (tex_input.data && stream - tex_input.address <= tex_input.size && sizeof(uint16) <= tex_input.size - (stream - tex_input.address))
+    {
         uint16 len;
 
         memcpy(&len, tex_input.data + (stream - tex_input.address), sizeof(len));
         result = len;
-    } else
+    }
+    else
         result = actor_render_tex_val(tex_input, stream - tex_input.address, ACTOR_TEXTURE_HALFWORD);
     coord_bytes = result;
     coords = stream + 2;
     stream += coord_bytes;
-    if (tex_input.data && pal_bytes >= 2 && coord_bytes >= 2 &&
-        pal_bytes + coord_bytes <= tex_input.size)
+    if (tex_input.data && pal_bytes >= 2 && coord_bytes >= 2 && pal_bytes + coord_bytes <= tex_input.size)
         tex_tables = (ACTOR_MODEL_TEXTURE_VIEW){tex_input.data};
-    else if (pal_bytes >= 2 && coord_bytes >= 2 &&
-        pal - 2 >= 0x80000000u && pal - 2 < dram_end &&
-        pal_bytes + coord_bytes <= dram_end - (pal - 2))
+    else if (pal_bytes >= 2 && coord_bytes >= 2 && pal - 2 >= 0x80000000u && pal - 2 < dram_end && pal_bytes + coord_bytes <= dram_end - (pal - 2))
         tex_tables = actor_render_tex_input(tex_input, pal - 2, pal_bytes + coord_bytes);
-    for (grp = 0; grp < 4; ++grp) {
+    for (grp = 0; grp < 4; ++grp)
+    {
         uint32 input_offset = stream - tex_input.address;
-        uint32 count = tex_input.data && input_offset < tex_input.size ?
-            tex_input.data[input_offset] : actor_render_tex_val(tex_input, stream - tex_input.address, ACTOR_TEXTURE_GROUP_COUNT);
+        uint32 count = tex_input.data && input_offset < tex_input.size ? tex_input.data[input_offset] : actor_render_tex_val(tex_input, stream - tex_input.address, ACTOR_TEXTURE_GROUP_COUNT);
         ++stream;
         uint32 item;
         uint32 gouraud = grp >= 2;
@@ -1785,111 +1734,119 @@ static uint32 actor_render_build_part_packets(ACTOR_MODEL_RECORD *recs, ACTOR_RE
         uint32 idx_offset = 0;
         uint32 command = color | (gouraud ? (quad ? 0x3C000000 : 0x34000000) : (quad ? 0x2C000000 : 0x24000000));
 
-        if (idx_bytes && tex_input.data &&
-            stream - tex_input.address <= tex_input.size &&
-            idx_bytes <= tex_input.size - (stream - tex_input.address)) {
+        if (idx_bytes && tex_input.data && stream - tex_input.address <= tex_input.size && idx_bytes <= tex_input.size - (stream - tex_input.address))
+        {
             idxs = (ACTOR_MODEL_TEXTURE_VIEW){tex_input.data + (stream - tex_input.address)};
             stream += idx_bytes;
         }
-        else if (idx_bytes && stream >= 0x80000000u && stream < dram_end &&
-            idx_bytes <= dram_end - stream) {
+        else if (idx_bytes && stream >= 0x80000000u && stream < dram_end && idx_bytes <= dram_end - stream)
+        {
             idxs = actor_render_tex_input(tex_input, stream, idx_bytes);
             stream += idx_bytes;
         }
-        for (item = 0; item < count; ++item) {
+        for (item = 0; item < count; ++item)
+        {
             uint32 pal_idx = idxs.data ? actor_render_tex_byte(idxs, idx_offset++) : actor_render_tex_val(tex_input, (stream++ - tex_input.address), ACTOR_TEXTURE_PACKET_INDEX);
             uint32 pal_offset = 2 + pal_idx * 2;
             uint32 packed_color;
 
-            if (tex_tables.data && pal_offset + 2 <= pal_bytes) {
+            if (tex_tables.data && pal_offset + 2 <= pal_bytes)
+            {
                 packed_color = actor_render_tex_byte(tex_tables, pal_offset) | ((uint32)actor_render_tex_byte(tex_tables, pal_offset + 1) << 8);
-            } else {
+            }
+            else
+            {
                 uint32 pal_address = pal + pal_idx * 2;
                 uint32 word_offset = pal_address - tex_input.address;
 
-                if (shared_tex_data && tex_input.size >= sizeof(uint16) &&
-                    word_offset <= tex_input.size - sizeof(uint16)) {
+                if (shared_tex_data && tex_input.size >= sizeof(uint16) && word_offset <= tex_input.size - sizeof(uint16))
+                {
                     uint16 entry;
 
                     memcpy(&entry, shared_tex_data + word_offset, sizeof(entry));
                     packed_color = entry;
-                } else {
+                }
+                else
+                {
                     packed_color = actor_render_tex_val(tex_input, (pal + pal_idx * 2 - tex_input.address), ACTOR_TEXTURE_HALFWORD);
                 }
             }
-            const uint32 uv_base[4] = {
-                ((packed_color & 255) << 16) + first_uv,
-                ((packed_color & 0xFF00) << 8) + second_uv,
-                uv_adjust, uv_adjust
-            };
+            const uint32 uv_base[4] = {((packed_color & 255) << 16) + first_uv, ((packed_color & 0xFF00) << 8) + second_uv, uv_adjust, uv_adjust};
             uint32 offset;
             uint32 vertex;
             uint32 *grp_counter = &work_memory.prim_kind_count[grp];
             POINT_T *first_flat = NULL, *second_flat = NULL;
             POINT_CT *first_shaded = NULL, *second_shaded = NULL;
             RGBC *first_command = NULL, *second_command = NULL;
-            if (gouraud) {
-                XASSERT(first_table->storage.data && first_packet + 4 - first_table->storage.address <= first_table->storage.size &&
-                    stride - 4 <= first_table->storage.size - (first_packet + 4 - first_table->storage.address));
+            if (gouraud)
+            {
+                XASSERT(first_table->storage.data && first_packet + 4 - first_table->storage.address <= first_table->storage.size && stride - 4 <= first_table->storage.size - (first_packet + 4 - first_table->storage.address));
                 first_shaded = (POINT_CT *)(first_table->storage.data + (first_packet + 4 - first_table->storage.address));
-                XASSERT(second_table->storage.data && second_packet + 4 - second_table->storage.address <= second_table->storage.size &&
-                    stride - 4 <= second_table->storage.size - (second_packet + 4 - second_table->storage.address));
+                XASSERT(second_table->storage.data && second_packet + 4 - second_table->storage.address <= second_table->storage.size && stride - 4 <= second_table->storage.size - (second_packet + 4 - second_table->storage.address));
                 second_shaded = (POINT_CT *)(second_table->storage.data + (second_packet + 4 - second_table->storage.address));
                 second_shaded[0].rgbc.rgbc = command;
                 first_shaded[0].rgbc.rgbc = command;
             }
-            else {
-                XASSERT(first_table->storage.data && first_packet + 4 - first_table->storage.address <= first_table->storage.size &&
-                    sizeof(RGBC) <= first_table->storage.size - (first_packet + 4 - first_table->storage.address));
+            else
+            {
+                XASSERT(first_table->storage.data && first_packet + 4 - first_table->storage.address <= first_table->storage.size && sizeof(RGBC) <= first_table->storage.size - (first_packet + 4 - first_table->storage.address));
                 first_command = (RGBC *)(first_table->storage.data + (first_packet + 4 - first_table->storage.address));
-                XASSERT(second_table->storage.data && second_packet + 4 - second_table->storage.address <= second_table->storage.size &&
-                    sizeof(RGBC) <= second_table->storage.size - (second_packet + 4 - second_table->storage.address));
+                XASSERT(second_table->storage.data && second_packet + 4 - second_table->storage.address <= second_table->storage.size && sizeof(RGBC) <= second_table->storage.size - (second_packet + 4 - second_table->storage.address));
                 second_command = (RGBC *)(second_table->storage.data + (second_packet + 4 - second_table->storage.address));
-                XASSERT(first_table->storage.data && first_packet + 8 - first_table->storage.address <= first_table->storage.size &&
-                    stride - 8 <= first_table->storage.size - (first_packet + 8 - first_table->storage.address));
+                XASSERT(first_table->storage.data && first_packet + 8 - first_table->storage.address <= first_table->storage.size && stride - 8 <= first_table->storage.size - (first_packet + 8 - first_table->storage.address));
                 first_flat = (POINT_T *)(first_table->storage.data + (first_packet + 8 - first_table->storage.address));
-                XASSERT(second_table->storage.data && second_packet + 8 - second_table->storage.address <= second_table->storage.size &&
-                    stride - 8 <= second_table->storage.size - (second_packet + 8 - second_table->storage.address));
+                XASSERT(second_table->storage.data && second_packet + 8 - second_table->storage.address <= second_table->storage.size && stride - 8 <= second_table->storage.size - (second_packet + 8 - second_table->storage.address));
                 second_flat = (POINT_T *)(second_table->storage.data + (second_packet + 8 - second_table->storage.address));
                 second_command->rgbc = command;
                 first_command->rgbc = command;
             }
-            if (gouraud) {
-                for (offset = 16; offset <= (quad ? 40u : 28u); offset += 12) {
+            if (gouraud)
+            {
+                for (offset = 16; offset <= (quad ? 40u : 28u); offset += 12)
+                {
                     second_shaded[(offset - 4) / 12].rgbc.rgbc = color;
                     first_shaded[(offset - 4) / 12].rgbc.rgbc = color;
                 }
             }
-            for (vertex = 0; vertex < vertex_count; ++vertex) {
+            for (vertex = 0; vertex < vertex_count; ++vertex)
+            {
                 uint32 coord_idx = idxs.data ? actor_render_tex_byte(idxs, idx_offset++) : actor_render_tex_val(tex_input, (stream++ - tex_input.address), ACTOR_TEXTURE_PACKET_INDEX);
                 uint32 coord_offset = 2 + coord_idx * 2;
                 uint32 grp_total = 0;
-                if (vertex + 1 == vertex_count) {
+                if (vertex + 1 == vertex_count)
+                {
                     ++work_memory.prim_total;
                     grp_total = *grp_counter;
                 }
-                if (tex_tables.data && coord_offset + 2 <= coord_bytes) {
-                    val = actor_render_tex_byte(tex_tables, pal_bytes + coord_offset) |
-                        ((uint32)actor_render_tex_byte(tex_tables, pal_bytes + coord_offset + 1) << 8);
-                } else {
+                if (tex_tables.data && coord_offset + 2 <= coord_bytes)
+                {
+                    val = actor_render_tex_byte(tex_tables, pal_bytes + coord_offset) | ((uint32)actor_render_tex_byte(tex_tables, pal_bytes + coord_offset + 1) << 8);
+                }
+                else
+                {
                     uint32 coord_address = coords + coord_idx * 2;
                     uint32 word_offset = coord_address - tex_input.address;
 
-                    if (shared_tex_data && tex_input.size >= sizeof(uint16) &&
-                        word_offset <= tex_input.size - sizeof(uint16)) {
+                    if (shared_tex_data && tex_input.size >= sizeof(uint16) && word_offset <= tex_input.size - sizeof(uint16))
+                    {
                         uint16 entry;
 
                         memcpy(&entry, shared_tex_data + word_offset, sizeof(entry));
                         val = entry;
-                    } else {
+                    }
+                    else
+                    {
                         val = actor_render_tex_val(tex_input, (coords + coord_idx * 2 - tex_input.address), ACTOR_TEXTURE_HALFWORD);
                     }
                 }
                 val += uv_base[vertex];
-                if (gouraud) {
+                if (gouraud)
+                {
                     second_shaded[vertex].uv_attr = val;
                     first_shaded[vertex].uv_attr = val;
-                } else {
+                }
+                else
+                {
                     second_flat[vertex].uv_attr = val;
                     first_flat[vertex].uv_attr = val;
                 }
@@ -1901,6 +1858,8 @@ static uint32 actor_render_build_part_packets(ACTOR_MODEL_RECORD *recs, ACTOR_RE
             result = 0;
         }
     }
+    hd_prepare_actor_mesh((HD_ACTOR_SOURCE){(uint8)actor, (uint8)idx, (uint8)buffer_idx}, model_resource_stream_input(model_part, ACTOR_MODEL_POLYGONS), tex_input, first_uv, second_uv, uv_adjust);
+    hd_prepare_actor_lighting((HD_ACTOR_SOURCE){(uint8)actor, (uint8)idx, (uint8)buffer_idx}, model_resource_stream_input(model_part, ACTOR_MODEL_LIGHTING), color);
     first_table->offset = first_packet - first_table->storage.address;
     second_table->offset = second_packet - second_table->storage.address;
     return result;
@@ -1915,17 +1874,18 @@ static uint32 actor_render_init_auxiliary_packets(ACTOR_AUX_RESOURCE *resource, 
     FUNCTION_MARKER(0x800350E8, "SLUS_004.02");
     first_count = auxiliary_resource_field(resource, triangle_count);
     second_count = auxiliary_resource_field(resource, quad_count);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         uint32 prev = 0;
         ACTOR_RESOURCE_INPUT storage = *table;
         uint32 packet = storage.address;
         uint32 count = first_count;
         auxiliary_resource_field(resource, packet_banks[row]) = packet;
-        do {
+        do
+        {
             uint32 tag = prev | 0x04000000;
             prev = packet & 0x00FFFFFF;
-            XASSERT(storage.data && packet - storage.address <= storage.size &&
-                sizeof(POLY_F3) <= storage.size - (packet - storage.address));
+            XASSERT(storage.data && packet - storage.address <= storage.size && sizeof(POLY_F3) <= storage.size - (packet - storage.address));
             POLY_F3 *polygon = (POLY_F3 *)(storage.data + (packet - storage.address));
             polygon->tag = tag;
             polygon->rgbc.rgbc = color | 0x21000000;
@@ -1933,11 +1893,11 @@ static uint32 actor_render_init_auxiliary_packets(ACTOR_AUX_RESOURCE *resource, 
             packet += 20;
         } while ((sint32)count > 0);
         count = second_count;
-        do {
+        do
+        {
             uint32 tag = prev | 0x05000000;
             prev = packet & 0x00FFFFFF;
-            XASSERT(storage.data && packet - storage.address <= storage.size &&
-                sizeof(POLY_F4) <= storage.size - (packet - storage.address));
+            XASSERT(storage.data && packet - storage.address <= storage.size && sizeof(POLY_F4) <= storage.size - (packet - storage.address));
             POLY_F4 *polygon = (POLY_F4 *)(storage.data + (packet - storage.address));
             polygon->tag = tag;
             polygon->rgbc.rgbc = color | 0x29000000;
@@ -1953,16 +1913,17 @@ static uint32 actor_render_init_force_auxiliary_packets(ACTOR_AUX_RESOURCE *reso
 {
     uint32 idx;
     FUNCTION_MARKER(0x80079290, "SLUS_004.02");
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         ACTOR_RESOURCE_INPUT storage = work_memory.actor_auxiliary[actor][idx];
         uint32 packet = storage.address;
         uint32 tex = (uint32)GetTPage(0, 2, 512, 0) << 16;
         uint32 link = 0;
         uint32 remaining;
         auxiliary_resource_field(resource, packet_banks[idx]) = packet;
-        for (remaining = 4; remaining; --remaining) {
-            XASSERT(storage.data && packet - storage.address <= storage.size &&
-                sizeof(POLY_GT4) <= storage.size - (packet - storage.address));
+        for (remaining = 4; remaining; --remaining)
+        {
+            XASSERT(storage.data && packet - storage.address <= storage.size && sizeof(POLY_GT4) <= storage.size - (packet - storage.address));
             POLY_GT4 *polygon = (POLY_GT4 *)(storage.data + (packet - storage.address));
             polygon->tag = link | 0x0C000000;
             polygon->p[0].rgbc.rgbc = 0x3E000000;
@@ -1995,7 +1956,8 @@ static uint32 actor_render_init_part(const ACTOR_IDENTITY *object, uint32 actor,
     pos_idx = actor_render_pos_map[(uint32)idx];
     model_idx = part_model_idx[(uint32)idx];
     slot->enabled = 0;
-    if (part_packet_flags[(uint32)idx] >= 0) {
+    if (part_packet_flags[(uint32)idx] >= 0)
+    {
         uint32 color = actor_render_stage_part_color(stage_selection.stage);
         sint32 character = (sint16)identity_object->model;
         actor_render_build_part_packets(recs, slot, idx, color, actor, 0, character);
@@ -2010,12 +1972,17 @@ static uint32 actor_render_init_part(const ACTOR_IDENTITY *object, uint32 actor,
     slot->node = pose_node;
     model_part = &recs[model_idx];
     parent = model_resource_field(model_part, parent);
-    if (parent >= 0) {
+    if (parent >= 0)
+    {
         ACTOR_POSE_NODE *src = actor_render_state.actor[actor].parts[parent].node;
         actor_pose_set_parent(src, pose_node);
-    } else if (idx >= 18 && parent == -1) {
+    }
+    else if (idx >= 18 && parent == -1)
+    {
         slot->node = NULL;
-    } else {
+    }
+    else
+    {
         pose_node = slot->node;
         actor_pose_set_parent(&actor_pose_hierarchy[actor].root, pose_node);
     }
@@ -2023,12 +1990,11 @@ static uint32 actor_render_init_part(const ACTOR_IDENTITY *object, uint32 actor,
     local->word[5] = model_resource_field(model_part, bind_translation[0]);
     local->word[6] = model_resource_field(model_part, bind_translation[1]);
     local->word[7] = 0 - model_resource_field(model_part, bind_translation[2]);
-    if (idx >= 18) {
+    actor_pose_bind_render(actor, pos_idx, (sint32)local->word[5], (sint32)local->word[6], (sint32)local->word[7]);
+    if (idx >= 18)
+    {
         // attachment angles use this tail and the next record metadata
-        return actor_pose_init_attachment(idx, object,
-            (uint16)model_resource_field(model_part, metadata_tail),
-            (uint16)model_resource_field(&(recs[model_idx + 1]), metadata[0]),
-            (uint16)model_resource_field(&(recs[model_idx + 1]), metadata[1]));
+        return actor_pose_init_attachment(idx, object, (uint16)model_resource_field(model_part, metadata_tail), (uint16)model_resource_field(&(recs[model_idx + 1]), metadata[0]), (uint16)model_resource_field(&(recs[model_idx + 1]), metadata[1]));
     }
     return 1;
 }
@@ -2040,7 +2006,8 @@ uint32 actor_render_reset_attributes(const ACTOR_IDENTITY *object)
     sint32 side;
     FUNCTION_MARKER(0x800347B4, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_object = object;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         uint32 val = actor_render_default_tex_selector(object) & 255;
         render_object->tex[idx].target = (uint16)val;
         render_object->tex[idx].cur = (uint16)val;
@@ -2064,15 +2031,19 @@ uint32 actor_render_init(const ACTOR_IDENTITY *object, ACTOR_MODEL_RECORD *recs,
     uint32 idx;
     FUNCTION_MARKER(0x80035CE8, "SLUS_004.02");
     actor = (uint32)(object - actor_identity);
+    hd_forget_actor(actor);
     render_object->packet_resource = resource;
     draw_packets_reset_actor(actor);
     actor_pose_set_parent(NULL, &actor_pose_hierarchy[actor].root);
     for (idx = 0; idx < 22; ++idx)
         actor_render_init_part(object, actor, idx, recs);
-    if (match_control.session.mode == 8) {
+    if (match_control.session.mode == 8)
+    {
         uint32 color = actor_render_stage_force_auxiliary_color(stage_selection.stage);
         actor_render_init_force_auxiliary_packets(resource, color, actor);
-    } else {
+    }
+    else
+    {
         uint32 color = actor_render_stage_auxiliary_color(stage_selection.stage);
         actor_render_init_auxiliary_packets(resource, color, actor);
     }
@@ -2106,16 +2077,21 @@ static uint32 actor_render_draw_parts(const ACTOR_IDENTITY *actor)
     side = identity_actor->side;
     phase = (phase ^ (phase >> 1) ^ side) & 1;
     parts = actor_render_state.actor[(uint32)(actor - actor_identity)].parts;
-    for (row = 0; row < 22; ++row) {
+    for (row = 0; row < 22; ++row)
+    {
         result = parts[row].enabled;
         bone = actor_render_pos_map[row];
         if (!result)
             continue;
         light = actor_render_get_light_matrix();
         matrix = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].world.sdk;
+        hd_capture_actor_light_pose((uint32)(actor - actor_identity), row, light, matrix);
+        hd_capture_actor_light_native((uint32)(actor - actor_identity), row, &actor_render_native_light);
         MulMatrix0(light, matrix, &lighting);
         SetLightMatrix(&lighting);
         matrix = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].camera.sdk;
+        hd_capture_actor_part((uint32)(actor - actor_identity), row, matrix, parts[row].models);
+        hd_capture_actor_part_pose((uint32)(actor - actor_identity), row, bone);
         SetRotMatrix(matrix);
         SetTransMatrix(matrix);
         ordering = frame_clock.draw_bank;
@@ -2123,16 +2099,18 @@ static uint32 actor_render_draw_parts(const ACTOR_IDENTITY *actor)
         chain_header = work_memory.ordering_table;
         output = parts[row].packets[0][ordering];
         chain = chain_header;
-        actor_render_draw_geometry(model, output, chain, phase);
+        actor_render_draw_geometry(model, output, chain, phase, (HD_ACTOR_SOURCE){(uint8)(actor - actor_identity), (uint8)row, 0});
         model = parts[row].models[1];
-        if (model) {
+        if (model)
+        {
             ordering = frame_clock.draw_bank;
             chain_header = work_memory.ordering_table;
             output = parts[row].packets[1][ordering];
             chain = chain_header;
-            actor_render_draw_geometry(model, output, chain, phase);
+            actor_render_draw_geometry(model, output, chain, phase, (HD_ACTOR_SOURCE){(uint8)(actor - actor_identity), (uint8)row, 1});
         }
-        if (bone == 11) {
+        if (bone == 11)
+        {
             result = actor_render_project_point(0, 0, 0, &render_actor->scr.packed);
             render_actor->scr.depth = ((uint16)result);
         }
@@ -2140,13 +2118,9 @@ static uint32 actor_render_draw_parts(const ACTOR_IDENTITY *actor)
     return 0;
 }
 
-static const uint8 tex_sequence_start[20] = {
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 255, 255, 0
-};
+static const uint8 tex_sequence_start[20] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 255, 255, 0};
 
-static const uint8 tex_sequence_loop[40] = {
-    16, 17, 18, 18, 19, 20, 20, 21, 22, 22, 23, 24, 24, 25, 26, 26, 27, 28, 28, 29, 30, 30, 31, 32, 32, 33, 34, 34, 35, 36, 36, 37, 38, 38, 39, 255, 255, 0, 0, 0
-};
+static const uint8 tex_sequence_loop[40] = {16, 17, 18, 18, 19, 20, 20, 21, 22, 22, 23, 24, 24, 25, 26, 26, 27, 28, 28, 29, 30, 30, 31, 32, 32, 33, 34, 34, 35, 36, 36, 37, 38, 38, 39, 255, 255, 0, 0, 0};
 
 uint32 actor_render_update_tex_animation(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK track)
 {
@@ -2166,24 +2140,32 @@ uint32 actor_render_update_tex_animation(const ACTOR_IDENTITY *actor, REPLAY_ACT
     if (round_state.simulation_hold)
         return 20;
     parts = actor_render_state.actor[(uint32)(actor - actor_identity)].parts;
-    if (character == 20) {
+    if (character == 20)
+    {
         state = render_actor->sequence_state;
-        if (!state) {
-            if (render_actor->sequence_active) {
+        if (!state)
+        {
+            if (render_actor->sequence_active)
+            {
                 val = render_actor->sequence_frame;
                 render_actor->sequence_frame = ((uint8)(val + 2));
                 idx = render_actor->sequence_frame;
-                if (tex_sequence_start[idx] == 255) {
+                if (tex_sequence_start[idx] == 255)
+                {
                     render_actor->sequence_state = (uint8)1;
                     render_actor->sequence_frame = (uint8)0;
                     render_actor->sequence_hold = (uint8)1;
                 }
-            } else {
+            }
+            else
+            {
                 val = render_actor->sequence_frame;
                 if (val)
                     render_actor->sequence_frame = ((uint8)(val - 1));
             }
-        } else if (state == 1) {
+        }
+        else if (state == 1)
+        {
             inc = 2;
             if (render_actor->sequence_hold)
                 render_actor->sequence_hold = (uint8)0;
@@ -2193,10 +2175,14 @@ uint32 actor_render_update_tex_animation(const ACTOR_IDENTITY *actor, REPLAY_ACT
             val = render_actor->sequence_frame;
             render_actor->sequence_frame = ((uint8)(val + inc));
             idx = render_actor->sequence_frame;
-            if (tex_sequence_loop[idx] == 255) {
-                if (enabled) {
+            if (tex_sequence_loop[idx] == 255)
+            {
+                if (enabled)
+                {
                     render_actor->sequence_frame = (uint8)0;
-                } else {
+                }
+                else
+                {
                     render_actor->sequence_frame = (uint8)16;
                     render_actor->sequence_state = (uint8)0;
                 }
@@ -2209,21 +2195,27 @@ uint32 actor_render_update_tex_animation(const ACTOR_IDENTITY *actor, REPLAY_ACT
         model = parts[1].models[1];
         actor_render_select_tex_frame(model, selection, actor);
     }
-    for (row = 0; row < 2; ++row) {
-        if (character == 20 && row == 1) {
+    for (row = 0; row < 2; ++row)
+    {
+        if (character == 20 && row == 1)
+        {
             channel = &render_actor->tex[2];
-        } else {
+        }
+        else
+        {
             channel = &render_actor->tex[row];
         }
         target = (sint16)channel->target;
         cur = (sint16)channel->cur;
         raw = channel->cur;
-        if (cur != target) {
+        if (cur != target)
+        {
             step = channel->step;
             val = cur < target ? raw + step : raw - step;
             channel->cur = ((uint16)val);
             next = (sint16)val;
-            if ((cur < target && next >= target) || (target < cur && next <= target)) {
+            if ((cur < target && next >= target) || (target < cur && next <= target))
+            {
                 channel->step = (uint16)0;
                 channel->cur = ((uint16)target);
             }
@@ -2233,7 +2225,8 @@ uint32 actor_render_update_tex_animation(const ACTOR_IDENTITY *actor, REPLAY_ACT
         val = channel->cur;
         cur = (sint16)val;
         frame = cur - 509;
-        if (cur < 513) {
+        if (cur < 513)
+        {
             frame = cur >> 7;
             if (frame)
                 --frame;
@@ -2244,13 +2237,15 @@ uint32 actor_render_update_tex_animation(const ACTOR_IDENTITY *actor, REPLAY_ACT
         selection = replay_update_channel(track, frame, row);
         model = parts[slot].models[0];
         actor_render_select_tex_frame(model, selection, actor);
-        if (parts[slot].models[1]) {
+        if (parts[slot].models[1])
+        {
             selection = replay_update_channel(track, frame, row);
             model = parts[slot].models[1];
             actor_render_select_tex_frame(model, selection, actor);
         }
     }
-    if (character == 20) {
+    if (character == 20)
+    {
         val = render_actor->tex[0].cur;
         frame = (sint16)val >> 7;
         if (frame)
@@ -2277,7 +2272,8 @@ uint32 actor_render_advance_dither(void)
     uint32 result;
     FUNCTION_MARKER(0x800378F8, "SLUS_004.02");
     result = frame_clock.catch_up_frame;
-    if (!result) {
+    if (!result)
+    {
         result = actor_render_state.dither_phase + 1;
         actor_render_state.dither_phase = (uint8)result;
     }
@@ -2301,7 +2297,8 @@ void actor_render_mark_hit_flash(const ACTOR_IDENTITY *actor)
 {
     FUNCTION_MARKER(0x8003A134, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_actor = actor;
-    if (match_control.session.mode == 8) {
+    if (match_control.session.mode == 8)
+    {
         uint32 side = (uint32)identity_actor->side;
         actor_render_state.hit_flash[side] = 1;
         return;
@@ -2328,9 +2325,11 @@ static void actor_render_apply_back_color(const ACTOR_IDENTITY *object, uint32 s
     mode = match_control.session.mode;
     profile = actor_stage_lighting_profile(selection);
     brightness = profile->brightness;
-    if (mode == 5) {
+    if (mode == 5)
+    {
         tint = &actor_render_state.training_tint[(uint32)identity_object->side];
-        if (tint->enabled) {
+        if (tint->enabled)
+        {
             r = tint->r;
             g = tint->g;
             b = tint->b;
@@ -2340,7 +2339,8 @@ static void actor_render_apply_back_color(const ACTOR_IDENTITY *object, uint32 s
     }
     side = identity_object->side;
     phase = actor_render_state.hit_flash[side];
-    if (!phase) {
+    if (!phase)
+    {
         intensity = brightness >> 4;
         SetBackColor(intensity, (sint32)intensity, (sint32)intensity);
         return;
@@ -2360,6 +2360,11 @@ static void actor_render_apply_back_color(const ACTOR_IDENTITY *object, uint32 s
     return;
 }
 
+const MATRIXF *actor_render_get_native_light(void)
+{
+    return &actor_render_native_light;
+}
+
 MATRIX *actor_render_get_light_matrix(void)
 {
     FUNCTION_MARKER(0x80039E38, "SLUS_004.02");
@@ -2370,6 +2375,7 @@ uint32 actor_render_reset_light_pulse(void)
 {
     FUNCTION_MARKER(0x80039EEC, "SLUS_004.02");
     actor_render_state.light_pulse_ticks = 0;
+    memset(actor_render_native_light.m[1], 0, sizeof(actor_render_native_light.m[1]));
     actor_render_state.light_matrix.m[1][2] = (sint16)0;
     actor_render_state.light_matrix.m[1][1] = (sint16)0;
     actor_render_state.light_matrix.m[1][0] = (sint16)0;
@@ -2383,9 +2389,12 @@ uint32 actor_render_advance_light_pulse(void)
     FUNCTION_MARKER(0x80039F84, "SLUS_004.02");
     count = actor_render_state.light_pulse_ticks;
     next = count - 1;
-    if ((sint32)count > 0) {
+    if ((sint32)count > 0)
+    {
         actor_render_state.light_pulse_ticks = next;
-        if ((sint32)next <= 0) {
+        if ((sint32)next <= 0)
+        {
+            memset(actor_render_native_light.m[1], 0, sizeof(actor_render_native_light.m[1]));
             actor_render_state.light_matrix.m[1][2] = (sint16)0;
             actor_render_state.light_matrix.m[1][1] = (sint16)0;
             actor_render_state.light_matrix.m[1][0] = (sint16)0;
@@ -2413,6 +2422,14 @@ uint32 actor_render_init_lighting(uint32 idx)
     if (match_control.session.mode == 8 && force_script.boss_stage)
         idx = 12;
     profile = actor_stage_lighting_profile(idx);
+    memset(&actor_render_native_light, 0, sizeof(actor_render_native_light));
+    float native_azimuth = RAD12 * (float)(sint32)(profile->azimuth - 2048);
+    float native_elevation = RAD12 * (float)profile->elevation;
+
+    actor_render_native_light.m[0][0] = -cosf(native_azimuth) * cosf(native_elevation);
+    actor_render_native_light.m[0][1] = -sinf(native_elevation);
+    actor_render_native_light.m[0][2] = -sinf(native_azimuth) * cosf(native_elevation);
+    actor_render_native_light.m[2][1] = 1.0f;
     azimuth = (profile->azimuth - 2048) & 0xFFF;
     elevation = profile->elevation & 0xFFF;
     first = rcos(azimuth);
@@ -2428,21 +2445,26 @@ uint32 actor_render_init_lighting(uint32 idx)
     color[0] = profile->light_r;
     color[1] = profile->light_g;
     color[2] = profile->light_b;
-    if (idx == 17) {
+    if (idx == 17)
+    {
         half_color[0] = 0;
         half_color[1] = 0;
         half_color[2] = 0;
-    } else {
+    }
+    else
+    {
         half_color[0] = profile->light_r >> 1;
         half_color[1] = profile->light_g >> 1;
         half_color[2] = profile->light_b >> 1;
     }
-    for (row = 0; row < 3; ++row) {
+    for (row = 0; row < 3; ++row)
+    {
         uint32 x = dir[row][0];
         uint32 y = dir[row][1];
         uint32 z = dir[row][2];
         uint32 len = geometry_integer_sqrt(x * x + y * y + z * z);
-        if (len) {
+        if (len)
+        {
             for (component = 0; component < 3; ++component)
                 dir[row][component] = ((sint32)(dir[row][component] << 12) / (sint32)len);
         }
@@ -2492,8 +2514,14 @@ uint32 actor_render_apply_light_pulse(const uint32 *pos)
     y -= actor_render_state.light_pulse_origin[1];
     origin = actor_render_state.light_pulse_origin[2];
     z = pos[2] - origin;
+    VECTORF native_direction = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z};
+
+    NormalizeVectorf(&native_direction, &native_direction);
+    for (uint32 axis = 0; axis < 3; ++axis)
+        actor_render_native_light.m[1][axis] = -((float *)&native_direction)[axis] * (float)strength / 48.0f;
     len = geometry_gte_sq_root(x * x + y * y + z * z);
-    if (len) {
+    if (len)
+    {
         factor = (0x04000000 / (sint32)len);
         factor *= actor_render_state.light_pulse_ticks;
         factor = ((sint32)factor / 48);
@@ -2552,33 +2580,40 @@ uint32 actor_render_update_pose(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK 
     const ACTOR_POSE_BLEND *blend_actor = &actor_pose_blend[(uint32)(actor - actor_identity)];
     const ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
     special = (sint16)identity_actor->character == 20;
-    for (block = 0; block < 2; ++block) {
+    for (block = 0; block < 2; ++block)
+    {
         for (idx = 0; idx < 4; ++idx)
             words[idx] = actor_pose_root[(uint32)(actor - actor_identity)].word[block * 4 + idx];
         for (idx = 0; idx < 4; ++idx)
             actor_pose_hierarchy[(uint32)(actor - actor_identity)].root.world.word[block * 4 + idx] = words[idx];
     }
-    if (!round_state.pause.owner && !round_state.simulation_hold) {
+    if (!round_state.pause.owner && !round_state.simulation_hold)
+    {
         actor_pose_build_matrices(&actor_pose_decode_workspace.pose, actor_pose_frame_cache[(uint32)(actor - actor_identity)].cur.sdk, NULL);
         enabled = blend_actor->mode;
         if (enabled)
             scale = (sint16)blend_actor->fraction;
-        for (row = 1; row < 18; ++row) {
+        for (row = 1; row < 18; ++row)
+        {
             src_pose = &pose[row];
             prev_pose = &actor_pose_frame_cache[(uint32)(actor - actor_identity)].prev[row];
-            if (enabled) {
+            if (enabled)
+            {
                 actor_pose_blend_rotation(&actor_pose_frame_cache[(uint32)(actor - actor_identity)].delta[row], src_pose, scale, &render_workspace.pose);
                 actor_pose_orthonormalize(&render_workspace.pose, src_pose);
             }
-            for (block = 0; block < 2; ++block) {
+            for (block = 0; block < 2; ++block)
+            {
                 for (idx = 0; idx < 4; ++idx)
                     words[idx] = src_pose->word[block * 4 + idx];
                 for (idx = 0; idx < 4; ++idx)
                     prev_pose->word[block * 4 + idx] = words[idx];
             }
         }
-        if (!combat_actor->force_ai_active) {
-            if ((sint16)identity_actor->character == 17) {
+        if (!combat_actor->force_ai_active)
+        {
+            if ((sint16)identity_actor->character == 17)
+            {
                 opponent = actor_select_peer(actor);
                 actor_render_update_facing_tex(actor, opponent);
             }
@@ -2586,15 +2621,24 @@ uint32 actor_render_update_pose(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK 
             actor_pose_update_look(actor, opponent);
         }
     }
+    {
+        MATRIXF native_pose[22];
+
+        actor_pose_render_matrices_float(actor, &actor_pose_decode_workspace.pose, native_pose);
+        hd_capture_actor_pose((uint32)(actor - actor_identity), native_pose);
+    }
     auxiliary = actor_render_state.actor[(uint32)(actor - actor_identity)].packet_resource;
-    if (special) {
+    if (special)
+    {
         x = (sint16)pose[5].half[0];
         y = (sint16)pose[5].half[1];
         angle = (0 - geometry_dir_angle12(x, y)) << 2;
     }
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         render_matrix = &camera_state.render_matrix[row];
-        for (block = 0; block < 2; ++block) {
+        for (block = 0; block < 2; ++block)
+        {
             for (idx = 0; idx < 3; ++idx)
                 words[idx] = render_matrix->word[block * 3 + idx];
             for (idx = 0; idx < 3; ++idx)
@@ -2608,7 +2652,8 @@ uint32 actor_render_update_pose(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK 
     mode = match_control.session.mode;
     proj = mode != 8 ? render_workspace.auxiliary.points : NULL;
     parts = actor_render_state.actor[(uint32)(actor - actor_identity)].parts;
-    for (row = 0; row < 18; ++row) {
+    for (row = 0; row < 18; ++row)
+    {
         if (!parts[row].node)
             continue;
         output = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[row];
@@ -2618,36 +2663,40 @@ uint32 actor_render_update_pose(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK 
         else
             local = &pose[row];
         parent = &output->parent->world;
+        hd_capture_actor_bone((uint32)(actor - actor_identity), row, output->parent == &actor_pose_hierarchy[(uint32)(actor - actor_identity)].root ? -1 : (sint32)(output->parent - actor_pose_hierarchy[(uint32)(actor - actor_identity)].node), &local->sdk);
         actor_pose_compose_short(parent, local, &render_scratch->world);
-        for (block = 0; block < 2; ++block) {
+        for (block = 0; block < 2; ++block)
+        {
             for (idx = 0; idx < 4; ++idx)
                 words[idx] = render_scratch->world.word[block * 4 + idx];
             for (idx = 0; idx < 4; ++idx)
                 output->world.word[block * 4 + idx] = words[idx];
         }
         actor_pose_compose_long(&render_scratch->camera[0], &render_scratch->world, dst_matrix);
-        if (mode != 8) {
+        if (mode != 8)
+        {
             ACTOR_RESOURCE_INPUT input;
 
             src = auxiliary_resource_field(auxiliary, vertex_streams[row]);
             input = auxiliary_resource_input(auxiliary, ACTOR_AUX_VERTICES, row);
             XASSERT(input.data != NULL && input.size >= sizeof(count));
             memcpy(&count, input.data, sizeof(count));
-            if (count) {
+            if (count)
+            {
                 actor_pose_compose_long(&render_scratch->camera[1], &render_scratch->world, &render_scratch->world);
                 actor_pose_set_gte_matrix(&render_scratch->world);
                 uint32 word_count = ((count + 2) / 3) * 6 + 3;
                 const uint32 *vertices;
 
-                XASSERT(!(src & 3) && input.size >= sizeof(uint32) &&
-                    count <= PSX_DRAM_SIZE / (2 * sizeof(uint32)) &&
-                    word_count <= (input.size - sizeof(uint32)) / sizeof(uint32));
+                XASSERT(!(src & 3) && input.size >= sizeof(uint32) && count <= PSX_DRAM_SIZE / (2 * sizeof(uint32)) && word_count <= (input.size - sizeof(uint32)) / sizeof(uint32));
                 vertices = (const uint32 *)(input.data + sizeof(uint32));
+                hd_capture_aux_vertices((uint32)(actor - actor_identity), row, (uint32)(proj - render_workspace.auxiliary.points), count, (ACTOR_RESOURCE_INPUT){input.data + sizeof(uint32), input.address + sizeof(uint32), input.size - sizeof(uint32)}, &render_scratch->world.sdk, auxiliary);
                 proj = geometry_project_aux_vertices(vertices, proj, count);
             }
         }
     }
-    for (row = 18; row < 22; ++row) {
+    for (row = 18; row < 22; ++row)
+    {
         if (!parts[row].node)
             continue;
         actor_pose_update_attachment(actor, row);
@@ -2658,8 +2707,10 @@ uint32 actor_render_update_pose(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK 
         else
             local = &pose[row];
         parent = &output->parent->world;
+        hd_capture_actor_bone((uint32)(actor - actor_identity), row, output->parent == &actor_pose_hierarchy[(uint32)(actor - actor_identity)].root ? -1 : (sint32)(output->parent - actor_pose_hierarchy[(uint32)(actor - actor_identity)].node), &local->sdk);
         actor_pose_compose_short(parent, local, &render_scratch->world);
-        for (block = 0; block < 2; ++block) {
+        for (block = 0; block < 2; ++block)
+        {
             for (idx = 0; idx < 4; ++idx)
                 words[idx] = render_scratch->world.word[block * 4 + idx];
             for (idx = 0; idx < 4; ++idx)
@@ -2673,6 +2724,7 @@ uint32 actor_render_update_pose(const ACTOR_IDENTITY *actor, REPLAY_ACTOR_TRACK 
 uint32 actor_render_update_frame(const ACTOR_IDENTITY *object, REPLAY_ACTOR_TRACK track)
 {
     FUNCTION_MARKER(0x8003A818, "SLUS_004.02");
+    hd_begin_actor((uint32)(object - actor_identity));
     actor_render_update_part18_enabled(object);
     actor_render_apply_light_pulse(&actor_pose_root[(uint32)(object - actor_identity)].word[5]);
     if (actor_routing[(uint32)(object - actor_identity)].back_color_override)
@@ -2687,7 +2739,8 @@ static uint32 actor_render_update_part18_enabled(const ACTOR_IDENTITY *object)
     uint32 result = 15;
     FUNCTION_MARKER(0x8003615C, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_object = object;
-    if ((sint16)identity_object->character == 15) {
+    if ((sint16)identity_object->character == 15)
+    {
         result = (sint16)identity_object->motion_character == 4;
         actor_render_state.actor[(uint32)(object - actor_identity)].parts[18].enabled = result;
     }
@@ -2699,7 +2752,8 @@ uint32 actor_render_set_tex_target(const ACTOR_IDENTITY *object, uint32 mode, ui
     ACTOR_RENDER_ACTOR *render_object = &actor_render_state.actor[(uint32)(object - actor_identity)];
     uint32 result;
     FUNCTION_MARKER(0x800344A4, "SLUS_004.02");
-    if ((sint32)idx >= 10) {
+    if ((sint32)idx >= 10)
+    {
         const sint8 *table;
         const TEXTURE_POINT *pos;
         const TEXTURE_SIZE *dimensions;
@@ -2735,7 +2789,8 @@ uint32 actor_render_set_tex_target(const ACTOR_IDENTITY *object, uint32 mode, ui
         y = (sint16)dst->y;
         side = (sint16)actor_identity[(uint32)(object - actor_identity)].side;
         x = (sint16)dst->x;
-        if (side) {
+        if (side)
+        {
             rect.y = (sint16)((uint16)rect.y + 256);
             y += 256;
         }
@@ -2743,7 +2798,8 @@ uint32 actor_render_set_tex_target(const ACTOR_IDENTITY *object, uint32 mode, ui
     }
     if ((sint32)idx >= 8)
         return 20;
-    if ((sint16)actor_identity[(uint32)(object - actor_identity)].character == 20) {
+    if ((sint16)actor_identity[(uint32)(object - actor_identity)].character == 20)
+    {
         uint32 divisor;
         uint32 step;
         uint32 target;
@@ -2753,14 +2809,17 @@ uint32 actor_render_set_tex_target(const ACTOR_IDENTITY *object, uint32 mode, ui
         divisor = (sint32)val < 0 ? 1 - val : val + 1;
         step = (256 / (sint32)divisor);
         render_object->tex[2].step = (uint16)0;
-        if (idx == 2 || idx == 3) {
+        if (idx == 2 || idx == 3)
+        {
             target = idx == 2 ? 256 : 0;
             cur = (sint16)render_object->tex[2].cur;
             result = cur < 256;
             render_object->tex[2].target = (uint16)256;
             if (result)
                 render_object->tex[2].step = ((uint16)step);
-        } else {
+        }
+        else
+        {
             target = 0;
             cur = (sint16)render_object->tex[2].cur;
             result = cur;
@@ -2771,18 +2830,25 @@ uint32 actor_render_set_tex_target(const ACTOR_IDENTITY *object, uint32 mode, ui
         render_object->tex[0].target = ((uint16)target);
         render_object->tex[0].step = ((uint16)step);
         return result;
-    } else {
+    }
+    else
+    {
         uint32 row;
         uint32 positive_divisor = val + 1;
         uint32 negative_divisor = 1 - val;
-        for (row = 0; row < 2; ++row) {
-            if ((row + 1) & mode) {
+        for (row = 0; row < 2; ++row)
+        {
+            if ((row + 1) & mode)
+            {
                 uint32 target = !idx ? 0 : idx == 1 ? 512 : idx + 511;
                 sint32 cur = (sint16)render_object->tex[row].cur;
-                if (cur >= 513 || (sint32)target >= 513) {
+                if (cur >= 513 || (sint32)target >= 513)
+                {
                     render_object->tex[row].cur = ((uint16)target);
                     render_object->tex[row].step = (uint16)0;
-                } else if (val) {
+                }
+                else if (val)
+                {
                     uint32 divisor = (sint32)val < 0 ? negative_divisor : positive_divisor;
                     uint32 step = (512 / (sint32)divisor);
                     render_object->tex[row].step = ((uint16)step);
@@ -2814,7 +2880,8 @@ static uint32 actor_render_update_tex_offsets(const ACTOR_IDENTITY *actor, uint3
     rect.h = dimensions->h;
     offsets[0] = (sint32)adjust < 0 ? 0 : adjust;
     offsets[1] = (sint32)adjust < 0 ? adjust : 0;
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         val = (sint8)render_actor->tex_offset[row];
         if (val == offsets[row])
             continue;
@@ -2826,7 +2893,8 @@ static uint32 actor_render_update_tex_offsets(const ACTOR_IDENTITY *actor, uint3
         src_y = src->y + offsets[row] + (row ? 21 : 8);
         rect.y = (sint16)src_y;
         dst_y = (sint16)dst->y + (row ? 13 : 17);
-        if (identity_actor->side) {
+        if (identity_actor->side)
+        {
             dst_y += 256;
             rect.y = (sint16)((uint16)rect.y + 256);
         }
@@ -2854,14 +2922,17 @@ uint32 actor_render_update_tex_switch(const ACTOR_IDENTITY *actor)
     flags = (animation_record_field(actor_motion_animation_view(&animation), flags));
     special = character == 17;
     force = 0;
-    if (flags & 0x40000) {
+    if (flags & 0x40000)
+    {
         force = 1;
-        if (camera_state.finish_transform_active && special) {
+        if (camera_state.finish_transform_active && special)
+        {
             actor_render_set_tex_target(actor, 1, 3, 1);
             idx = (sint16)identity_actor->model;
             val = render_actor->sel_frame;
             table = tex_frame_profiles[(uint32)idx - 42];
-            if (val != 4) {
+            if (val != 4)
+            {
                 render_actor->sel_frame = (uint8)4;
                 size_idx = table[0];
                 size = &tex_dimensions[(uint32)size_idx];
@@ -2877,24 +2948,30 @@ uint32 actor_render_update_tex_switch(const ACTOR_IDENTITY *actor)
                 y = (sint16)dst->y;
                 side = identity_actor->side;
                 x = (sint16)dst->x;
-                if (side) {
+                if (side)
+                {
                     rect.y = (sint16)(src_y + 4);
                     y += 4;
                 }
                 image_transfer_enqueue_copy(&rect, x, y);
             }
         }
-    } else if ((actor_motion_animation_action_flags(animation) & 4) && !(flags & 0x40000000)) {
+    }
+    else if ((actor_motion_animation_action_flags(animation) & 4) && !(flags & 0x40000000))
+    {
         force = 1;
     }
-    if (force) {
+    if (force)
+    {
         render_actor->switch_timer = (uint16)2;
-        if (render_actor->switch_state != 1) {
+        if (render_actor->switch_state != 1)
+        {
             render_actor->switch_state = (uint8)1;
             idx = (sint16)identity_actor->model;
             table = tex_switch_profiles[(uint32)idx];
             src_idx = table[3];
-            if (src_idx != -1) {
+            if (src_idx != -1)
+            {
                 src = &tex_pos[(uint32)src_idx];
                 dst_idx = table[0];
                 size_idx = table[1];
@@ -2908,7 +2985,8 @@ uint32 actor_render_update_tex_switch(const ACTOR_IDENTITY *actor)
                 y = (sint16)dst->y;
                 side = identity_actor->side;
                 x = (sint16)dst->x;
-                if (side) {
+                if (side)
+                {
                     rect.y = (sint16)(src_y + 256);
                     y += 256;
                 }
@@ -2916,36 +2994,48 @@ uint32 actor_render_update_tex_switch(const ACTOR_IDENTITY *actor)
             }
         }
     }
-    if (!(sint16)render_actor->switch_timer) {
+    if (!(sint16)render_actor->switch_timer)
+    {
         transition = render_actor->switch_state != 0;
-        if (special && !actor_render_state.tex_frame[identity] && !(sint16)render_actor->tex[1].cur) {
+        if (special && !actor_render_state.tex_frame[identity] && !(sint16)render_actor->tex[1].cur)
+        {
             actor_render_set_tex_target(actor, 1, transition ? 0 : 3, 1);
             actor_render_state.tex_frame[identity] = 0;
         }
-        if (transition) {
+        if (transition)
+        {
             val = ((uint32)randPSX() & 0xFE) + 1;
             transition = render_actor->switch_state;
             render_actor->switch_timer = ((uint16)val);
-            if (transition) {
+            if (transition)
+            {
                 idx = (sint16)identity_actor->model;
                 render_actor->switch_state = (uint8)0;
                 table = tex_switch_profiles[(uint32)idx];
                 src_idx = table[2];
-            } else {
+            }
+            else
+            {
                 src_idx = -1;
             }
-        } else {
+        }
+        else
+        {
             render_actor->switch_timer = (uint16)4;
-            if (render_actor->switch_state != 1) {
+            if (render_actor->switch_state != 1)
+            {
                 render_actor->switch_state = (uint8)1;
                 idx = (sint16)identity_actor->model;
                 table = tex_switch_profiles[(uint32)idx];
                 src_idx = table[3];
-            } else {
+            }
+            else
+            {
                 src_idx = -1;
             }
         }
-        if (src_idx != -1) {
+        if (src_idx != -1)
+        {
             src = &tex_pos[(uint32)src_idx];
             dst_idx = table[0];
             size_idx = table[1];
@@ -2959,7 +3049,8 @@ uint32 actor_render_update_tex_switch(const ACTOR_IDENTITY *actor)
             y = (sint16)dst->y;
             side = identity_actor->side;
             x = (sint16)dst->x;
-            if (side) {
+            if (side)
+            {
                 rect.y = (sint16)(src_y + 256);
                 y += 256;
             }
@@ -2982,16 +3073,20 @@ uint32 actor_render_draw_actor(const ACTOR_IDENTITY *actor)
     owner_header = work_memory.ordering_table;
     owner = graphics_game_ordering_entry(owner_header, 0xFBC / 4);
     packet = *owner & 0xFFFFFF;
-    if (match_control.session.mode == 8) {
+    if (match_control.session.mode == 8)
+    {
         ordering = frame_clock.draw_bank;
         packet = actor_render_draw_force_auxiliary(actor, ordering, packet);
-    } else {
+    }
+    else
+    {
         resource = actor_render_state.actor[(uint32)(actor - actor_identity)].packet_resource;
         ordering = frame_clock.draw_bank;
-        packet = actor_render_emit_aux_packets(resource, ordering, packet, render_workspace.auxiliary.points);
+        packet = actor_render_emit_aux_packets((uint32)(actor - actor_identity), resource, ordering, packet, render_workspace.auxiliary.points);
     }
     actor_render_draw_parts(actor);
-    if (stage_scene.floor_visible) {
+    if (stage_scene.floor_visible)
+    {
         owner_header = work_memory.ordering_table;
         owner = graphics_game_ordering_entry(owner_header, 0xFBC / 4);
         *owner = packet;
@@ -3026,30 +3121,32 @@ uint32 actor_load_resources(const ACTOR_IDENTITY *actor, ACTOR_MODEL_RESOURCE_SO
     archive = archive_input.address;
     archive_file = slot * 4 + 97;
     actor_render_state.geometry_cache.scr[0] = resource_file_size(archive_file);
-    if (load_required) {
+    if (load_required)
+    {
+        hd_forget_actor(identity);
         resource_queue_clear();
         {
             uint32 bytes = resource_file_size(slot * 4 + 95);
 
-            resource_queue_add_mapped(slot * 4 + 95,
-                (ACTOR_RESOURCE_INPUT){model_resource_load_bytes(model_src, bytes), model_address, bytes});
+            resource_queue_add_mapped(slot * 4 + 95, (ACTOR_RESOURCE_INPUT){model_resource_load_bytes(model_src, bytes), model_address, bytes});
         }
         resource_queue_add(slot * 4 + 96, sound_header_legacy_address(sound_header.slot), sound_header.native_data, ACTOR_VAB_HEADER_BYTES);
         resource_queue_add_mapped(archive_file, archive_input);
         resource_queue_start();
-        while (resource_queue_is_busy()) {
+        while (resource_queue_is_busy())
+        {
         }
     }
     *model_output = model_src;
     *extra_output = actor_render_get_auxiliary_src(identity);
-    if (load_required) {
+    if (load_required)
+    {
         RESOURCE_ARCHIVE_SECTION sections[5];
         ACTOR_MODEL_RESOURCE_SOURCE model;
         ACTOR_AUX_RESOURCE_SOURCE extra;
         uint32 cur_identity;
         sint32 character;
-        resource_archive_sections(archive, resource_file_size(archive_file),
-            resource_file_size(archive_file) <= archive_input.size ? archive_input.data : NULL, sections, 5);
+        resource_archive_sections(archive, resource_file_size(archive_file), resource_file_size(archive_file) <= archive_input.size ? archive_input.data : NULL, sections, 5);
         if (sections[3].size)
             auxiliary_resource_copy_payload(*extra_output, sections[3].data, sections[3].size);
         if (identity < 2 && (sint16)identity_actor->character != 21)
@@ -3083,13 +3180,12 @@ static ACTOR_MODEL_WORD_VIEW actor_render_packed_words(ACTOR_RESOURCE_INPUT stre
 {
     uint32 offset = address - stream.address;
 
-    if (!count || (address & 3) || !stream.data || offset > stream.size ||
-        count > (stream.size - offset) / sizeof(uint32))
+    if (!count || (address & 3) || !stream.data || offset > stream.size || count > (stream.size - offset) / sizeof(uint32))
         return (ACTOR_MODEL_WORD_VIEW){0};
     return (ACTOR_MODEL_WORD_VIEW){(const uint32 *)(stream.data + offset)};
 }
 
-static uint32 actor_render_emit_aux_packets(ACTOR_AUX_RESOURCE *resource, uint32 ordering, uint32 packet, const uint32 *proj)
+static uint32 actor_render_emit_aux_packets(uint32 actor, ACTOR_AUX_RESOURCE *resource, uint32 ordering, uint32 packet, const uint32 *proj)
 {
     POLY_F3 *head;
     uint32 src;
@@ -3104,31 +3200,29 @@ static uint32 actor_render_emit_aux_packets(ACTOR_AUX_RESOURCE *resource, uint32
     uint32 second;
     uint32 third;
     uint32 fourth;
+    uint32 native_face = 0;
     FUNCTION_MARKER(0x80037B28, "SLUS_004.02");
     src = auxiliary_resource_field(resource, topology);
     input = auxiliary_resource_input(resource, ACTOR_AUX_TOPOLOGY, 0);
     ordering <<= 2;
     packet_input = auxiliary_resource_input(resource, ACTOR_AUX_PACKETS, ordering >> 2);
     dst = packet_input.address;
-    if (input.data && input.size >= sizeof(count) &&
-        src - input.address <= input.size - sizeof(count))
+    if (input.data && input.size >= sizeof(count) && src - input.address <= input.size - sizeof(count))
         memcpy(&count, input.data + (src - input.address), sizeof(count));
     else
         count = actor_render_packed_word(input, src - input.address);
     src += 4;
-    if (count && input.data && !(src & 3) && src - input.address <= input.size &&
-        count <= (input.size - (src - input.address)) / sizeof(uint32))
+    if (count && input.data && !(src & 3) && src - input.address <= input.size && count <= (input.size - (src - input.address)) / sizeof(uint32))
         topology = (ACTOR_MODEL_WORD_VIEW){(const uint32 *)(input.data + (src - input.address))};
     else
         topology = actor_render_packed_words(input, src, count);
     topology_idx = 0;
-    XASSERT(packet_input.data && dst - packet_input.address <= packet_input.size &&
-        sizeof(POLY_F3) <= packet_input.size - (dst - packet_input.address));
+    XASSERT(packet_input.data && dst - packet_input.address <= packet_input.size && sizeof(POLY_F3) <= packet_input.size - (dst - packet_input.address));
     head = (POLY_F3 *)(packet_input.data + (dst - packet_input.address));
     head->tag = packet | 0x04000000;
-    do {
-        XASSERT(packet_input.data && dst - packet_input.address <= packet_input.size &&
-            sizeof(POLY_F3) <= packet_input.size - (dst - packet_input.address));
+    do
+    {
+        XASSERT(packet_input.data && dst - packet_input.address <= packet_input.size && sizeof(POLY_F3) <= packet_input.size - (dst - packet_input.address));
         POLY_F3 *poly = (POLY_F3 *)(packet_input.data + (dst - packet_input.address));
         idxs = topology.data ? actor_render_packed_lane(topology, topology_idx++) : actor_render_packed_word(input, src - input.address);
         --count;
@@ -3138,24 +3232,23 @@ static uint32 actor_render_emit_aux_packets(ACTOR_AUX_RESOURCE *resource, uint32
         poly->p[0].xy = first;
         poly->p[1].xy = second;
         poly->p[2].xy = third;
+        hd_capture_aux_face(actor, native_face++, 0, poly, (uint8[]){(uint8)((idxs & 0x3fc) >> 2), (uint8)(((idxs >> 8) & 0x3fc) >> 2), (uint8)(((idxs >> 18) & 0x3fc) >> 2), 0}, poly->rgbc.rgbc);
         dst += 20;
         src += 4;
     } while (count);
-    if (input.data && input.size >= sizeof(count) &&
-        src - input.address <= input.size - sizeof(count))
+    if (input.data && input.size >= sizeof(count) && src - input.address <= input.size - sizeof(count))
         memcpy(&count, input.data + (src - input.address), sizeof(count));
     else
         count = actor_render_packed_word(input, src - input.address);
     src += 4;
-    if (count && input.data && !(src & 3) && src - input.address <= input.size &&
-        count <= (input.size - (src - input.address)) / sizeof(uint32))
+    if (count && input.data && !(src & 3) && src - input.address <= input.size && count <= (input.size - (src - input.address)) / sizeof(uint32))
         topology = (ACTOR_MODEL_WORD_VIEW){(const uint32 *)(input.data + (src - input.address))};
     else
         topology = actor_render_packed_words(input, src, count);
     topology_idx = 0;
-    do {
-        XASSERT(packet_input.data && dst - packet_input.address <= packet_input.size &&
-            sizeof(POLY_F4) <= packet_input.size - (dst - packet_input.address));
+    do
+    {
+        XASSERT(packet_input.data && dst - packet_input.address <= packet_input.size && sizeof(POLY_F4) <= packet_input.size - (dst - packet_input.address));
         POLY_F4 *poly = (POLY_F4 *)(packet_input.data + (dst - packet_input.address));
         idxs = topology.data ? actor_render_packed_lane(topology, topology_idx++) : actor_render_packed_word(input, src - input.address);
         --count;
@@ -3167,9 +3260,11 @@ static uint32 actor_render_emit_aux_packets(ACTOR_AUX_RESOURCE *resource, uint32
         poly->p[1].xy = second;
         poly->p[2].xy = third;
         poly->p[3].xy = fourth;
+        hd_capture_aux_face(actor, native_face++, 1, poly, (uint8[]){(uint8)(((idxs << 2) & 0x3fc) >> 2), (uint8)(((idxs >> 6) & 0x3fc) >> 2), (uint8)(((idxs >> 14) & 0x3fc) >> 2), (uint8)(((idxs >> 22) & 0x3fc) >> 2)}, poly->rgbc.rgbc);
         dst += 24;
         src += 4;
     } while (count);
+    hd_capture_aux_end(actor);
     return (dst - 24) & 0xFFFFFF;
 }
 
@@ -3179,32 +3274,35 @@ static uint32 actor_render_relocate_auxiliary(ACTOR_AUX_RESOURCE *resource, uint
     uint32 val;
     uint32 result = 0xFF000000;
     FUNCTION_MARKER(0x80035080, "SLUS_004.02");
-    for (idx = 0; idx < count; ++idx) {
+    for (idx = 0; idx < count; ++idx)
+    {
         uint32 *address = &auxiliary_resource_field(resource, vertex_streams[idx]);
         val = *address;
-        if (val && !(val & 0xFF000000)) {
+        if (val && !(val & 0xFF000000))
+        {
             *address = val + encoded_base;
         }
     }
     val = auxiliary_resource_field(resource, topology);
-    if (val) {
+    if (val)
+    {
         result = val + encoded_base;
-        if (!(val & 0xFF000000)) {
+        if (!(val & 0xFF000000))
+        {
             auxiliary_resource_field(resource, topology) = result;
         }
     }
     return result;
 }
 
-static const uint8 actor_force_face_idxs[16] = {
-    6, 7, 1, 0, 4, 7, 5, 6, 3, 0, 4, 7, 1, 0, 2, 3
-};
+static const uint8 actor_force_face_idxs[16] = {6, 7, 1, 0, 4, 7, 5, 6, 3, 0, 4, 7, 1, 0, 2, 3};
 
 static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uint32 ordering, uint32 packet)
 {
     uint32 first_x, first_z, second_x, second_z, center_x, center_z;
     uint32 x_extent, z_extent, edge, reach, width, kind, tmp;
     uint32 val, other, third, fourth, base, idx;
+    uint32 native_chain = 0;
     ACTOR_FORCE_DRAW_SCRATCH *scratch = &render_workspace.force_draw;
     GEOMETRY_VERTEX *vertices = scratch->geometry.vertices;
     uint32 *scr = scratch->scr;
@@ -3252,7 +3350,8 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
     edge = 160;
     reach = 220;
     width = 300;
-    if ((val & 0x204) && (sint32)actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[2].world.word[6] >= -499) {
+    if ((val & 0x204) && (sint32)actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[2].world.word[6] >= -499)
+    {
         edge = 200;
         reach = 400;
         width = 400;
@@ -3271,15 +3370,18 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
         x_extent = 0 - x_extent;
     if ((sint32)z_extent < 0)
         z_extent = 0 - z_extent;
-    if ((sint32)z_extent < (sint32)(x_extent * 2)) {
+    if ((sint32)z_extent < (sint32)(x_extent * 2))
+    {
         kind = 0;
-        if (((sint32)x_extent >> 1) < (sint32)z_extent) {
+        if (((sint32)x_extent >> 1) < (sint32)z_extent)
+        {
             kind = 1;
             edge = edge * 71 / 100;
             reach = reach * 71 / 100;
             width = width * 71 / 100;
         }
-        if ((sint32)first_x < (sint32)second_x) {
+        if ((sint32)first_x < (sint32)second_x)
+        {
             tmp = first_x;
             first_x = second_x;
             second_x = tmp;
@@ -3287,13 +3389,17 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
             first_z = second_z;
             second_z = tmp;
         }
-        if ((sint32)x_extent < (sint32)(reach * 2)) {
+        if ((sint32)x_extent < (sint32)(reach * 2))
+        {
             first_x = reach;
             second_x = 0 - reach;
         }
-    } else {
+    }
+    else
+    {
         kind = 2;
-        if ((sint32)first_z < (sint32)second_z) {
+        if ((sint32)first_z < (sint32)second_z)
+        {
             tmp = first_x;
             first_x = second_x;
             second_x = tmp;
@@ -3301,12 +3407,14 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
             first_z = second_z;
             second_z = tmp;
         }
-        if ((sint32)z_extent < (sint32)(reach * 2)) {
+        if ((sint32)z_extent < (sint32)(reach * 2))
+        {
             first_z = reach;
             second_z = 0 - reach;
         }
     }
-    if (kind == 0) {
+    if (kind == 0)
+    {
         vertices[0].words[0] = first_x - edge;
         vertices[1].vector.vz = (sint16)(first_z - width);
         vertices[1].words[0] = first_x - reach;
@@ -3323,9 +3431,12 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
         vertices[6].words[0] = second_x + reach;
         vertices[7].words[0] = second_x + edge;
         vertices[7].vector.vz = (sint16)second_z;
-    } else if (kind == 1) {
+    }
+    else if (kind == 1)
+    {
         uint32 quarter = width >> 2;
-        if ((sint32)first_z < 0) {
+        if ((sint32)first_z < 0)
+        {
             vertices[0].words[0] = first_x - edge;
             vertices[0].vector.vz = (sint16)(first_z + edge);
             vertices[1].words[0] = first_x + quarter;
@@ -3338,7 +3449,9 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
             vertices[6].vector.vz = (sint16)(second_z + reach + quarter);
             vertices[7].words[0] = second_x + edge;
             val = second_z - edge;
-        } else {
+        }
+        else
+        {
             vertices[0].words[0] = first_x - edge;
             vertices[0].vector.vz = (sint16)(first_z - edge);
             vertices[1].words[0] = first_x + quarter;
@@ -3357,7 +3470,9 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
         vertices[5].words[0] = second_x;
         vertices[5].vector.vz = (sint16)second_z;
         vertices[7].vector.vz = (sint16)val;
-    } else {
+    }
+    else
+    {
         vertices[0].vector.vz = (sint16)(first_z - edge);
         vertices[1].words[0] = first_x + width;
         vertices[3].words[0] = first_x - width;
@@ -3380,13 +3495,12 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
     packet_input = auxiliary_resource_input(resource, ACTOR_AUX_PACKETS, ordering);
     base = packet_input.address;
     geometry_project_vertices(vertices, scr, scratch->depths, 8);
-    XASSERT(packet_input.data && base - packet_input.address <= packet_input.size &&
-        sizeof(POLY_GT4) <= packet_input.size - (base - packet_input.address));
+    XASSERT(packet_input.data && base - packet_input.address <= packet_input.size && sizeof(POLY_GT4) <= packet_input.size - (base - packet_input.address));
     head = (POLY_GT4 *)(packet_input.data + (base - packet_input.address));
     head->tag = packet | 0x0C000000;
-    for (idx = 0; idx < 4; ++idx) {
-        XASSERT(packet_input.data && base + idx * 52 - packet_input.address <= packet_input.size &&
-            sizeof(POLY_GT4) <= packet_input.size - (base + idx * 52 - packet_input.address));
+    for (idx = 0; idx < 4; ++idx)
+    {
+        XASSERT(packet_input.data && base + idx * 52 - packet_input.address <= packet_input.size && sizeof(POLY_GT4) <= packet_input.size - (base + idx * 52 - packet_input.address));
         POLY_GT4 *polygon = (POLY_GT4 *)(packet_input.data + (base + idx * 52 - packet_input.address));
         val = actor_force_face_idxs[12 - idx * 4];
         val = scr[val];
@@ -3400,8 +3514,26 @@ static uint32 actor_render_draw_force_auxiliary(const ACTOR_IDENTITY *actor, uin
         val = actor_force_face_idxs[12 - idx * 4 + 3];
         val = scr[val];
         polygon->p[3].xy.xy = val;
+        HD_SPECIAL_QUAD native = {.relative = {(float)(sint32)center_x, 0, (float)(sint32)center_z}, .packet = polygon, .overlay = 1, .command = polygon->p[0].rgbc.code, .page = polygon->p[1].attr, .clut = polygon->p[0].attr};
+
+        hd_camera_transform(&native.camera, 0);
+        IdentityMatrixf(&native.model);
+        for (uint32 corner = 0; corner < 4; ++corner)
+        {
+            native.geometry[corner] = vertices[actor_force_face_idxs[12 - idx * 4 + corner]].vector;
+            native.colors[corner] = polygon->p[corner].rgbc.rgbc;
+            native.uv[corner] = polygon->p[corner].uv.uv;
+        }
+        hd_capture_special_quad(HD_SPECIAL_RIBBONS + (uint32)(actor - actor_identity) * 4 + idx, &native, NULL, ordering);
+        const uint32 *marker = hd_special_quad_marker(HD_SPECIAL_RIBBONS + (uint32)(actor - actor_identity) * 4 + idx, ordering, gpu_packet_link((uintptr_t)polygon));
+
+        if (marker)
+        {
+            polygon->tag = (polygon->tag & 0xff000000) | (idx ? native_chain : packet);
+            native_chain = gpu_packet_link((uintptr_t)marker);
+        }
     }
-    return (base + 156) & 0xFFFFFF;
+    return native_chain ? native_chain : (base + 156) & 0xFFFFFF;
 }
 
 ACTOR_MODEL_RESOURCE_SOURCE actor_render_get_model_src(uint32 idx)
@@ -3413,7 +3545,8 @@ ACTOR_AUX_RESOURCE_SOURCE actor_render_get_auxiliary_src(uint32 idx)
 {
     ACTOR_AUX_RESOURCE_SOURCE src;
     FUNCTION_MARKER(0x80035EEC, "SLUS_004.02");
-    if ((sint16)game_flow.scr == 6) {
+    if ((sint16)game_flow.scr == 6)
+    {
         intro_showcase_get_auxiliary(idx, &src);
         return src;
     }
@@ -3456,7 +3589,8 @@ static uint32 actor_render_update_facing_tex(const ACTOR_IDENTITY *actor, const 
     VECTOR rotation_input, rotation_output;
     ACTOR_FACING_SCRATCH *scratch = &render_workspace.facing;
     FUNCTION_MARKER(0x800397FC, "SLUS_004.02");
-    for (block = 0; block < 2; ++block) {
+    for (block = 0; block < 2; ++block)
+    {
         for (idx = 0; idx < 4; ++idx)
             words[idx] = actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[2].world.word[block * 4 + idx];
         for (idx = 0; idx < 4; ++idx)
@@ -3485,11 +3619,14 @@ static uint32 actor_render_update_facing_tex(const ACTOR_IDENTITY *actor, const 
     x = scratch->output[0];
     y = scratch->output[1];
     angle = (sint16)geometry_dir_angle12(x, y);
-    if (angle < 2048) {
+    if (angle < 2048)
+    {
         adjust = -(angle / 60);
         if (adjust < -17)
             adjust = -17;
-    } else {
+    }
+    else
+    {
         adjust = -((angle - 3840) / 60);
         if (adjust > 17)
             adjust = 17;
@@ -3547,7 +3684,8 @@ uint32 actor_render_update_actors(const ACTOR_IDENTITY *first, const ACTOR_IDENT
     if (combat_second->active)
         actor_render_update_frame(second, (second != &actor_identity[0] ? REPLAY_TRACK_OTHER : REPLAY_TRACK_FIRST));
     result = 8;
-    if (match_control.session.mode == 8) {
+    if (match_control.session.mode == 8)
+    {
         result = combat_third->active;
         if (result)
             result = actor_render_update_frame(third, (third != &actor_identity[0] ? REPLAY_TRACK_OTHER : REPLAY_TRACK_FIRST));
@@ -3578,7 +3716,8 @@ static uint32 actor_render_upload_texs(sint32 actor, sint32 character, RESOURCE_
     FUNCTION_MARKER(0x80035744, "SLUS_004.02");
     if (actor >= 2)
         return 0;
-    for (;;) {
+    for (;;)
+    {
         TIM_RESOURCE_IMAGE tim;
         uint32 rec_origin = src;
         PSX_RECT clut;
@@ -3597,36 +3736,34 @@ static uint32 actor_render_upload_texs(sint32 actor, sint32 character, RESOURCE_
             magic = tim_read_rec_word(work_resource_storage_input(), rec_origin, TIM_RECORD_MAGIC, 0);
         if (magic != 16)
             return 16;
-        if (native_data && native_size >= 8 &&
-            gpu_read_tim_body(native_data + 4, native_size - 4, &decoded)) {
-            uint32 image_bytes = decoded.pixels.w > 0 && decoded.pixels.h > 0 ?
-                (uint32)decoded.pixels.w * (uint32)decoded.pixels.h * 2 : 0;
-            uint32 clut_bytes = decoded.clut.w > 0 && decoded.clut.h > 0 ?
-                (uint32)decoded.clut.w * (uint32)decoded.clut.h * 2 : 0;
-            if (image_bytes <= native_size - (uint32)(decoded.pixel_data - native_data) &&
-                (!decoded.clut_data || clut_bytes <= native_size - (uint32)(decoded.clut_data - native_data))) {
+        if (native_data && native_size >= 8 && gpu_read_tim_body(native_data + 4, native_size - 4, &decoded))
+        {
+            uint32 image_bytes = decoded.pixels.w > 0 && decoded.pixels.h > 0 ? (uint32)decoded.pixels.w * (uint32)decoded.pixels.h * 2 : 0;
+            uint32 clut_bytes = decoded.clut.w > 0 && decoded.clut.h > 0 ? (uint32)decoded.clut.w * (uint32)decoded.clut.h * 2 : 0;
+            if (image_bytes <= native_size - (uint32)(decoded.pixel_data - native_data) && (!decoded.clut_data || clut_bytes <= native_size - (uint32)(decoded.clut_data - native_data)))
+            {
                 tim.mode = decoded.mode;
                 tim.clut_rect = decoded.clut_data ? (PSX_RECT *)(decoded.clut_data - 8) : NULL;
                 tim.img_rect = (PSX_RECT *)(decoded.pixel_data - 8);
-                tim.pix_src = (TIM_PIXEL_SOURCE){decoded.pixel_data,
-                    native_size - (uint32)(decoded.pixel_data - native_data), 0};
-                tim.pal_src = (TIM_PIXEL_SOURCE){decoded.clut_data,
-                    decoded.clut_data ? native_size - (uint32)(decoded.clut_data - native_data) : 0, 0};
+                tim.pix_src = (TIM_PIXEL_SOURCE){decoded.pixel_data, native_size - (uint32)(decoded.pixel_data - native_data), 0};
+                tim.pal_src = (TIM_PIXEL_SOURCE){decoded.clut_data, decoded.clut_data ? native_size - (uint32)(decoded.clut_data - native_data) : 0, 0};
                 native_rec = 1;
             }
         }
-        if (!native_rec) {
+        if (!native_rec)
+        {
             ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
             uint32 offset = src - storage.address;
 
             XASSERT(storage.data != NULL && offset <= storage.size);
             tim_read((ACTOR_RESOURCE_INPUT){storage.data + offset, src, storage.size - offset}, &tim);
         }
-        for (idx = 0; idx < 4; ++idx) {
+        for (idx = 0; idx < 4; ++idx)
+        {
             uint32 word = 0;
-            if (idx >= 2 || (tim.mode & 8)) {
-                const uint8 *address = (const uint8 *)(idx < 2 ? tim.clut_rect : tim.img_rect)
-                    + (idx < 2 ? idx : idx - 2) * 4;
+            if (idx >= 2 || (tim.mode & 8))
+            {
+                const uint8 *address = (const uint8 *)(idx < 2 ? tim.clut_rect : tim.img_rect) + (idx < 2 ? idx : idx - 2) * 4;
                 memcpy(&word, address, sizeof(word));
             }
             words[idx] = word;
@@ -3641,23 +3778,28 @@ static uint32 actor_render_upload_texs(sint32 actor, sint32 character, RESOURCE_
         image.h = (sint16)(words[3] >> 16);
         clut.y = (sint16)((uint16)clut.y + 504);
         image.x = (sint16)((uint16)image.x + 384);
-        if (character_offset < 4) {
+        if (character_offset < 4)
+        {
             clut.y = (sint16)((uint16)clut.y + character_offset);
             image.x = (sint16)((uint16)image.x + character_offset * 16);
         }
-        if (tim.mode != 128 || (sint32)incoming_s3 >= 16) {
+        if (tim.mode != 128 || (sint32)incoming_s3 >= 16)
+        {
             if (actor)
                 image.y = (sint16)((uint16)image.y + 256);
             DrawSync(0);
+            hd_texture_image(&image, tim.mode);
             tim_upload(&image, tim.pix_src);
         }
-        if (tim.mode & 8) {
+        if (tim.mode & 8)
+        {
             if (actor)
                 clut.y = (sint16)((uint16)clut.y + 4);
             tim_upload(&clut, tim.pal_src);
         }
         src += 8;
-        if (tim.mode & 8) {
+        if (tim.mode & 8)
+        {
             if (native_data && native_size >= 12)
                 memcpy(&clut_size, native_data + 8, sizeof(clut_size));
             else
@@ -3672,10 +3814,13 @@ static uint32 actor_render_upload_texs(sint32 actor, sint32 character, RESOURCE_
         image_size &= 0xFFFFFFFC;
         src += image_size;
         consumed = (uint64)8 + clut_size + image_size;
-        if (native_data && consumed <= native_size) {
+        if (native_data && consumed <= native_size)
+        {
             native_data += (uint32)consumed;
             native_size -= (uint32)consumed;
-        } else {
+        }
+        else
+        {
             native_data = NULL;
             native_size = 0;
         }
@@ -3688,21 +3833,22 @@ static uint32 actor_render_packed_word(ACTOR_RESOURCE_INPUT stream, uint32 byte)
 
     XASSERT(stream.data != NULL && byte <= stream.size && sizeof(uint32) <= stream.size - byte);
     data = stream.data + byte;
-    return (uint32)data[0] | ((uint32)data[1] << 8) |
-        ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
+    return (uint32)data[0] | ((uint32)data[1] << 8) | ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
 }
 
 static uint32 actor_render_tex_val(ACTOR_RESOURCE_INPUT stream, uint32 byte, ACTOR_TEXTURE_FIELD field)
 {
     XASSERT(stream.data != NULL && byte < stream.size);
-    switch (field) {
-    case ACTOR_TEXTURE_GROUP_COUNT:
-    case ACTOR_TEXTURE_PACKET_INDEX:
-        return stream.data[byte];
-    case ACTOR_TEXTURE_HALFWORD:
-        XASSERT(sizeof(uint16) <= stream.size - byte);
-        return (uint32)stream.data[byte] | ((uint32)stream.data[byte + 1] << 8);
-    default: abort();
+    switch (field)
+    {
+        case ACTOR_TEXTURE_GROUP_COUNT:
+        case ACTOR_TEXTURE_PACKET_INDEX:
+            return stream.data[byte];
+        case ACTOR_TEXTURE_HALFWORD:
+            XASSERT(sizeof(uint16) <= stream.size - byte);
+            return (uint32)stream.data[byte] | ((uint32)stream.data[byte + 1] << 8);
+        default:
+            abort();
     }
 }
 

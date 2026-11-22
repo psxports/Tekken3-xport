@@ -4,6 +4,8 @@
 #include "frontend_assets.h"
 #include "force.h"
 #include "game_functions.h"
+#include "hd.h"
+#include "hud.h"
 
 static uint32 force_play_menu_sound(uint32 side);
 static uint32 force_is_reward_character_unlocked(void);
@@ -35,11 +37,7 @@ typedef struct FORCE_ENEMY_PROFILE
 } FORCE_ENEMY_PROFILE;
 
 static const FORCE_ENEMY_PROFILE force_enemy_profiles[5] = {
-    {31, 2},
-    {62, 4},
-    {93, 6},
-    {124, 8},
-    {156, 0},
+    {31, 2}, {62, 4}, {93, 6}, {124, 8}, {156, 0},
 };
 
 typedef struct FORCE_STAGE_PROFILE
@@ -50,11 +48,7 @@ typedef struct FORCE_STAGE_PROFILE
 } FORCE_STAGE_PROFILE;
 
 static const FORCE_STAGE_PROFILE force_stage_profiles[5] = {
-    {{0x000F0000, 0x00140000, 0x00190000, 0x001E0000, 0x00820000}, 2400, 5000},
-    {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00960000}, 3000, 10000},
-    {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00AA0000}, 3600, 15000},
-    {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00FA0000}, 0, 20000},
-    {{0x00140000, 0x00190000, 0x001E0000, 0x00230000, 0x00FA0000}, 0, 0},
+    {{0x000F0000, 0x00140000, 0x00190000, 0x001E0000, 0x00820000}, 2400, 5000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00960000}, 3000, 10000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00AA0000}, 3600, 15000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00FA0000}, 0, 20000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00230000, 0x00FA0000}, 0, 0},
 };
 
 static uint16 force_enemy_gauge_width(uint32 kind)
@@ -83,49 +77,16 @@ static uint32 force_stage_clear_bonus(uint32 stage)
 }
 
 static const FORCE_BOSS_SELECTION force_boss_selections[23][4] = {
-    {{0, -1}, {5, -1}, {6, -1}, {13, -1}},
-    {{1, -1}, {11, 0}, {9, -1}, {13, -1}},
-    {{0, -1}, {6, -1}, {8, -1}, {13, -1}},
-    {{5, -1}, {6, -1}, {12, -1}, {13, -1}},
-    {{2, -1}, {0, -1}, {5, -1}, {13, -1}},
-    {{9, -1}, {18, -1}, {18, -1}, {13, -1}},
-    {{4, -1}, {15, -1}, {12, -1}, {13, -1}},
-    {{2, -1}, {11, 0}, {9, 2}, {13, -1}},
-    {{8, -1}, {1, -1}, {9, -1}, {13, -1}},
-    {{10, -1}, {16, -1}, {8, 2}, {13, -1}},
-    {{8, 0}, {8, 1}, {8, 2}, {13, -1}},
-    {{11, 1}, {7, -1}, {0, -1}, {13, -1}},
-    {{11, 0}, {7, 2}, {9, 2}, {13, -1}},
-    {{3, -1}, {8, -1}, {9, -1}, {13, -1}},
-    {{16, -1}, {4, -1}, {12, -1}, {13, -1}},
-    {{15, -1}, {15, -1}, {15, -1}, {15, -1}},
-    {{2, -1}, {16, -1}, {4, -1}, {13, -1}},
-    {{8, -1}, {10, -1}, {9, -1}, {13, -1}},
-    {{3, -1}, {6, -1}, {9, -1}, {13, -1}},
-    {{4, -1}, {16, -1}, {5, -1}, {13, -1}},
-    {{11, 0}, {11, 1}, {15, -1}, {13, -1}},
-    {{5, -1}, {18, -1}, {12, -1}, {13, -1}},
-    {{13, -1}, {13, -1}, {13, -1}, {13, -1}},
+    {{0, -1}, {5, -1}, {6, -1}, {13, -1}}, {{1, -1}, {11, 0}, {9, -1}, {13, -1}}, {{0, -1}, {6, -1}, {8, -1}, {13, -1}}, {{5, -1}, {6, -1}, {12, -1}, {13, -1}}, {{2, -1}, {0, -1}, {5, -1}, {13, -1}}, {{9, -1}, {18, -1}, {18, -1}, {13, -1}}, {{4, -1}, {15, -1}, {12, -1}, {13, -1}}, {{2, -1}, {11, 0}, {9, 2}, {13, -1}}, {{8, -1}, {1, -1}, {9, -1}, {13, -1}}, {{10, -1}, {16, -1}, {8, 2}, {13, -1}}, {{8, 0}, {8, 1}, {8, 2}, {13, -1}}, {{11, 1}, {7, -1}, {0, -1}, {13, -1}}, {{11, 0}, {7, 2}, {9, 2}, {13, -1}}, {{3, -1}, {8, -1}, {9, -1}, {13, -1}}, {{16, -1}, {4, -1}, {12, -1}, {13, -1}}, {{15, -1}, {15, -1}, {15, -1}, {15, -1}}, {{2, -1}, {16, -1}, {4, -1}, {13, -1}}, {{8, -1}, {10, -1}, {9, -1}, {13, -1}}, {{3, -1}, {6, -1}, {9, -1}, {13, -1}}, {{4, -1}, {16, -1}, {5, -1}, {13, -1}}, {{11, 0}, {11, 1}, {15, -1}, {13, -1}}, {{5, -1}, {18, -1}, {12, -1}, {13, -1}}, {{13, -1}, {13, -1}, {13, -1}, {13, -1}},
 };
 
 static const FORCE_BOSS_SELECTION *const force_boss_rosters[92] = {
-    force_boss_selections[1], force_boss_selections[1], force_boss_selections[1], force_boss_selections[1], force_boss_selections[2], force_boss_selections[2], force_boss_selections[2], force_boss_selections[2],
-    force_boss_selections[3], force_boss_selections[3], force_boss_selections[3], force_boss_selections[3], force_boss_selections[4], force_boss_selections[4], force_boss_selections[4], force_boss_selections[4],
-    force_boss_selections[6], force_boss_selections[6], force_boss_selections[6], force_boss_selections[6], force_boss_selections[5], force_boss_selections[5], force_boss_selections[5], force_boss_selections[5],
-    force_boss_selections[8], force_boss_selections[8], force_boss_selections[8], force_boss_selections[8], force_boss_selections[7], force_boss_selections[7], force_boss_selections[7], force_boss_selections[7],
-    force_boss_selections[9], force_boss_selections[9], force_boss_selections[10], force_boss_selections[10], force_boss_selections[0], force_boss_selections[0], force_boss_selections[0], force_boss_selections[0],
-    force_boss_selections[13], force_boss_selections[13], force_boss_selections[13], force_boss_selections[13], force_boss_selections[11], force_boss_selections[12], force_boss_selections[11], force_boss_selections[12],
-    force_boss_selections[16], force_boss_selections[16], force_boss_selections[16], force_boss_selections[16], force_boss_selections[17], force_boss_selections[17], force_boss_selections[17], force_boss_selections[17],
-    force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[15], force_boss_selections[15], force_boss_selections[15], force_boss_selections[15],
-    force_boss_selections[14], force_boss_selections[14], force_boss_selections[14], force_boss_selections[14], force_boss_selections[20], force_boss_selections[20], force_boss_selections[20], force_boss_selections[20],
-    force_boss_selections[19], force_boss_selections[19], force_boss_selections[19], force_boss_selections[19], force_boss_selections[21], force_boss_selections[21], force_boss_selections[21], force_boss_selections[21],
-    force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22],
-    force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22],
+    force_boss_selections[1],  force_boss_selections[1],  force_boss_selections[1],  force_boss_selections[1],  force_boss_selections[2],  force_boss_selections[2],  force_boss_selections[2],  force_boss_selections[2],  force_boss_selections[3],  force_boss_selections[3],  force_boss_selections[3],  force_boss_selections[3],  force_boss_selections[4],  force_boss_selections[4],  force_boss_selections[4],  force_boss_selections[4],  force_boss_selections[6],  force_boss_selections[6],  force_boss_selections[6],  force_boss_selections[6],  force_boss_selections[5],  force_boss_selections[5],  force_boss_selections[5],  force_boss_selections[5],  force_boss_selections[8],  force_boss_selections[8],  force_boss_selections[8],  force_boss_selections[8],  force_boss_selections[7],  force_boss_selections[7],  force_boss_selections[7],
+    force_boss_selections[7],  force_boss_selections[9],  force_boss_selections[9],  force_boss_selections[10], force_boss_selections[10], force_boss_selections[0],  force_boss_selections[0],  force_boss_selections[0],  force_boss_selections[0],  force_boss_selections[13], force_boss_selections[13], force_boss_selections[13], force_boss_selections[13], force_boss_selections[11], force_boss_selections[12], force_boss_selections[11], force_boss_selections[12], force_boss_selections[16], force_boss_selections[16], force_boss_selections[16], force_boss_selections[16], force_boss_selections[17], force_boss_selections[17], force_boss_selections[17], force_boss_selections[17], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[15], force_boss_selections[15],
+    force_boss_selections[15], force_boss_selections[15], force_boss_selections[14], force_boss_selections[14], force_boss_selections[14], force_boss_selections[14], force_boss_selections[20], force_boss_selections[20], force_boss_selections[20], force_boss_selections[20], force_boss_selections[19], force_boss_selections[19], force_boss_selections[19], force_boss_selections[19], force_boss_selections[21], force_boss_selections[21], force_boss_selections[21], force_boss_selections[21], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22],
 };
 
-static const uint8 force_enemy_costumes[4][2] = {
-    {0, 1}, {0, 2}, {1, 2}, {2, 3}
-};
+static const uint8 force_enemy_costumes[4][2] = {{0, 1}, {0, 2}, {1, 2}, {2, 3}};
 #include "psx_gpu.h"
 
 FORCE_SCRIPT_STATE force_script;
@@ -137,6 +98,34 @@ FORCE_PRESENTATION_STATE force_presentation;
 FORCE_ENEMY force_enemies[2];
 FORCE_PICKUP force_pickups[2];
 
+typedef struct FORCE_POPUP_PRESENTATION
+{
+    HD_UI_ANCHOR anchor;
+    float previous_y;
+    uint16 origin_q4;
+    uint8 valid;
+} FORCE_POPUP_PRESENTATION;
+
+static FORCE_POPUP_PRESENTATION force_pickup_popups[2], force_enemy_popups[2];
+
+static void force_popup_store(FORCE_POPUP_PRESENTATION *popup, uint32 x, uint32 y, uint32 z, sint32 centering, uint16 origin_q4)
+{
+    hd_ui_anchor_project(&popup->anchor, &camera_state.matrix.data, &(VECTOR){(sint32)x, (sint32)y, (sint32)z});
+    popup->anchor.x -= (float)centering;
+    popup->origin_q4 = origin_q4;
+    popup->valid = 0;
+}
+
+static void force_popup_begin(FORCE_POPUP_PRESENTATION *popup, sint16 x, uint16 y_q4)
+{
+    float y = popup->anchor.y + (float)(sint16)(y_q4 - popup->origin_q4) / 16.0f;
+    float motion = popup->valid && !round_state.pause.sim_owner ? popup->previous_y - y : 0.0f;
+
+    hd_ui_text_offset(popup->anchor.x - x, y - (float)((sint16)y_q4 >> 4), motion);
+    popup->previous_y = y;
+    popup->valid = 1;
+}
+
 static const uint8 force_caption_life_format[16] = {'%', 'f', '%', 'c', '%', 'H', '%', 'V', ' ', '+', 'L', 'I', 'F', 'E', '!', 0};
 static const uint8 force_caption_underground[12] = {'U', 'N', 'D', 'E', 'R', 'G', 'R', 'O', 'U', 'N', 'D', 0};
 static const uint8 force_caption_fortress[13] = {' ', ' ', ' ', ' ', 'F', 'O', 'R', 'T', 'R', 'E', 'S', 'S', 0};
@@ -147,11 +136,7 @@ static const uint8 force_caption_empty[1] = {0};
 static const uint8 force_caption_backstreets[12] = {'B', 'A', 'C', 'K', 'S', 'T', 'R', 'E', 'E', 'T', 'S', 0};
 
 static const FORCE_STAGE_CAPTION force_stage_captions[5][2] = {
-    {{force_caption_backstreets, 0x800B0AA4}, {force_caption_empty, 0x800B0AA0}},
-    {{force_caption_badlands, 0x800B0A94}, {force_caption_empty, 0x800B0AA0}},
-    {{force_caption_darkness, 0x800B0A88}, {force_caption_empty, 0x800B0AA0}},
-    {{force_caption_mishima, 0x800B0A78}, {force_caption_fortress, 0x800B0A68}},
-    {{force_caption_underground, 0x800B0A5C}, {force_caption_empty, 0x800B0AA0}},
+    {{force_caption_backstreets, 0x800B0AA4}, {force_caption_empty, 0x800B0AA0}}, {{force_caption_badlands, 0x800B0A94}, {force_caption_empty, 0x800B0AA0}}, {{force_caption_darkness, 0x800B0A88}, {force_caption_empty, 0x800B0AA0}}, {{force_caption_mishima, 0x800B0A78}, {force_caption_fortress, 0x800B0A68}}, {{force_caption_underground, 0x800B0A5C}, {force_caption_empty, 0x800B0AA0}},
 };
 
 void force_reset_hud_presentation(void)
@@ -188,7 +173,8 @@ uint32 force_reset_health_gauges(void)
     uint32 idx;
     FORCE_HEALTH_GAUGE *rec = force_presentation.gauges;
     FUNCTION_MARKER(0x800B2BF8, "SLUS_004.02-BNS-logical-02");
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         rec->cached_health = (0);
         rec->target = (uint16)0;
         rec->disp = (uint16)0;
@@ -201,12 +187,15 @@ uint32 force_reset_health_gauges(void)
 static uint32 force_init_court(void)
 {
     FUNCTION_MARKER(0x800B2AB4, "SLUS_004.02-BNS-logical-02");
-    if (stage_selection.stage == 18) {
+    if (stage_selection.stage == 18)
+    {
         force_court.edge_scale[0] = (uint32)-375;
         force_court.edge_bias[0] = (uint32)-2445;
         force_court.edge_scale[1] = (333);
         force_court.edge_bias[1] = (2175);
-    } else {
+    }
+    else
+    {
         force_court.edge_scale[0] = (uint32)-323;
         force_court.edge_bias[0] = (uint32)-2553;
         force_court.edge_scale[1] = (329);
@@ -241,10 +230,13 @@ uint32 force_court_floor(uint32 val)
 static uint32 force_bind_actor_roles(void)
 {
     FUNCTION_MARKER(0x800B292C, "SLUS_004.02-BNS-logical-02");
-    if (!actor_combat[0].ai_enabled) {
+    if (!actor_combat[0].ai_enabled)
+    {
         force_player.actor = &actor_identity[0];
         force_player.opponents[0] = &actor_identity[1];
-    } else {
+    }
+    else
+    {
         force_player.actor = &actor_identity[1];
         force_player.opponents[0] = &actor_identity[0];
     }
@@ -267,55 +259,7 @@ const ACTOR_IDENTITY *force_opponent_actor(uint32 idx)
 static FORCE_COMMAND force_commands[128];
 
 static const FORCE_SPAWN_ENTRY force_spawn_entries[49] = {
-    {0, 0},
-    {0, 0},
-    {1, 1},
-    {0, 0},
-    {1, 1},
-    {1, 1},
-    {0, 0},
-    {0, 0},
-    {1, 2},
-    {0, 1},
-    {0, 1},
-    {1, 1},
-    {0, 0},
-    {0, 0},
-    {1, 2},
-    {1, 1},
-    {0, 0},
-    {0, 0},
-    {1, 1},
-    {0, 0},
-    {1, 1},
-    {1, 1},
-    {0, 0},
-    {0, 0},
-    {1, 2},
-    {0, 1},
-    {0, 1},
-    {1, 1},
-    {0, 0},
-    {0, 0},
-    {1, 2},
-    {1, 1},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {99, 0},
+    {0, 0}, {0, 0}, {1, 1}, {0, 0}, {1, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {0, 1}, {0, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {1, 1}, {0, 0}, {0, 0}, {1, 1}, {0, 0}, {1, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {0, 1}, {0, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {1, 1}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {99, 0},
 };
 
 static POLY_FT4 force_pickup_packets[2][2][2];
@@ -384,8 +328,10 @@ uint32 force_init_portraits(uint32 side, uint32 character, uint32 variant)
     side &= 1;
     sel_y = side ? 23 : 7;
     other_y = side ? 7 : 23;
-    for (idx = 0; idx < 3; ++idx) {
-        if (!idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
+        if (!idx)
+        {
             flags = 0x40;
             resource_character = character;
             resource_variant = variant;
@@ -395,7 +341,8 @@ uint32 force_init_portraits(uint32 side, uint32 character, uint32 variant)
             pal = colors->pal;
             force_ball.portrait[0].pal = ((uint16)pal);
         }
-        else {
+        else
+        {
             actor = force_opponent_actor(idx - 1);
             resource_character = 21;
             resource_variant = actor->variant_key & 3;
@@ -409,7 +356,7 @@ uint32 force_init_portraits(uint32 side, uint32 character, uint32 variant)
             force_ball.portrait[idx].pal = ((uint16)pal);
         }
         desc = actor_get_character_rec(resource_character, resource_variant);
-        *( idx == 2 ? &force_ball.third_width : &force_ball.shared.width[idx] ) = (desc->width);
+        *(idx == 2 ? &force_ball.third_width : &force_ball.shared.width[idx]) = (desc->width);
         force_ball.portrait[idx].tex = (flags | (tex << 16));
         force_ball.portrait[idx].page = ((uint16)y);
     }
@@ -429,10 +376,13 @@ static uint32 force_set_portrait(uint32 side, uint32 character, uint32 costume)
     side = ((sint32)side % 3);
     primary = force_primary_actor();
     uv = ((uint32)(primary - actor_identity)) ? 0 : 0x100;
-    if (character == 21) {
+    if (character == 21)
+    {
         uv += costume << 4;
         colors = &force_portrait_colors[0];
-    } else {
+    }
+    else
+    {
         colors = force_portrait_color(costume);
     }
     pal = colors->tex;
@@ -442,7 +392,7 @@ static uint32 force_set_portrait(uint32 side, uint32 character, uint32 costume)
     uv = 0x40 | ((uv & 0xFF) << 8);
     resource = actor_get_character_rec(character, costume);
     val = resource->width;
-    *( side == 2 ? &force_ball.third_width : &force_ball.shared.width[side] ) = (sint16)val;
+    *(side == 2 ? &force_ball.third_width : &force_ball.shared.width[side]) = (sint16)val;
     force_ball.portrait[side].tex = (uv | (pal << 16));
     force_ball.portrait[side].page = (uint16)page;
     return 0x800B663C;
@@ -456,7 +406,8 @@ uint32 force_draw_portraits(void)
     FUNCTION_MARKER(0x800B32AC, "SLUS_004.02-BNS-logical-02");
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         uint32 x;
         uint32 y;
         uint32 tex;
@@ -467,7 +418,8 @@ uint32 force_draw_portraits(void)
         uint32 top;
         uint32 bottom;
         uint32 pal;
-        if (idx > 0) {
+        if (idx > 0)
+        {
             const ACTOR_IDENTITY *actor = force_opponent_actor(idx - 1);
             if (actor_combat[((uint32)(actor - actor_identity))].col_disabled)
                 continue;
@@ -477,11 +429,10 @@ uint32 force_draw_portraits(void)
         x = force_portrait_pos[idx][0];
         y = force_portrait_pos[idx][1];
         tex = force_ball.portrait[idx].tex;
-        width = ((*( idx == 2 ? &force_ball.third_width : &force_ball.shared.width[idx] )));
+        width = ((*(idx == 2 ? &force_ball.third_width : &force_ball.shared.width[idx])));
         if (idx)
             x -= width;
-        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-            (x & 0xFFFF) | (y << 16), (width & 0xFFFF) | 0x100000, tex);
+        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | (y << 16), (width & 0xFFFF) | 0x100000, tex);
         page = force_ball.portrait[idx].page;
         packet = graphics_append_native_draw_mode(ordering, packet, page);
         top = (y + 9) << 16;
@@ -489,9 +440,7 @@ uint32 force_draw_portraits(void)
         left = (x - 4) & 0xFFFF;
         bottom = (y + 19) << 16;
         pal = force_ball.portrait[idx].pal;
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | top, right | top, left | bottom, right | bottom,
-            (pal << 16) | 0xA8DC, 0xDA8DE, 0xB2DEB2DC);
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, (pal << 16) | 0xA8DC, 0xDA8DE, 0xB2DEB2DC);
     }
     work_memory.packet_cursor = packet;
     return 0x800B0000;
@@ -518,9 +467,11 @@ static uint32 force_init_stage_hud(void)
     rect.y = 486;
     rect.w = 16;
     rect.h = 1;
-    for (buffer = 0; buffer < 4; ++buffer) {
+    for (buffer = 0; buffer < 4; ++buffer)
+    {
         src = &force_presentation.hud_colors[buffer];
-        for (idx = 0; idx < 16; ++idx) {
+        for (idx = 0; idx < 16; ++idx)
+        {
             color = src->r >> 3;
             color += (src->g >> 3) << 5;
             color += (src->b >> 3) << 10;
@@ -534,9 +485,11 @@ static uint32 force_init_stage_hud(void)
         DrawSync(0);
         rect.x += 16;
     }
-    for (buffer = 0; buffer < 2; ++buffer) {
+    for (buffer = 0; buffer < 2; ++buffer)
+    {
         x = 64;
-        for (idx = 0; idx < 4; ++idx) {
+        for (idx = 0; idx < 4; ++idx)
+        {
             stage_packet = &force_hud_packets.stages[buffer][idx];
             setPolyFT4(stage_packet);
             color = ((sint32)force_script.stage_idx) < (sint32)idx ? 0 : 128;
@@ -576,12 +529,15 @@ static uint32 force_init_stage_hud(void)
         stage_packet->p[3].uv.u = (uint8)1;
         stage_packet->p[3].uv.v = (uint8)1;
         setSemiTrans(stage_packet, 1);
-        if (((sint32)force_script.stage_idx) < 4) {
+        if (((sint32)force_script.stage_idx) < 4)
+        {
             stage_packet->p[1].attr = (uint16)8;
             stage_packet->rgbc.r = (uint8)0;
             stage_packet->rgbc.g = (uint8)0;
             stage_packet->rgbc.b = (uint8)0;
-        } else {
+        }
+        else
+        {
             stage_packet->p[1].attr = (uint16)40;
             stage_packet->rgbc.r = (uint8)128;
             stage_packet->rgbc.g = (uint8)128;
@@ -595,7 +551,8 @@ static uint32 force_init_stage_hud(void)
             stage_packet->p[3].xy.x = (sint16)(x + 12);
             stage_packet->p[3].xy.y = (sint16)452;
         }
-        for (idx = 0; idx < 5; ++idx) {
+        for (idx = 0; idx < 5; ++idx)
+        {
             divider = &force_hud_packets.divisions[buffer][idx];
             setLineG2(divider);
             divider->p[0].xy.x = (sint16)(63 + idx * 60);
@@ -641,11 +598,13 @@ static uint32 force_init_key_hud(void)
     uint32 pal_x;
 
     FUNCTION_MARKER(0x800B425C, "SLUS_004.02-BNS-logical-02");
-    for (buffer = 0; buffer < 2; ++buffer) {
+    for (buffer = 0; buffer < 2; ++buffer)
+    {
         command = &force_hud_packets.key_mode[buffer];
         setlen(command, 1);
         command->code[0] = (0xE100021A);
-        for (idx = 0; idx < 3; ++idx) {
+        for (idx = 0; idx < 3; ++idx)
+        {
             spr = &force_hud_packets.keys[buffer][idx];
             setSprt(spr);
             spr->w = (sint16)20;
@@ -689,7 +648,8 @@ static uint32 force_draw_stage_hud(void)
     sint32 quotient;
     sint32 half;
     FUNCTION_MARKER(0x800B3850, "SLUS_004.02-BNS-logical-02");
-    if (!round_state.pause.sim_owner) {
+    if (!round_state.pause.sim_owner)
+    {
         phase = force_hud.pulse_phase;
         force_hud.pulse_phase = (phase + 64);
     }
@@ -698,7 +658,8 @@ static uint32 force_draw_stage_hud(void)
         return suppressed;
     buffer = frame_clock.draw_bank;
     divider = force_hud_packets.divisions[buffer];
-    for (idx = 0; idx < 5; ++idx) {
+    for (idx = 0; idx < 5; ++idx)
+    {
         owner_header = work_memory.ordering_table;
         ordering = graphics_game_ordering_entry(owner_header, 3);
         AddPrim(ordering, divider);
@@ -707,7 +668,8 @@ static uint32 force_draw_stage_hud(void)
     mode = force_script.stage_idx;
     offset = mode * 60;
     left = offset + 64;
-    if (!force_hud.bar_complete) {
+    if (!force_hud.bar_complete)
+    {
         uint32 elapsed = (camera_state.transform.data.pos.x);
         uint32 start = force_camera.ox;
         scaled = (elapsed - start) * 60;
@@ -716,15 +678,19 @@ static uint32 force_draw_stage_hud(void)
             right = offset + 124;
         if (force_script.end_active)
             force_hud.bar_complete = (1);
-    } else {
+    }
+    else
+    {
         right = offset + 124;
     }
     if (force_script.stage_idx == 4)
         right = left + 12;
     buffer = frame_clock.draw_bank;
     sel = force_hud_packets.stages[buffer];
-    for (idx = 0; idx < 4; ++idx) {
-        if (idx == force_script.stage_idx) {
+    for (idx = 0; idx < 4; ++idx)
+    {
+        if (idx == force_script.stage_idx)
+        {
             phase = force_hud.pulse_phase;
             wave = rsin((phase & 0xFFF));
             shade = (wave + 4096) / 64 + 128;
@@ -760,7 +726,8 @@ static uint32 force_draw_stage_hud(void)
         AddPrim(ordering, sel);
         ++sel;
     }
-    if (force_script.stage_idx == 4) {
+    if (force_script.stage_idx == 4)
+    {
         buffer = frame_clock.draw_bank;
         phase = force_hud.pulse_phase;
         wave = rsin((phase & 0xFFF));
@@ -819,19 +786,22 @@ static uint32 force_draw_key_hud(void)
         return 0x800B6A8C;
     command = &force_hud_packets.key_mode[buffer];
     count = (force_run.key_count);
-    if (count > 0) {
+    if (count > 0)
+    {
         ordering = work_memory.ui_ordering;
         AddPrim(graphics_ordering_tag(ordering, 28), packet);
         ++packet;
         count = (force_run.key_count);
     }
-    if (count >= 2) {
+    if (count >= 2)
+    {
         ordering = work_memory.ui_ordering;
         AddPrim(graphics_ordering_tag(ordering, 28), packet);
         ++packet;
     }
     count = (force_run.key_count);
-    if (count >= 3) {
+    if (count >= 3)
+    {
         ordering = work_memory.ui_ordering;
         AddPrim(graphics_ordering_tag(ordering, 28), packet);
     }
@@ -849,8 +819,10 @@ static uint32 force_init_pickups(void)
     FUNCTION_MARKER(0x800B3CB4, "SLUS_004.02-BNS-logical-02");
     if (!gpu_register_packet_range(force_pickup_packets, (uint32)sizeof(force_pickup_packets)))
         abort();
-    for (pickup = 0; pickup < 2; ++pickup) {
-        for (bank = 0; bank < 2; ++bank) {
+    for (pickup = 0; pickup < 2; ++pickup)
+    {
+        for (bank = 0; bank < 2; ++bank)
+        {
             packet = &force_pickup_packets[pickup][0][bank];
             setPolyFT4(packet);
             packet->p[0].attr = (uint16)0x7801;
@@ -900,11 +872,15 @@ static uint32 force_spawn_pickup(uint32 first, uint32 second)
     uint32 idx;
     FORCE_PICKUP *slot = force_pickups;
     FUNCTION_MARKER(0x800B3E44, "SLUS_004.02-BNS-logical-02");
-    for (idx = 0; idx < 2; ++idx) {
-        if (!slot->state) {
+    for (idx = 0; idx < 2; ++idx)
+    {
+        if (!slot->state)
+        {
             slot->x = (sint32)first;
             slot->z = (sint32)second;
             slot->state = (1);
+            for (uint32 layer = 0; layer < 2; ++layer)
+                hd_restart_special_quad(HD_SPECIAL_RIBBONS + HD_SPECIAL_FLOORS + (uint32)(slot - force_pickups) * 2 + layer);
             return 0;
         }
         ++slot;
@@ -923,7 +899,8 @@ static FORCE_ENEMY *force_find_idle_enemy(void)
     uint32 idx;
     FORCE_ENEMY *rec = force_enemies;
     FUNCTION_MARKER(0x800B29CC, "SLUS_004.02-BNS-logical-02");
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         if ((sint16)rec->phase == 1)
             return rec;
         ++rec;
@@ -952,13 +929,15 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
     const ACTOR_HEALTH_STATE *health_state;
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         FORCE_HEALTH_GAUGE *row = &force_presentation.gauges[idx];
         const ACTOR_IDENTITY *actor;
         uint32 width;
         uint32 target;
         uint32 disp;
         uint32 trailing;
+        sint32 old_disp = (sint16)row->disp, old_trailing = (sint16)row->trailing;
         uint32 health;
         uint32 cached;
         uint32 maximum;
@@ -971,16 +950,20 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
         uint32 bottom;
         uint32 cursor;
         uint32 part;
-        if (idx == 0) {
+        if (idx == 0)
+        {
             actor = primary;
             width = 156;
-        } else {
+        }
+        else
+        {
             const FORCE_ENEMY *rec = idx == 1 ? second_rec : third_rec;
             uint32 type = (sint16)rec->enemy_kind;
             actor = rec->actor;
             width = force_enemy_gauge_width(type);
         }
-        if (idx > 0) {
+        if (idx > 0)
+        {
             if (actor_combat[((uint32)(actor - actor_identity))].col_disabled)
                 continue;
             if (!round_state.phase)
@@ -994,7 +977,8 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
         cached = row->cached_health;
         maximum = health_state->max;
         limit = width - 4;
-        if (cached != health) {
+        if (cached != health)
+        {
             uint32 step;
             uint32 numerator;
             if (!limit)
@@ -1010,17 +994,23 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
         }
         if ((sint32)limit < (sint32)target)
             target = limit;
-        if ((sint32)disp < (sint32)trailing) {
+        if ((sint32)disp < (sint32)trailing)
+        {
             uint32 decay = ((sint32)(trailing - disp + 15) >> 4);
             trailing -= decay;
-        } else {
+        }
+        else
+        {
             trailing = disp;
         }
-        if ((sint32)disp < (sint32)target) {
+        if ((sint32)disp < (sint32)target)
+        {
             disp += 3;
             if ((sint32)target < (sint32)disp)
                 disp = target;
-        } else {
+        }
+        else
+        {
             disp = target;
         }
         if ((sint32)trailing < (sint32)disp)
@@ -1036,27 +1026,34 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
             x -= width - 156;
         right = x + width - 6;
         y = row->y << 16;
-        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-            (x & 0xFFFF) | y, 0x180006, 0x7EDEA8E0);
-        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-            (right & 0xFFFF) | y, 0x180006, 0x7EDEA8EA);
+        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | y, 0x180006, 0x7EDEA8E0);
+        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (right & 0xFFFF) | y, 0x180006, 0x7EDEA8EA);
         x = row->x;
         y = row->y;
         cursor = x - (width - 156) + limit + 2;
         top = y << 16;
         bottom = (y + 24) << 16;
-        for (part = 0; part < 3; ++part) {
+        HUD_NATIVE_BAR before = {(float)cursor, (float)y, {0, (float)old_disp, (float)old_trailing, (float)limit}, row->dir == 1};
+        HUD_NATIVE_BAR current = {(float)cursor, (float)y, {0, (float)(sint32)disp, (float)(sint32)trailing, (float)limit}, row->dir == 1};
+        for (part = 0; part < 3; ++part)
+        {
             uint32 len = segs[part];
             uint32 start;
             uint32 end;
             uint32 pal;
             if (!len)
+            {
+                hud_capture_native_segment(2, idx, part, NULL, ordering, &before, &current, 0x2D000000, (uint16)(part == 0 ? 0x7EDC : part == 1 ? 0x7EDD : 0x7EDE));
                 continue;
+            }
             start = cursor - len;
-            if (row->dir == 1) {
+            if (row->dir == 1)
+            {
                 start = cursor;
                 cursor = start + len;
-            } else {
+            }
+            else
+            {
                 cursor = start;
                 len = segs[part];
             }
@@ -1064,10 +1061,8 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
                 continue;
             pal = part == 0 ? 0x7EDC : (part == 1 ? 0x7EDD : 0x7EDE);
             end = start + len;
-            packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-                (start & 0xFFFF) | top, (end & 0xFFFF) | top,
-                (start & 0xFFFF) | bottom, (end & 0xFFFF) | bottom,
-                (pal << 16) | 0xA8E8, 0xDA8E9, 0xC0E9C0E8);
+            packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, (start & 0xFFFF) | top, (end & 0xFFFF) | top, (start & 0xFFFF) | bottom, (end & 0xFFFF) | bottom, (pal << 16) | 0xA8E8, 0xDA8E9, 0xC0E9C0E8);
+            hud_capture_native_segment(2, idx, part, ui_packet_read(packet - sizeof(POLY_FT4), sizeof(POLY_FT4)), ordering, &before, &current, 0x2D000000, (uint16)pal);
         }
     }
     work_memory.packet_cursor = packet;
@@ -1119,7 +1114,8 @@ void force_prepare_boss(void)
     costume = choice->costume;
     selection = primary->variant_key;
     character = choice->character;
-    if (costume == 0xFFFFFFFF) {
+    if (costume == 0xFFFFFFFF)
+    {
         cur = (sint16)primary->character;
         selection &= 3;
         costume = cur == character ? selection == 0 : selection != 0;
@@ -1181,11 +1177,11 @@ void force_load_commands(const uint8 *data, uint32 size)
     uint32 idx;
     if (size != 128 * 20)
         abort();
-    for (idx = 0; idx < 128; ++idx) {
+    for (idx = 0; idx < 128; ++idx)
+    {
         const uint8 *entry = data + idx * 20;
         FORCE_COMMAND *command = &force_commands[idx];
-        command->pos = (sint32)((uint32)entry[0] | ((uint32)entry[1] << 8) |
-            ((uint32)entry[2] << 16) | ((uint32)entry[3] << 24));
+        command->pos = (sint32)((uint32)entry[0] | ((uint32)entry[1] << 8) | ((uint32)entry[2] << 16) | ((uint32)entry[3] << 24));
         command->kind = (sint16)((uint16)entry[4] | ((uint16)entry[5] << 8));
         command->x = (sint16)((uint16)entry[6] | ((uint16)entry[7] << 8));
         command->z = (sint16)((uint16)entry[10] | ((uint16)entry[11] << 8));
@@ -1204,7 +1200,8 @@ uint32 force_init_stage(void)
 
     FUNCTION_MARKER(0x800B1108, "SLUS_004.02-BNS-logical-02");
     force_bind_actor_roles();
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         rec = &force_enemies[idx];
         rec->phase = (uint16)0;
         rec->reset_word = (uint16)0;
@@ -1244,7 +1241,8 @@ uint32 force_init_stage(void)
     force_init_court();
     setting = match_control.session.progress.data.battle_idx;
     force_script.boss_stage = (0);
-    if (setting >= 4) {
+    if (setting >= 4)
+    {
         force_script.boss_stage = (1);
         force_script.phase = (8);
         round_state.time_left = (3600);
@@ -1262,13 +1260,15 @@ static uint32 force_update_pickups(void)
     ACTOR_HEALTH_STATE *health_state;
     actor = force_primary_actor();
     health_state = &actor_health[((uint32)(actor - actor_identity))];
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         FORCE_PICKUP *slot = &force_pickups[idx];
         uint32 buffer = frame_clock.draw_bank;
         POLY_FT4 *first_packet = &force_pickup_packets[idx][0][buffer];
         POLY_FT4 *second_packet = &force_pickup_packets[idx][1][buffer];
         uint32 state = slot->state;
-        if (state == 1) {
+        if (state == 1)
+        {
             uint32 now = (camera_state.transform.data.pos.x);
             uint32 pos = slot->x;
             uint32 actor_x;
@@ -1278,12 +1278,14 @@ static uint32 force_update_pickups(void)
             uint32 distance_x;
             uint32 distance_z;
             uint32 health;
-            if ((sint32)pos < (sint32)(now - 5000)) {
+            if ((sint32)pos < (sint32)(now - 5000))
+            {
                 slot->state = (0);
                 continue;
             }
-            if (!frame_clock.catch_up_frame) {
-                SVECTOR origin = { 0 };
+            if (!frame_clock.catch_up_frame)
+            {
+                SVECTOR origin = {0};
                 uint32 scr;
                 uint32 x = slot->x;
                 uint32 y = slot->y;
@@ -1318,9 +1320,21 @@ static uint32 force_update_pickups(void)
                 first_packet->p[3].xy.x = (sint16)right;
                 first_packet->p[3].xy.y = (sint16)bottom;
                 XASSERT(bucket < WORK_ORDERING_TAG_BYTES);
-                if (bucket < WORK_ORDERING_TAG_BYTES) {
+                if (bucket < WORK_ORDERING_TAG_BYTES)
+                {
                     ordering = graphics_game_ordering_entry(owner_header, bucket >> 2);
                     AddPrim(ordering, first_packet);
+                    HD_SPECIAL_QUAD native = {.relative = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z}, .packet = first_packet, .mode = 2, .command = first_packet->rgbc.code, .page = first_packet->p[1].attr, .clut = first_packet->p[0].attr};
+
+                    hd_camera_transform(&native.camera, 0);
+                    IdentityMatrixf(&native.model);
+                    for (uint32 corner = 0; corner < 4; ++corner)
+                    {
+                        native.geometry[corner] = (SVECTOR){(corner & 1) ? 1 : -1, (corner & 2) ? 1 : -1, 0, 0};
+                        native.colors[corner] = first_packet->rgbc.rgbc;
+                        native.uv[corner] = first_packet->p[corner].uv.uv;
+                    }
+                    hd_capture_special_quad(HD_SPECIAL_RIBBONS + HD_SPECIAL_FLOORS + idx * 2 + 0, &native, NULL, buffer);
                 }
                 owner_header = work_memory.ordering_table;
                 top = bottom - width;
@@ -1333,9 +1347,21 @@ static uint32 force_update_pickups(void)
                 second_packet->p[3].xy.x = (sint16)right;
                 second_packet->p[3].xy.y = (sint16)bottom;
                 XASSERT(bucket + 4 < WORK_ORDERING_TAG_BYTES);
-                if (bucket + 4 < WORK_ORDERING_TAG_BYTES) {
+                if (bucket + 4 < WORK_ORDERING_TAG_BYTES)
+                {
                     ordering = graphics_game_ordering_entry(owner_header, (bucket + 4) >> 2);
                     AddPrim(ordering, second_packet);
+                    HD_SPECIAL_QUAD native = {.relative = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z}, .packet = second_packet, .mode = 2, .command = second_packet->rgbc.code, .page = second_packet->p[1].attr, .clut = second_packet->p[0].attr};
+
+                    hd_camera_transform(&native.camera, 0);
+                    IdentityMatrixf(&native.model);
+                    for (uint32 corner = 0; corner < 4; ++corner)
+                    {
+                        native.geometry[corner] = (SVECTOR){(corner & 1) ? 1 : -1, (corner & 2) ? 0 : 2, 1, 0};
+                        native.colors[corner] = second_packet->rgbc.rgbc;
+                        native.uv[corner] = second_packet->p[corner].uv.uv;
+                    }
+                    hd_capture_special_quad(HD_SPECIAL_RIBBONS + HD_SPECIAL_FLOORS + idx * 2 + 1, &native, NULL, buffer);
                 }
             }
             actor_x = actor_pose_root[((uint32)(actor - actor_identity))].word[5];
@@ -1361,7 +1387,7 @@ static uint32 force_update_pickups(void)
                 uint32 x = actor_pose_hierarchy[((uint32)(actor - actor_identity))].node[2].world.word[5];
                 uint32 y = actor_pose_hierarchy[((uint32)(actor - actor_identity))].node[2].world.word[6];
                 uint32 z = actor_pose_hierarchy[((uint32)(actor - actor_identity))].node[2].world.word[7];
-                SVECTOR origin = { 0 };
+                SVECTOR origin = {0};
                 uint32 scr;
                 uint32 timer;
                 uint32 scr_x;
@@ -1379,25 +1405,31 @@ static uint32 force_update_pickups(void)
                 val = (sint16)slot->popup_y_q4;
                 slot->popup_x = (uint16)(scr_x - 36);
                 slot->popup_y_q4 = (uint16)(val << 4);
+                force_popup_store(&force_pickup_popups[idx], x, y - 300, z, 36, slot->popup_y_q4);
                 actor_render_mark_hit_flash(actor);
             }
-        } else if (state == 2) {
+        }
+        else if (state == 2)
+        {
             uint32 color = (force_script.simulation_ticks & 2) ? 2 : 5;
             uint32 y;
             uint32 x;
             uint32 end;
             uint32 now;
-            if (!round_state.pause.sim_owner) {
+            if (!round_state.pause.sim_owner)
+            {
                 y = slot->popup_y_q4;
                 slot->popup_y_q4 = (uint16)(y - 8);
             }
             y = slot->popup_y_q4;
             x = (sint16)slot->popup_x;
-            text_render_native(force_caption_life_format, (uint32)0, color, x,
-                (uint32)((sint32)(y << 16) >> 20));
+            force_popup_begin(&force_pickup_popups[idx], (sint16)x, (uint16)y);
+            text_render_native(force_caption_life_format, (uint32)0, color, x, (uint32)((sint32)(y << 16) >> 20));
+            hd_ui_text_offset(0.0f, 0.0f, 0.0f);
             end = slot->popup_deadline;
             now = force_script.simulation_ticks;
-            if (now == end - 15) {
+            if (now == end - 15)
+            {
                 sound_play_effect(0, 0x87C0, 0);
                 now = force_script.simulation_ticks;
             }
@@ -1454,323 +1486,367 @@ uint32 force_update(void)
     if (!frame_clock.catch_up_frame)
         force_script.actor_swap_ticks = (force_script.actor_swap_ticks + 1);
     phase = force_script.phase;
-    switch (phase) {
-    case 0:
-        if (round_state.phase != 1)
-            break;
-        script = force_script.cursor;
-        if ((sint32)elapsed < script->pos)
-            break;
-        stop = 0;
-        for (;;) {
-            if (stop)
+    switch (phase)
+    {
+        case 0:
+            if (round_state.phase != 1)
                 break;
             script = force_script.cursor;
-            switch (script->kind) {
-            case 0:
-                script = force_script.cursor;
-                val = script->argument;
-                force_camera_set_mode(val);
+            if ((sint32)elapsed < script->pos)
                 break;
-            case 1:
-                rec = force_find_idle_enemy();
-                if (rec) {
-                    script = force_script.cursor;
-                    val = (sint16)rec->model;
-                    other = script->argument;
-                    actor_slot = (uint32)(rec->actor - actor_identity);
-        health_state = &actor_health[actor_slot];
-                    health_state = &actor_health[actor_slot];
-                    if (val == other) {
-                        rec->phase = (uint16)4;
-                    } else {
-                        rec->phase = (uint16)2;
-                        rec->requested_model = (((uint16)script->argument));
-                    }
-                    script = force_script.cursor;
-                    val = ((sint32)script->parameter % 5);
-                    rec->enemy_kind = (uint16)val;
-                    val = script->x;
-                    other = (camera_state.transform.data.pos.x);
-                    z = script->z;
-                    force_set_actor_pos(&actor_identity[actor_slot], other + val, z);
+            stop = 0;
+            for (;;)
+            {
+                if (stop)
+                    break;
+                script = force_script.cursor;
+                switch (script->kind)
+                {
+                    case 0:
+                        script = force_script.cursor;
+                        val = script->argument;
+                        force_camera_set_mode(val);
+                        break;
+                    case 1:
+                        rec = force_find_idle_enemy();
+                        if (rec)
+                        {
+                            script = force_script.cursor;
+                            val = (sint16)rec->model;
+                            other = script->argument;
+                            actor_slot = (uint32)(rec->actor - actor_identity);
+                            health_state = &actor_health[actor_slot];
+                            health_state = &actor_health[actor_slot];
+                            if (val == other)
+                            {
+                                rec->phase = (uint16)4;
+                            }
+                            else
+                            {
+                                rec->phase = (uint16)2;
+                                rec->requested_model = (((uint16)script->argument));
+                            }
+                            script = force_script.cursor;
+                            val = ((sint32)script->parameter % 5);
+                            rec->enemy_kind = (uint16)val;
+                            val = script->x;
+                            other = (camera_state.transform.data.pos.x);
+                            z = script->z;
+                            force_set_actor_pos(&actor_identity[actor_slot], other + val, z);
+                        }
+                        break;
+                    case 2:
+                        val = force_script.spawn_pending;
+                        script = force_script.cursor;
+                        force_script.spawn_pending = (val + 1);
+                        val = ((uint16)script->parameter);
+                        other = ((uint16)script->argument);
+                        force_script.spawn_limit = (val);
+                        if (other < 49)
+                            force_script.spawn_cursor = &force_spawn_entries[other];
+                        break;
+                    case 3:
+                        stop = 1;
+                        script = force_script.cursor;
+                        force_script.defeated_count = (0);
+                        force_script.phase = (stop);
+                        val = script->argument;
+                        force_script.wait_count = (val);
+                        break;
+                    case 4:
+                        script = force_script.cursor;
+                        val = (camera_state.transform.data.pos.x);
+                        other = script->x;
+                        z = script->z;
+                        force_spawn_pickup(val + other, z);
+                        break;
+                    case 6:
+                        rec = force_enemies;
+                        for (idx = 0; idx < 2; ++idx, ++rec)
+                            force_disable_enemy(rec);
+                        music_volume_fade(0, 30);
+                        stop = 1;
+                        match_control.session.options.data.pause_enabled = (uint8)0;
+                        force_script.spawn_pending = (0);
+                        force_script.phase = (3);
+                        val = force_script.simulation_ticks + 60;
+                        force_script.phase_timer = (val);
+                        break;
+                    default:
+                        break;
                 }
-                break;
-            case 2:
-                val = force_script.spawn_pending;
                 script = force_script.cursor;
-                force_script.spawn_pending = (val + 1);
-                val = ((uint16)script->parameter);
-                other = ((uint16)script->argument);
-                force_script.spawn_limit = (val);
-                if (other < 49)
-                    force_script.spawn_cursor = &force_spawn_entries[other];
-                break;
-            case 3:
-                stop = 1;
-                script = force_script.cursor;
-                force_script.defeated_count = (0);
-                force_script.phase = (stop);
-                val = script->argument;
-                force_script.wait_count = (val);
-                break;
-            case 4:
-                script = force_script.cursor;
-                val = (camera_state.transform.data.pos.x);
-                other = script->x;
-                z = script->z;
-                force_spawn_pickup(val + other, z);
-                break;
-            case 6:
-                rec = force_enemies;
-                for (idx = 0; idx < 2; ++idx, ++rec)
-                    force_disable_enemy(rec);
-                music_volume_fade(0, 30);
-                stop = 1;
-                match_control.session.options.data.pause_enabled = (uint8)0;
-                force_script.spawn_pending = (0);
-                force_script.phase = (3);
-                val = force_script.simulation_ticks + 60;
-                force_script.phase_timer = (val);
-                break;
-            default:
-                break;
+                val = (script[1].pos);
+                force_script.cursor = script + 1;
+                if ((sint32)elapsed < (sint32)val)
+                    break;
             }
-            script = force_script.cursor;
-            val = (script[1].pos);
-            force_script.cursor = script + 1;
-            if ((sint32)elapsed < (sint32)val)
-                break;
-        }
-        break;
-    case 1:
-        val = force_script.wait_count;
-        if ((sint32)val < 0) {
-            if ((sint16)force_enemies[0].phase == 1 && (sint16)force_enemies[1].phase == 1)
+            break;
+        case 1:
+            val = force_script.wait_count;
+            if ((sint32)val < 0)
+            {
+                if ((sint16)force_enemies[0].phase == 1 && (sint16)force_enemies[1].phase == 1)
+                    force_script.phase = (0);
+            }
+            else if ((sint32)force_script.defeated_count >= (sint32)val)
+            {
                 force_script.phase = (0);
-        } else if ((sint32)force_script.defeated_count >= (sint32)val) {
-            force_script.phase = (0);
-        }
-        break;
-    case 3:
-        val = force_script.simulation_ticks;
-        other = force_script.phase_timer;
-        if ((sint32)other < (sint32)val && !round_state.pause.sim_owner) {
-            force_script.phase_timer = (val + 2);
-            force_script.phase = (4);
-        }
-        break;
-    case 4:
-        text_render_native(force_loading_format, (uint32)0, (uint32)6, (uint32)242, (uint32)422);
-        val = force_script.simulation_ticks;
-        other = force_script.phase_timer;
-        if ((sint32)other < (sint32)val && !round_state.pause.sim_owner) {
-            result = 1;
-            force_script.phase = (5);
-        }
-        break;
-    case 5:
-        force_script.end_active = (1);
-        match_control.session.options.data.pause_enabled = (uint8)1;
-        force_script.phase = (6);
-        val = round_state.time_left;
-        force_script.result_start_time = (val);
-        break;
-    case 6:
-        actor_slot = (uint32)(force_opponent_actor(0) - actor_identity);
-        health_state = &actor_health[actor_slot];
-        val = force_script.result_start_time;
-        other = round_state.time_left;
-        spent = val - other;
-        stage = force_script.stage_idx;
-        remaining = force_stage_boss_time_limit(stage) - spent;
-        force_script.result_elapsed_time = (spent);
-        force_script.result_remaining_time = (remaining);
-        if ((sint32)spent < 0)
-            force_script.result_elapsed_time = (0);
-        if ((sint32)remaining < 0)
-            force_script.result_remaining_time = (0);
-        if ((sint32)force_script.result_remaining_time > 0 && (sint32)health_state->cur > 0) {
-            SVECTOR origin = {0, 0, 0, 0};
-            x = actor_pose_hierarchy[actor_slot].node[2].world.word[5];
-            y = actor_pose_hierarchy[actor_slot].node[2].world.word[6] - 500;
-            z = actor_pose_hierarchy[actor_slot].node[2].world.word[7];
-            camera_apply_gte_origin(x, y, z);
-            geometry_project_point_quarter_depth(&origin, &proj);
-            val = force_script.result_remaining_time;
-            seconds = (((sint32)val / 60) % 60);
-            other = val * 100;
-            hundredths = (((sint32)other / 60) % 100);
-            text_render_native(force_timer_format, (uint32)0, (uint32)5,
-                (proj & 0xFFFF) - 22, (uint32)((sint32)proj >> 16), seconds, hundredths);
-        }
-        if (round_state.phase == 8) {
-            val = actor_health[0].cur;
-            val = (uint32)((sint32)val / 65536) * 100;
-            force_script.health_bonus = (val);
-            if (force_script.stage_idx == 3) {
-                if (((sint32)force_run.key_count) < 3 && !force_is_reward_character_unlocked()) {
-                    force_script.key_reward = (1);
-                    force_inc_completion_count();
-                    val = force_run.key_count;
-                    if (val == 1)
-                        match_control.session.variant.result.totals.byte[0] = (uint8)(match_control.session.variant.result.totals.byte[0] | 3);
-                    else if ((sint32)val < 2) {
-                        if (!val)
-                            match_control.session.variant.result.totals.byte[0] = (uint8)(match_control.session.variant.result.totals.byte[0] | 1);
-                    } else if (val == 2) {
-                        match_control.session.variant.result.totals.byte[0] = (uint8)(match_control.session.variant.result.totals.byte[0] | 7);
+            }
+            break;
+        case 3:
+            val = force_script.simulation_ticks;
+            other = force_script.phase_timer;
+            if ((sint32)other < (sint32)val && !round_state.pause.sim_owner)
+            {
+                force_script.phase_timer = (val + 2);
+                force_script.phase = (4);
+            }
+            break;
+        case 4:
+            text_render_native(force_loading_format, (uint32)0, (uint32)6, (uint32)242, (uint32)422);
+            val = force_script.simulation_ticks;
+            other = force_script.phase_timer;
+            if ((sint32)other < (sint32)val && !round_state.pause.sim_owner)
+            {
+                result = 1;
+                force_script.phase = (5);
+            }
+            break;
+        case 5:
+            force_script.end_active = (1);
+            match_control.session.options.data.pause_enabled = (uint8)1;
+            force_script.phase = (6);
+            val = round_state.time_left;
+            force_script.result_start_time = (val);
+            break;
+        case 6:
+            actor_slot = (uint32)(force_opponent_actor(0) - actor_identity);
+            health_state = &actor_health[actor_slot];
+            val = force_script.result_start_time;
+            other = round_state.time_left;
+            spent = val - other;
+            stage = force_script.stage_idx;
+            remaining = force_stage_boss_time_limit(stage) - spent;
+            force_script.result_elapsed_time = (spent);
+            force_script.result_remaining_time = (remaining);
+            if ((sint32)spent < 0)
+                force_script.result_elapsed_time = (0);
+            if ((sint32)remaining < 0)
+                force_script.result_remaining_time = (0);
+            if ((sint32)force_script.result_remaining_time > 0 && (sint32)health_state->cur > 0)
+            {
+                SVECTOR origin = {0, 0, 0, 0};
+                x = actor_pose_hierarchy[actor_slot].node[2].world.word[5];
+                y = actor_pose_hierarchy[actor_slot].node[2].world.word[6] - 500;
+                z = actor_pose_hierarchy[actor_slot].node[2].world.word[7];
+                camera_apply_gte_origin(x, y, z);
+                geometry_project_point_quarter_depth(&origin, &proj);
+                val = force_script.result_remaining_time;
+                seconds = (((sint32)val / 60) % 60);
+                other = val * 100;
+                hundredths = (((sint32)other / 60) % 100);
+                HD_UI_ANCHOR anchor;
+
+                hd_ui_anchor_project(&anchor, &camera_state.matrix.data, &(VECTOR){(sint32)x, (sint32)y, (sint32)z});
+                hd_ui_text_offset(anchor.x - (sint16)proj, anchor.y - (sint16)(proj >> 16), 0.0f);
+                text_render_native(force_timer_format, (uint32)0, (uint32)5, (proj & 0xFFFF) - 22, (uint32)((sint32)proj >> 16), seconds, hundredths);
+                hd_ui_text_offset(0.0f, 0.0f, 0.0f);
+            }
+            if (round_state.phase == 8)
+            {
+                val = actor_health[0].cur;
+                val = (uint32)((sint32)val / 65536) * 100;
+                force_script.health_bonus = (val);
+                if (force_script.stage_idx == 3)
+                {
+                    if (((sint32)force_run.key_count) < 3 && !force_is_reward_character_unlocked())
+                    {
+                        force_script.key_reward = (1);
+                        force_inc_completion_count();
+                        val = force_run.key_count;
+                        if (val == 1)
+                            match_control.session.variant.result.totals.byte[0] = (uint8)(match_control.session.variant.result.totals.byte[0] | 3);
+                        else if ((sint32)val < 2)
+                        {
+                            if (!val)
+                                match_control.session.variant.result.totals.byte[0] = (uint8)(match_control.session.variant.result.totals.byte[0] | 1);
+                        }
+                        else if (val == 2)
+                        {
+                            match_control.session.variant.result.totals.byte[0] = (uint8)(match_control.session.variant.result.totals.byte[0] | 7);
+                        }
                     }
-                } else if (force_run.key_count == 3 && !force_is_reward_character_unlocked()) {
-                    force_script.bonus_stage_unlocked = (1);
+                    else if (force_run.key_count == 3 && !force_is_reward_character_unlocked())
+                    {
+                        force_script.bonus_stage_unlocked = (1);
+                    }
                 }
+                force_script.phase_timer = (0);
+                force_script.phase = (7);
             }
-            force_script.phase_timer = (0);
-            force_script.phase = (7);
-        }
-        break;
-    case 7:
-        val = force_script.phase_timer + 1;
-        force_script.phase_timer = (val);
-        scr_y = 180;
-        if ((sint32)val >= 30) {
-            if (val == 30) {
+            break;
+        case 7:
+            val = force_script.phase_timer + 1;
+            force_script.phase_timer = (val);
+            scr_y = 180;
+            if ((sint32)val >= 30)
+            {
+                if (val == 30)
+                {
+                    stage = force_script.stage_idx;
+                    val = force_run.score;
+                    other = force_stage_clear_bonus(stage);
+                    force_run.score = (val + other);
+                    force_play_menu_sound(0);
+                }
                 stage = force_script.stage_idx;
-                val = force_run.score;
-                other = force_stage_clear_bonus(stage);
-                force_run.score = (val + other);
-                force_play_menu_sound(0);
+                val = force_stage_clear_bonus(stage);
+                text_render_native(force_stage_bonus_format, (uint32)1, (uint32)4, (uint32)47, scr_y, val);
             }
-            stage = force_script.stage_idx;
-            val = force_stage_clear_bonus(stage);
-            text_render_native(force_stage_bonus_format, (uint32)1, (uint32)4, (uint32)47, scr_y, val);
-        }
-        val = force_script.phase_timer;
-        scr_y += 52;
-        if ((sint32)val >= 60) {
-            if (val == 60) {
-                val = force_run.score;
-                other = force_script.health_bonus;
-                force_run.score = (val + other);
-                force_play_menu_sound(0);
+            val = force_script.phase_timer;
+            scr_y += 52;
+            if ((sint32)val >= 60)
+            {
+                if (val == 60)
+                {
+                    val = force_run.score;
+                    other = force_script.health_bonus;
+                    force_run.score = (val + other);
+                    force_play_menu_sound(0);
+                }
+                val = force_script.health_bonus;
+                text_render_native(force_clear_bonus_format, (uint32)1, (uint32)1, (uint32)47, scr_y, val);
             }
-            val = force_script.health_bonus;
-            text_render_native(force_clear_bonus_format, (uint32)1, (uint32)1, (uint32)47, scr_y, val);
-        }
-        val = force_script.phase_timer;
-        scr_y += 52;
-        if ((sint32)val >= 90) {
-            if (val == 90)
-                force_play_menu_sound(0);
-            val = force_script.result_elapsed_time;
-            minutes = ((sint32)val / 3600);
-            seconds = (uint32)((sint32)val / 60) - minutes * 60;
-            minutes = ((sint32)minutes % 60);
-            other = val * 100;
-            spent_hundredths = (((sint32)other / 60) % 100);
-            text_render_native(force_clear_time_format, (uint32)1, (uint32)5, (uint32)47,
-                scr_y, minutes, seconds, spent_hundredths);
-        }
-        val = force_script.phase_timer;
-        scr_y += 52;
-        if ((sint32)val >= 120) {
-            stage = force_script.stage_idx;
-            round_state.result_skip_gate = (1);
-            if ((sint32)stage < 3 && (val = force_script.result_remaining_time) != 0) {
+            val = force_script.phase_timer;
+            scr_y += 52;
+            if ((sint32)val >= 90)
+            {
+                if (val == 90)
+                    force_play_menu_sound(0);
+                val = force_script.result_elapsed_time;
                 minutes = ((sint32)val / 3600);
                 seconds = (uint32)((sint32)val / 60) - minutes * 60;
                 minutes = ((sint32)minutes % 60);
                 other = val * 100;
-                hundredths = (((sint32)other / 60) % 100);
-                if ((sint32)(spent_hundredths + hundredths) < 100)
-                    hundredths = 100 - spent_hundredths;
-                text_render_native(force_bonus_time_format, (uint32)1, (uint32)6, (uint32)47,
-                    scr_y, minutes, seconds, hundredths);
-                if (force_script.phase_timer == 120) {
-                    val = round_state.time_left;
-                    other = force_script.result_remaining_time;
-                    round_state.time_left = (val + other);
-                    force_play_menu_sound(0);
-                }
-            } else if (force_script.key_reward) {
-                color = (force_script.phase_timer & 2) ? 6 : 2;
-                text_render_native(force_key_award_format, (uint32)1, color, (uint32)86, scr_y);
-                if (force_script.phase_timer == 120) {
-                    force_run.key_count = (force_run.key_count + 1);
-                    force_play_menu_sound(1);
-                }
-            } else if (force_script.bonus_stage_unlocked) {
-                color = (force_script.phase_timer & 4) ? 6 : 2;
-                text_render_native(force_final_stage_format, (uint32)1, color, (uint32)34, scr_y);
-                if (force_script.phase_timer == 120)
-                    force_play_menu_sound(1);
+                spent_hundredths = (((sint32)other / 60) % 100);
+                text_render_native(force_clear_time_format, (uint32)1, (uint32)5, (uint32)47, scr_y, minutes, seconds, spent_hundredths);
             }
-        }
-        break;
-    case 8:
-        rec = force_get_enemy(0);
-        actor_slot = (uint32)(rec->actor - actor_identity);
-        health_state = &actor_health[actor_slot];
-        rec->enemy_kind = (uint16)4;
-        rec->phase = (uint16)1;
-        rec->reset_word = (uint16)0;
-        actor_motion_begin_pose(&actor_identity[actor_slot], 3);
-        actor_combat[actor_slot].active = (uint8)1;
-        stage = force_script.stage_idx;
-        val = (sint16)rec->enemy_kind;
-        val = force_stage_enemy_health(stage, val);
-        actor_combat[actor_slot].col_disabled = (uint8)0;
-        actor_transform[actor_slot].pos[1] = (0);
-        actor_motion.control[actor_slot].velocity_active = (uint16)0;
-        actor_motion.control[actor_slot].pos_change_kind = (uint8)0;
-        health_state->max = (val);
-        health_state->cur = (val);
-        force_set_portrait(1, 19, 0);
-        force_camera_set_mode(2);
-        force_script.end_active = (1);
-        force_script.phase = (9);
-        val = round_state.time_left;
-        force_script.result_start_time = (val);
-        break;
-    case 9:
-        val = force_script.result_start_time;
-        other = round_state.time_left;
-        val -= other;
-        force_script.result_elapsed_time = (val);
-        if ((sint32)val < 0)
-            force_script.result_elapsed_time = (0);
-        if (round_state.phase == 8) {
-            force_script.phase_timer = (0);
-            val = match_control.session.variant.result.totals.byte[0];
-            force_script.phase = (10);
-            match_control.session.variant.result.totals.byte[0] = (uint8)(val | 8);
-        }
-        break;
-    case 10:
-        val = force_script.phase_timer;
-        force_script.phase_timer = (val + 1);
-        if ((sint32)val >= 181)
-            round_state.result_skip_gate = (1);
-        break;
-    default:
-        break;
+            val = force_script.phase_timer;
+            scr_y += 52;
+            if ((sint32)val >= 120)
+            {
+                stage = force_script.stage_idx;
+                round_state.result_skip_gate = (1);
+                if ((sint32)stage < 3 && (val = force_script.result_remaining_time) != 0)
+                {
+                    minutes = ((sint32)val / 3600);
+                    seconds = (uint32)((sint32)val / 60) - minutes * 60;
+                    minutes = ((sint32)minutes % 60);
+                    other = val * 100;
+                    hundredths = (((sint32)other / 60) % 100);
+                    if ((sint32)(spent_hundredths + hundredths) < 100)
+                        hundredths = 100 - spent_hundredths;
+                    text_render_native(force_bonus_time_format, (uint32)1, (uint32)6, (uint32)47, scr_y, minutes, seconds, hundredths);
+                    if (force_script.phase_timer == 120)
+                    {
+                        val = round_state.time_left;
+                        other = force_script.result_remaining_time;
+                        round_state.time_left = (val + other);
+                        force_play_menu_sound(0);
+                    }
+                }
+                else if (force_script.key_reward)
+                {
+                    color = (force_script.phase_timer & 2) ? 6 : 2;
+                    text_render_native(force_key_award_format, (uint32)1, color, (uint32)86, scr_y);
+                    if (force_script.phase_timer == 120)
+                    {
+                        force_run.key_count = (force_run.key_count + 1);
+                        force_play_menu_sound(1);
+                    }
+                }
+                else if (force_script.bonus_stage_unlocked)
+                {
+                    color = (force_script.phase_timer & 4) ? 6 : 2;
+                    text_render_native(force_final_stage_format, (uint32)1, color, (uint32)34, scr_y);
+                    if (force_script.phase_timer == 120)
+                        force_play_menu_sound(1);
+                }
+            }
+            break;
+        case 8:
+            rec = force_get_enemy(0);
+            actor_slot = (uint32)(rec->actor - actor_identity);
+            health_state = &actor_health[actor_slot];
+            rec->enemy_kind = (uint16)4;
+            rec->phase = (uint16)1;
+            rec->reset_word = (uint16)0;
+            actor_motion_begin_pose(&actor_identity[actor_slot], 3);
+            actor_combat[actor_slot].active = (uint8)1;
+            stage = force_script.stage_idx;
+            val = (sint16)rec->enemy_kind;
+            val = force_stage_enemy_health(stage, val);
+            actor_combat[actor_slot].col_disabled = (uint8)0;
+            actor_transform[actor_slot].pos[1] = (0);
+            actor_motion.control[actor_slot].velocity_active = (uint16)0;
+            actor_motion.control[actor_slot].pos_change_kind = (uint8)0;
+            health_state->max = (val);
+            health_state->cur = (val);
+            force_set_portrait(1, 19, 0);
+            force_camera_set_mode(2);
+            force_script.end_active = (1);
+            force_script.phase = (9);
+            val = round_state.time_left;
+            force_script.result_start_time = (val);
+            break;
+        case 9:
+            val = force_script.result_start_time;
+            other = round_state.time_left;
+            val -= other;
+            force_script.result_elapsed_time = (val);
+            if ((sint32)val < 0)
+                force_script.result_elapsed_time = (0);
+            if (round_state.phase == 8)
+            {
+                force_script.phase_timer = (0);
+                val = match_control.session.variant.result.totals.byte[0];
+                force_script.phase = (10);
+                match_control.session.variant.result.totals.byte[0] = (uint8)(val | 8);
+            }
+            break;
+        case 10:
+            val = force_script.phase_timer;
+            force_script.phase_timer = (val + 1);
+            if ((sint32)val >= 181)
+                round_state.result_skip_gate = (1);
+            break;
+        default:
+            break;
     }
     val = force_script.spawn_pending;
-    if (val && val == 1) {
-        if ((sint32)elapsed < (sint32)force_script.spawn_limit) {
+    if (val && val == 1)
+    {
+        if ((sint32)elapsed < (sint32)force_script.spawn_limit)
+        {
             spawn = force_script.spawn_cursor;
-            if (spawn->model != 99) {
+            if (spawn->model != 99)
+            {
                 rec = force_find_idle_enemy();
-                if (rec) {
+                if (rec)
+                {
                     spawn = force_script.spawn_cursor;
                     val = (sint16)rec->model;
                     other = spawn->model;
                     actor_slot = (uint32)(rec->actor - actor_identity);
-        health_state = &actor_health[actor_slot];
                     health_state = &actor_health[actor_slot];
-                    if (val == other) {
+                    health_state = &actor_health[actor_slot];
+                    if (val == other)
+                    {
                         rec->phase = (uint16)4;
-                    } else {
+                    }
+                    else
+                    {
                         rec->phase = (uint16)2;
                         rec->requested_model = (spawn->model);
                     }
@@ -1782,131 +1858,146 @@ uint32 force_update(void)
                     ++force_script.spawn_cursor;
                 }
             }
-        } else {
+        }
+        else
+        {
             force_script.spawn_pending = (0);
         }
     }
-    for (idx = 0, rec = force_enemies; idx < 2; ++idx, ++rec) {
+    for (idx = 0, rec = force_enemies; idx < 2; ++idx, ++rec)
+    {
         phase = (sint16)rec->phase;
         actor_slot = (uint32)(rec->actor - actor_identity);
         health_state = &actor_health[actor_slot];
-        switch (phase) {
-        case 0:
-            actor_combat[actor_slot].active = (uint8)0;
-            health_state->cur = (0);
-            actor_combat[actor_slot].col_disabled = (uint8)1;
-            rec->phase = (uint16)1;
-            break;
-        case 2:
-            actor_combat[actor_slot].active = (uint8)0;
-            val = (uint16)force_script.actor_swap_ticks;
-            rec->phase = (uint16)3;
-            rec->phase_deadline = val + 2;
-            break;
-        case 3:
-            val = rec->phase_deadline;
-            other = force_script.actor_swap_ticks;
-            if ((sint32)val < (sint32)other && !frame_clock.catch_up_frame) {
-                val = rec->requested_model;
+        switch (phase)
+        {
+            case 0:
+                actor_combat[actor_slot].active = (uint8)0;
+                health_state->cur = (0);
+                actor_combat[actor_slot].col_disabled = (uint8)1;
+                rec->phase = (uint16)1;
+                break;
+            case 2:
+                actor_combat[actor_slot].active = (uint8)0;
+                val = (uint16)force_script.actor_swap_ticks;
+                rec->phase = (uint16)3;
+                rec->phase_deadline = val + 2;
+                break;
+            case 3:
+                val = rec->phase_deadline;
+                other = force_script.actor_swap_ticks;
+                if ((sint32)val < (sint32)other && !frame_clock.catch_up_frame)
+                {
+                    val = rec->requested_model;
+                    stage = force_script.stage_idx;
+                    rec->model = (uint16)val;
+                    costume = force_enemy_costume(stage, ((sint32)(sint16)val));
+                    ACTOR_IDENTITY *model_actor = &actor_identity[actor_slot];
+                    model_actor->variant_key = (uint16)(costume + 84);
+                    model_actor->model = (uint16)actor_model_for_variant(model_actor->variant_key);
+                    character = actor_slot;
+                    val = (uint32)(sint16)rec->model + 1;
+                    work_memory_select_actor_model(character, val);
+                    model = actor_render_get_model_src(character);
+                    packets = actor_render_get_auxiliary_src(character);
+                    actor_render_init(&actor_identity[actor_slot], model.recs, packets.resource);
+                    force_set_portrait(character, 21, costume);
+                    rec->phase = (uint16)4;
+                }
+                break;
+            case 4:
+                actor_combat[actor_slot].active = (uint8)1;
                 stage = force_script.stage_idx;
-                rec->model = (uint16)val;
-                costume = force_enemy_costume(stage, ((sint32)(sint16)val));
-                ACTOR_IDENTITY *model_actor = &actor_identity[actor_slot];
-                model_actor->variant_key = (uint16)(costume + 84);
-                model_actor->model = (uint16)actor_model_for_variant(model_actor->variant_key);
-                character = actor_slot;
-                val = (uint32)(sint16)rec->model + 1;
-                work_memory_select_actor_model(character, val);
-                model = actor_render_get_model_src(character);
-                packets = actor_render_get_auxiliary_src(character);
-                actor_render_init(&actor_identity[actor_slot], model.recs, packets.resource);
-                force_set_portrait(character, 21, costume);
-                rec->phase = (uint16)4;
-            }
-            break;
-        case 4:
-            actor_combat[actor_slot].active = (uint8)1;
-            stage = force_script.stage_idx;
-            val = (sint16)rec->enemy_kind;
-            val = force_stage_enemy_health(stage, val);
-            actor_combat[actor_slot].col_disabled = (uint8)0;
-            health_state->max = (val);
-            health_state->cur = (val);
-            rec->phase = (uint16)5;
-            actor_motion_begin_pose(&actor_identity[actor_slot], 3);
-            actor_transform[actor_slot].pos[1] = (0);
-            actor_motion.control[actor_slot].velocity_active = (uint16)0;
-            actor_motion.control[actor_slot].pos_change_kind = (uint8)0;
-            break;
-        case 5:
-            if ((sint32)health_state->cur <= 0) {
-                val = (uint16)force_script.simulation_ticks;
-                rec->popup_active = 0;
-            rec->phase = (uint16)6;
-                rec->phase_deadline = val + 60;
-                val = actor_routing[actor_slot].reaction_peer;
-                other = ((uint32)(primary - actor_identity));
-                if (val == other || actor_combat[actor_slot].received_special_hit) {
-                    SVECTOR origin = {0, 0, 0, 0};
-                    timer = round_state.time_left;
-                    x = actor_pose_hierarchy[actor_slot].node[2].world.word[5];
-                    z = actor_pose_hierarchy[actor_slot].node[2].world.word[7];
-                    y = actor_pose_hierarchy[actor_slot].node[2].world.word[6] - 300;
+                val = (sint16)rec->enemy_kind;
+                val = force_stage_enemy_health(stage, val);
+                actor_combat[actor_slot].col_disabled = (uint8)0;
+                health_state->max = (val);
+                health_state->cur = (val);
+                rec->phase = (uint16)5;
+                actor_motion_begin_pose(&actor_identity[actor_slot], 3);
+                actor_transform[actor_slot].pos[1] = (0);
+                actor_motion.control[actor_slot].velocity_active = (uint16)0;
+                actor_motion.control[actor_slot].pos_change_kind = (uint8)0;
+                break;
+            case 5:
+                if ((sint32)health_state->cur <= 0)
+                {
+                    val = (uint16)force_script.simulation_ticks;
+                    rec->popup_active = 0;
+                    rec->phase = (uint16)6;
+                    rec->phase_deadline = val + 60;
+                    val = actor_routing[actor_slot].reaction_peer;
+                    other = ((uint32)(primary - actor_identity));
+                    if (val == other || actor_combat[actor_slot].received_special_hit)
+                    {
+                        SVECTOR origin = {0, 0, 0, 0};
+                        timer = round_state.time_left;
+                        x = actor_pose_hierarchy[actor_slot].node[2].world.word[5];
+                        z = actor_pose_hierarchy[actor_slot].node[2].world.word[7];
+                        y = actor_pose_hierarchy[actor_slot].node[2].world.word[6] - 300;
+                        val = (sint16)rec->enemy_kind;
+                        other = force_enemy_defeat_time_bonus(val);
+                        val = timer - (uint32)((sint32)timer % 60) + 59 + other * 60;
+                        round_state.time_left = (val);
+                        camera_apply_gte_origin(x, y, z);
+                        geometry_project_point_quarter_depth(&origin, &proj);
+                        val = (uint16)force_script.simulation_ticks;
+                        rec->popup_x = (uint16)((proj & 0xFFFF) - 27);
+                        rec->popup_y_q4 = (uint16)(((uint32)((sint32)proj >> 16)) << 4);
+                        rec->popup_deadline = (uint16)(val + 60);
+                        rec->popup_active = 1;
+                        force_popup_store(&force_enemy_popups[rec - force_enemies], x, y, z, 27, rec->popup_y_q4);
+                        match_control.session.variant.result.player[1].half[0] = (uint16)(match_control.session.variant.result.player[1].half[0] + 1);
+                    }
+                }
+                break;
+            case 6:
+                val = (sint16)rec->popup_deadline;
+                other = force_script.simulation_ticks;
+                if (rec->popup_active && (sint32)other < (sint32)val)
+                {
+                    x = (sint16)rec->popup_x;
+                    y = ((sint32)((uint32)rec->popup_y_q4 << 16) >> 20);
                     val = (sint16)rec->enemy_kind;
                     other = force_enemy_defeat_time_bonus(val);
-                    val = timer - (uint32)((sint32)timer % 60) + 59 + other * 60;
-                    round_state.time_left = (val);
-                    camera_apply_gte_origin(x, y, z);
-                    geometry_project_point_quarter_depth(&origin, &proj);
-                    val = (uint16)force_script.simulation_ticks;
-                    rec->popup_x = (uint16)((proj & 0xFFFF) - 27);
-                    rec->popup_y_q4 = (uint16)(((uint32)((sint32)proj >> 16)) << 4);
-                    rec->popup_deadline = (uint16)(val + 60);
-                    rec->popup_active = 1;
-                    match_control.session.variant.result.player[1].half[0] = (uint16)(match_control.session.variant.result.player[1].half[0] + 1);
+                    force_popup_begin(&force_enemy_popups[rec - force_enemies], (sint16)x, rec->popup_y_q4);
+                    text_render_native(force_time_gain_plus_format, (uint32)0, (uint32)5, x, y + 4);
+                    text_render_native(force_time_gain_val_format, (uint32)1, y, other);
+                    text_render_native(force_time_gain_seconds_format, (uint32)0, (uint32)6, y + 6);
+                    hd_ui_text_offset(0.0f, 0.0f, 0.0f);
+                    if (!round_state.pause.sim_owner)
+                        rec->popup_y_q4 = (uint16)(rec->popup_y_q4 - 8);
                 }
-            }
-            break;
-        case 6:
-            val = (sint16)rec->popup_deadline;
-            other = force_script.simulation_ticks;
-            if (rec->popup_active && (sint32)other < (sint32)val) {
-                x = (sint16)rec->popup_x;
-                y = ((sint32)((uint32)rec->popup_y_q4 << 16) >> 20);
-                val = (sint16)rec->enemy_kind;
-                other = force_enemy_defeat_time_bonus(val);
-                text_render_native(force_time_gain_plus_format, (uint32)0, (uint32)5, x, y + 4);
-                text_render_native(force_time_gain_val_format, (uint32)1, y, other);
-                text_render_native(force_time_gain_seconds_format, (uint32)0, (uint32)6, y + 6);
-                if (!round_state.pause.sim_owner)
-                    rec->popup_y_q4 = (uint16)(rec->popup_y_q4 - 8);
-            }
-            val = rec->phase_deadline;
-            other = force_script.simulation_ticks;
-            if ((sint32)val < (sint32)other && !actor_combat[actor_slot].flagged) {
-                val = (uint16)force_script.simulation_ticks;
-                rec->phase = (uint16)7;
-                rec->phase_deadline = val + 40;
-                actor_combat[actor_slot].col_disabled = (uint8)1;
-            } else if (actor_combat[actor_slot].contact_pending) {
-                val = actor_routing[actor_slot].reaction_peer;
-                other = ((uint32)(primary - actor_identity));
-                if (val == other)
-                    rec->phase_deadline = (uint16)force_script.simulation_ticks + 60;
-            }
-            break;
-        case 7:
-            actor_combat[actor_slot].active = (uint8)((uint8)force_script.simulation_ticks & 1);
-            val = rec->phase_deadline;
-            other = force_script.simulation_ticks;
-            if ((sint32)val < (sint32)other) {
-                force_script.defeated_count = (force_script.defeated_count + 1);
-                actor_combat[actor_slot].active = (uint8)0;
-                rec->phase = (uint16)1;
-            }
-            break;
-        default:
-            break;
+                val = rec->phase_deadline;
+                other = force_script.simulation_ticks;
+                if ((sint32)val < (sint32)other && !actor_combat[actor_slot].flagged)
+                {
+                    val = (uint16)force_script.simulation_ticks;
+                    rec->phase = (uint16)7;
+                    rec->phase_deadline = val + 40;
+                    actor_combat[actor_slot].col_disabled = (uint8)1;
+                }
+                else if (actor_combat[actor_slot].contact_pending)
+                {
+                    val = actor_routing[actor_slot].reaction_peer;
+                    other = ((uint32)(primary - actor_identity));
+                    if (val == other)
+                        rec->phase_deadline = (uint16)force_script.simulation_ticks + 60;
+                }
+                break;
+            case 7:
+                actor_combat[actor_slot].active = (uint8)((uint8)force_script.simulation_ticks & 1);
+                val = rec->phase_deadline;
+                other = force_script.simulation_ticks;
+                if ((sint32)val < (sint32)other)
+                {
+                    force_script.defeated_count = (force_script.defeated_count + 1);
+                    actor_combat[actor_slot].active = (uint8)0;
+                    rec->phase = (uint16)1;
+                }
+                break;
+            default:
+                break;
         }
     }
     force_draw_stage_hud();
@@ -1916,21 +2007,35 @@ uint32 force_update(void)
         force_run.score = (99999990);
     val = force_run.score;
     other = force_run.rec_score;
-    if (other < val) {
+    if (other < val)
+    {
         match_control.session.variant.result.player[1].byte[3] = (uint8)1;
         force_run.rec_score = (val);
     }
     if ((sint32)round_state.time_left >= 5941)
         round_state.time_left = (5940);
-    if (!round_state.pause.sim_owner && round_state.phase == 1) {
+    if (!round_state.pause.sim_owner && round_state.phase == 1)
+    {
         val = round_state.time_left;
-        switch (val) {
-        case 300: sound_play_effect(0, sound_event_code(9), 0); break;
-        case 240: sound_play_effect(0, sound_event_code(8), 0); break;
-        case 180: sound_play_effect(0, sound_event_code(7), 0); break;
-        case 120: sound_play_effect(0, sound_event_code(6), 0); break;
-        case 60: sound_play_effect(0, sound_event_code(5), 0); break;
-        default: break;
+        switch (val)
+        {
+            case 300:
+                sound_play_effect(0, sound_event_code(9), 0);
+                break;
+            case 240:
+                sound_play_effect(0, sound_event_code(8), 0);
+                break;
+            case 180:
+                sound_play_effect(0, sound_event_code(7), 0);
+                break;
+            case 120:
+                sound_play_effect(0, sound_event_code(6), 0);
+                break;
+            case 60:
+                sound_play_effect(0, sound_event_code(5), 0);
+                break;
+            default:
+                break;
         }
     }
     return result;
@@ -1946,7 +2051,8 @@ static uint32 force_begin_run(void)
     force_run.score = 0;
     force_run.rec_score = force_get_rec_score();
     frame_clock_adjust_draw_hold(1);
-    for (idx = 0; idx < sizeof(force_hud_texs) / sizeof(force_hud_texs[0]); ++idx) {
+    for (idx = 0; idx < sizeof(force_hud_texs) / sizeof(force_hud_texs[0]); ++idx)
+    {
         const FRONTEND_RESOURCE *tex = &force_hud_texs[idx];
         uint32 image_offset;
         uint32 clut_offset;
@@ -1955,6 +2061,7 @@ static uint32 force_begin_run(void)
             abort();
         image_offset = (uint32)(image.pixel_data - tex->data);
         clut_offset = (uint32)(image.clut_data - tex->data);
+        hd_texture_image(&image.pixels, image.mode);
         tim_upload(&image.pixels, (TIM_PIXEL_SOURCE){image.pixel_data, tex->bytes - image_offset, 0});
         DrawSync(0);
         tim_upload(&image.clut, (TIM_PIXEL_SOURCE){image.clut_data, tex->bytes - clut_offset, 0});
@@ -1971,12 +2078,21 @@ uint32 force_configure_match(MATCH_SESSION *control)
     uint32 val;
     FUNCTION_MARKER(0x800B5C2C, "SLUS_004.02-BNS-logical-02");
     state = control->progress.data.battle_idx;
-    switch (state) {
-    case 1: effect = 3; break;
-    case 2: effect = 4; break;
-    case 3:
-    case 4: effect = 5; break;
-    default: effect = 0; break;
+    switch (state)
+    {
+        case 1:
+            effect = 3;
+            break;
+        case 2:
+            effect = 4;
+            break;
+        case 3:
+        case 4:
+            effect = 5;
+            break;
+        default:
+            effect = 0;
+            break;
     }
     match_control.ai_level = (uint8)effect;
     offset = control->cpu_side << 1;
@@ -2104,18 +2220,23 @@ uint32 force_finish_match(MATCH_SESSION *control)
     uint32 cur_id;
     FUNCTION_MARKER(0x800B5CF0, "SLUS_004.02-BNS-logical-02");
     actor = force_primary_actor();
-    if (force_script.end_active) {
+    if (force_script.end_active)
+    {
         first_id = control->winner;
         cur_id = control->human_side;
-        if (first_id == cur_id) {
+        if (first_id == cur_id)
+        {
             round = control->progress.data.battle_idx + 1;
             control->progress.data.battle_idx = (round);
-            if (round < 4) {
+            if (round < 4)
+            {
                 game_flow.phase = (uint16)2;
                 return 2;
             }
-            if (round == 4) {
-                if (force_script.bonus_stage_unlocked) {
+            if (round == 4)
+            {
+                if (force_script.bonus_stage_unlocked)
+                {
                     game_flow.phase = (uint16)2;
                     return 2;
                 }
@@ -2126,7 +2247,9 @@ uint32 force_finish_match(MATCH_SESSION *control)
                 match_control.selection_retained[1] = (uint16)0;
                 match_control.selection_retained[0] = (uint16)0;
                 match_control.hud_enabled = (uint16)0;
-            } else {
+            }
+            else
+            {
                 score_rec_played(((sint16)actor->character));
                 match_control.human_enabled[1] = (uint16)0;
                 match_control.human_enabled[0] = (uint16)0;
@@ -2156,12 +2279,8 @@ uint32 force_finish_match(MATCH_SESSION *control)
 uint32 force_draw_selection_shading(uint32 *ordering, uint32 packet)
 {
     FUNCTION_MARKER(0x800B5F54, "SLUS_004.02-BNS-logical-02");
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A000000, 0x00282828, 0, 0x00808080,
-        0x01400050, 0x01400094, 0x01B00050, 0x01B00094);
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A282828, 0, 0x00808080, 0,
-        0x014000DC, 0x01400120, 0x01B000DC, 0x01B00120);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A000000, 0x00282828, 0, 0x00808080, 0x01400050, 0x01400094, 0x01B00050, 0x01B00094);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A282828, 0, 0x00808080, 0, 0x014000DC, 0x01400120, 0x01B000DC, 0x01B00120);
     return graphics_append_native_draw_mode(ordering, packet, 64);
 }
 
@@ -2183,7 +2302,8 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
     cooldown = force_presentation.camera_cooldown;
     if ((sint32)cooldown < 0)
         force_presentation.camera_cooldown = (0);
-    if (combat_first->col_disabled) {
+    if (combat_first->col_disabled)
+    {
         if (!combat_second->col_disabled)
             sel = second;
         goto finish;
@@ -2199,13 +2319,17 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
     first_distance = actor_contact_distance(actor, first);
     second_distance = actor_contact_distance(actor, second);
     difference = first_distance - second_distance;
-    if ((sint32)first_distance < 2500 || (sint32)second_distance < 2500) {
+    if ((sint32)first_distance < 2500 || (sint32)second_distance < 2500)
+    {
         mag = difference;
         if ((sint32)mag < 0)
             mag = 0 - mag;
-        if ((sint32)mag >= 400) {
+        if ((sint32)mag >= 400)
+        {
             sel = (sint32)difference > 0 ? second : first;
-        } else {
+        }
+        else
+        {
             uint16 saved[12];
             uint16 first_state[12];
             uint16 second_state[12];
@@ -2222,9 +2346,9 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
                 second_state[idx] = transform_actor->facing[0].v[idx % 6];
             first_category = (sint16)first_state[4];
             second_category = (sint16)second_state[4];
-            if (first_category == second_category) {
-                sint32 threshold = first_category == 0 ? 0x1000 :
-                    (first_category == 2 ? 0x2000 : 0x3000);
+            if (first_category == second_category)
+            {
+                sint32 threshold = first_category == 0 ? 0x1000 : (first_category == 2 ? 0x2000 : 0x3000);
                 sint32 first_angle = (sint16)first_state[3];
                 sint32 second_angle = (sint16)second_state[3];
                 sint32 angle_difference = first_angle - second_angle;
@@ -2232,7 +2356,9 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
                     angle_difference = -angle_difference;
                 if (angle_difference >= threshold)
                     sel = first_angle < second_angle ? first : second;
-            } else {
+            }
+            else
+            {
                 static const sint32 priority[4] = {2, 0, 1, 0};
                 sint32 first_priority = priority[first_category];
                 sint32 second_priority = priority[second_category];
@@ -2244,7 +2370,8 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
                 transform_actor->facing[1].v[idx] = saved[idx];
         }
     }
-    if (force_presentation.camera_override) {
+    if (force_presentation.camera_override)
+    {
         uint32 buttons;
         uint32 mask;
         uint32 toggle;
@@ -2253,7 +2380,8 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
         else
             buttons = pad_input.pressed[1];
         mask = force_presentation.camera_buttons;
-        if ((uint32)(sint32)(sint16)buttons & mask) {
+        if ((uint32)(sint32)(sint16)buttons & mask)
+        {
             toggle = force_presentation.camera_choice;
             force_presentation.camera_choice = ((toggle + 1) & 1);
         }
@@ -2264,7 +2392,8 @@ static const ACTOR_IDENTITY *force_choose_frame_opponent(const ACTOR_IDENTITY *a
         force_presentation.camera_cooldown = (120);
     goto finish;
 availability_recheck:
-    if (force_presentation.first_visible) {
+    if (force_presentation.first_visible)
+    {
         sel = first;
         goto finish;
     }
@@ -2287,29 +2416,42 @@ uint32 force_prepare_frame_actors(const ACTOR_IDENTITY **output_primary, const A
     const ACTOR_IDENTITY *dst;
     uint32 val;
     FUNCTION_MARKER(0x800B59DC, "SLUS_004.02-BNS-logical-02");
-    if (actor_combat[0].ai_enabled == 0) {
+    if (actor_combat[0].ai_enabled == 0)
+    {
         primary = &actor_identity[0];
         first = &actor_identity[1];
         second = &actor_identity[2];
-    } else {
+    }
+    else
+    {
         primary = &actor_identity[1];
         first = &actor_identity[0];
         second = &actor_identity[2];
     }
-    if (match_control.session.mode == 8) {
-        if ((uint32)(primary - actor_identity) == 0) {
-            if (actor_routing[(uint32)(primary - actor_identity)].default_peer == 1) {
+    if (match_control.session.mode == 8)
+    {
+        if ((uint32)(primary - actor_identity) == 0)
+        {
+            if (actor_routing[(uint32)(primary - actor_identity)].default_peer == 1)
+            {
                 first = &actor_identity[1];
                 second = &actor_identity[2];
-            } else {
+            }
+            else
+            {
                 first = &actor_identity[2];
                 second = &actor_identity[1];
             }
-        } else {
-            if (actor_routing[(uint32)(primary - actor_identity)].default_peer == 0) {
+        }
+        else
+        {
+            if (actor_routing[(uint32)(primary - actor_identity)].default_peer == 0)
+            {
                 first = &actor_identity[0];
                 second = &actor_identity[1];
-            } else {
+            }
+            else
+            {
                 first = &actor_identity[1];
                 second = &actor_identity[0];
             }

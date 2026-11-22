@@ -2,6 +2,7 @@
 
 #include "render_scratch.h"
 #include "effects.h"
+#include "hd.h"
 #include "game_functions.h"
 
 static uint32 effects_update_actor_masks(void);
@@ -61,7 +62,8 @@ uint32 effects_init_tex_state(void)
     FUNCTION_MARKER(0x8006E560, "SLUS_004.02");
     effect_control.texs.tex_page[0] = (63);
     effect_control.texs.tex_page[1] = (31);
-    for (idx = 0; idx < 16; ++idx) {
+    for (idx = 0; idx < 16; ++idx)
+    {
         uint32 val = (16 + idx) & 63;
         effect_control.texs.pal_ramp[0][idx] = (val | 0x7F40);
         effect_control.texs.pal_ramp[1][idx] = (val | 0x7F80);
@@ -84,176 +86,60 @@ typedef struct EFFECT_UV
     uint8 v;
 } EFFECT_UV;
 
-typedef char EFFECT_UV_LAYOUT[(sizeof(EFFECT_UV) == 2 &&
-    offsetof(EFFECT_UV, u) == 0 && offsetof(EFFECT_UV, v) == 1) ? 1 : -1];
+typedef char EFFECT_UV_LAYOUT[(sizeof(EFFECT_UV) == 2 && offsetof(EFFECT_UV, u) == 0 && offsetof(EFFECT_UV, v) == 1) ? 1 : -1];
 
 static const EFFECT_UV effect_uv_open[8] = {
-    { 0, 160 },
-    { 0, 160 },
-    { 32, 160 },
-    { 32, 160 },
-    { 64, 160 },
-    { 64, 160 },
-    { 96, 160 },
-    { 96, 160 },
+    {0, 160}, {0, 160}, {32, 160}, {32, 160}, {64, 160}, {64, 160}, {96, 160}, {96, 160},
 };
 
 static const EFFECT_UV effect_uv_spin[8] = {
-    { 128, 160 },
-    { 128, 160 },
-    { 160, 160 },
-    { 160, 160 },
-    { 192, 160 },
-    { 192, 160 },
-    { 224, 160 },
-    { 224, 160 },
+    {128, 160}, {128, 160}, {160, 160}, {160, 160}, {192, 160}, {192, 160}, {224, 160}, {224, 160},
 };
 
 static const EFFECT_UV effect_uv_projectile_fade[8] = {
-    { 0, 192 },
-    { 0, 192 },
-    { 32, 192 },
-    { 32, 192 },
-    { 64, 192 },
-    { 64, 192 },
-    { 96, 192 },
-    { 96, 192 },
+    {0, 192}, {0, 192}, {32, 192}, {32, 192}, {64, 192}, {64, 192}, {96, 192}, {96, 192},
 };
 
 static const EFFECT_UV effect_uv_spark_cycle[8] = {
-    { 144, 128 },
-    { 160, 128 },
-    { 176, 128 },
-    { 192, 128 },
-    { 208, 128 },
-    { 224, 128 },
-    { 240, 128 },
-    { 144, 144 },
+    {144, 128}, {160, 128}, {176, 128}, {192, 128}, {208, 128}, {224, 128}, {240, 128}, {144, 144},
 };
 
 static const EFFECT_UV effect_uv_spark_fade[12] = {
-    { 160, 144 },
-    { 160, 144 },
-    { 176, 144 },
-    { 176, 144 },
-    { 192, 144 },
-    { 192, 144 },
-    { 208, 144 },
-    { 208, 144 },
-    { 224, 144 },
-    { 224, 144 },
-    { 240, 144 },
-    { 240, 144 },
+    {160, 144}, {160, 144}, {176, 144}, {176, 144}, {192, 144}, {192, 144}, {208, 144}, {208, 144}, {224, 144}, {224, 144}, {240, 144}, {240, 144},
 };
 
 static const EFFECT_UV effect_uv_bound_open[4] = {
-    { 0, 160 },
-    { 32, 160 },
-    { 64, 160 },
-    { 96, 160 },
+    {0, 160},
+    {32, 160},
+    {64, 160},
+    {96, 160},
 };
 
 static const EFFECT_UV effect_uv_bound_cycle[4] = {
-    { 128, 160 },
-    { 160, 160 },
-    { 192, 160 },
-    { 160, 160 },
+    {128, 160},
+    {160, 160},
+    {192, 160},
+    {160, 160},
 };
 
 static const EFFECT_UV effect_uv_bound_fade[5] = {
-    { 224, 160 },
-    { 0, 192 },
-    { 32, 192 },
-    { 64, 192 },
-    { 96, 192 },
+    {224, 160}, {0, 192}, {32, 192}, {64, 192}, {96, 192},
 };
 
 static const EFFECT_UV effect_uv_ground_fade[16] = {
-    { 208, 128 },
-    { 224, 128 },
-    { 240, 128 },
-    { 144, 144 },
-    { 160, 144 },
-    { 160, 144 },
-    { 176, 144 },
-    { 176, 144 },
-    { 192, 144 },
-    { 192, 144 },
-    { 208, 144 },
-    { 208, 144 },
-    { 224, 144 },
-    { 224, 144 },
-    { 240, 144 },
-    { 240, 144 },
+    {208, 128}, {224, 128}, {240, 128}, {144, 144}, {160, 144}, {160, 144}, {176, 144}, {176, 144}, {192, 144}, {192, 144}, {208, 144}, {208, 144}, {224, 144}, {224, 144}, {240, 144}, {240, 144},
 };
 
 static const EFFECT_UV effect_uv_flame[21] = {
-    { 32, 32 },
-    { 96, 32 },
-    { 160, 32 },
-    { 224, 32 },
-    { 32, 64 },
-    { 64, 64 },
-    { 96, 64 },
-    { 128, 64 },
-    { 160, 64 },
-    { 224, 64 },
-    { 32, 96 },
-    { 64, 96 },
-    { 96, 96 },
-    { 128, 96 },
-    { 160, 96 },
-    { 192, 96 },
-    { 224, 96 },
-    { 0, 128 },
-    { 32, 128 },
-    { 64, 128 },
-    { 96, 128 },
+    {32, 32}, {96, 32}, {160, 32}, {224, 32}, {32, 64}, {64, 64}, {96, 64}, {128, 64}, {160, 64}, {224, 64}, {32, 96}, {64, 96}, {96, 96}, {128, 96}, {160, 96}, {192, 96}, {224, 96}, {0, 128}, {32, 128}, {64, 128}, {96, 128},
 };
 
 static const EFFECT_UV effect_uv_ball_surface[12] = {
-    { 8, 0 },
-    { 0, 32 },
-    { 8, 32 },
-    { 0, 64 },
-    { 8, 64 },
-    { 0, 96 },
-    { 8, 96 },
-    { 0, 128 },
-    { 8, 128 },
-    { 0, 160 },
-    { 8, 160 },
-    { 0, 192 },
+    {8, 0}, {0, 32}, {8, 32}, {0, 64}, {8, 64}, {0, 96}, {8, 96}, {0, 128}, {8, 128}, {0, 160}, {8, 160}, {0, 192},
 };
 
 static const EFFECT_UV effect_uv_child_trail[27] = {
-    { 32, 32 },
-    { 64, 32 },
-    { 96, 32 },
-    { 128, 32 },
-    { 160, 32 },
-    { 192, 32 },
-    { 224, 32 },
-    { 0, 64 },
-    { 32, 64 },
-    { 64, 64 },
-    { 96, 64 },
-    { 128, 64 },
-    { 160, 64 },
-    { 192, 64 },
-    { 224, 64 },
-    { 0, 96 },
-    { 32, 96 },
-    { 64, 96 },
-    { 96, 96 },
-    { 128, 96 },
-    { 160, 96 },
-    { 192, 96 },
-    { 224, 96 },
-    { 0, 128 },
-    { 32, 128 },
-    { 64, 128 },
-    { 96, 128 },
+    {32, 32}, {64, 32}, {96, 32}, {128, 32}, {160, 32}, {192, 32}, {224, 32}, {0, 64}, {32, 64}, {64, 64}, {96, 64}, {128, 64}, {160, 64}, {192, 64}, {224, 64}, {0, 96}, {32, 96}, {64, 96}, {96, 96}, {128, 96}, {160, 96}, {192, 96}, {224, 96}, {0, 128}, {32, 128}, {64, 128}, {96, 128},
 };
 
 static const uint8 effect_projectile_contact[8] = {
@@ -261,338 +147,261 @@ static const uint8 effect_projectile_contact[8] = {
 };
 
 static const uint8 effect_bound_contact[9] = {
-    1, 1, 1, 0, 0, 0, 0, 0,
-    0,
+    1, 1, 1, 0, 0, 0, 0, 0, 0,
 };
 
 static const uint8 effect_flame_contact[21] = {
-    1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1,
-    0, 0, 0, 0, 0,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
 };
 
 static const uint8 effect_child_contact[27] = {
-    1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 0,
-    0, 0, 0,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0,
 };
 
 static const sint16 effect_emission_ticks[10] = {
-    4, 6, 8, 10, 10, 10, 10, 10,
-    300, -1,
+    4, 6, 8, 10, 10, 10, 10, 10, 300, -1,
 };
 
 static const uint16 effect_emission_magnitudes[9] = {
-    0, 200, 300, 350, 500, 500, 650, 600,
-    0,
+    0, 200, 300, 350, 500, 500, 650, 600, 0,
 };
 
 static const sint16 effect_emission_heights[9] = {
-    600, 500, 700, 350, 800, 400, 750, 600,
-    600,
+    600, 500, 700, 350, 800, 400, 750, 600, 600,
 };
 
 static const uint32 effect_tracked_bones[10] = {
-    0x00000001, 0x00000002, 0x00000004, 0x00000008, 0x00000005, 0x00000009, 0x0000000C, 0x0000000D,
-    0x0000000F, 0x00000010,
+    0x00000001, 0x00000002, 0x00000004, 0x00000008, 0x00000005, 0x00000009, 0x0000000C, 0x0000000D, 0x0000000F, 0x00000010,
 };
 
 static const uint32 effect_animation_code_bits[256] = {
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000006, 0x00000006, 0x00000006, 0x00000000,
-    0x0000000A, 0x0000000A, 0x0000000A, 0x00000000, 0x0000000E, 0x0000000E, 0x0000000E, 0x00000011,
-    0x00000011, 0x00000011, 0x0000000A, 0x0000000A, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    0x00000000, 0x00000000, 0x8006F998, 0x8006F9B8, 0x8006F9D8, 0x8006F9F8, 0x8006FA18, 0x8006FA38,
-    0x8006FA58, 0x8006FAD0, 0x8006FA88, 0x8006FAA8, 0x8006FAC8, 0x00009080, 0x00000000, 0x00000000,
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000050, 0x00000050,
-    0x00000064, 0x00000064, 0x0000003C, 0x0000003C, 0x0000005A, 0x0000005A, 0x0000005A, 0x0000005A,
-    0x0000005A, 0x0000005A, 0x00000050, 0x00000050, 0x0000005A, 0x0000005A, 0x0000005A, 0x0000005A,
-    0x00000050, 0x00000050, 0x00000050, 0x00000050, 0x00000118, 0x00000118, 0x00000050, 0x00000050,
-    0x00000050, 0x00000050, 0x00000046, 0x00000046, 0x0000005A, 0x0000005A, 0x00000050, 0x00000050,
-    0x0000003A, 0x0000003A, 0x0000005A, 0x0000005A, 0x00000050, 0x00000050, 0x0000012C, 0x000000B4,
-    0xFFB0FFB0, 0xFFB00050, 0x0050FFB0, 0x00500050, 0xFFE2FFE2, 0xFFE2001E, 0x001EFFE2, 0x001E001E,
-    0xFE50FEA7, 0xFE500159, 0x01B0FEA7, 0x01B00159, 0xFE500159, 0xFE50FEA7, 0x01B00159, 0x01B0FEA7,
-    0xA000A000, 0xA040A040, 0xA080A080, 0xA0C0A0C0, 0xC000C000, 0xC040C040, 0x01010101, 0x80A08090,
-    0x80E080D0, 0x90A090A0, 0x90C090C0, 0x90E090E0, 0xFFD0FFD0, 0xFFD00030, 0x0030FFD0, 0x00300030,
-    0xFE50FE50, 0xFE5001B0, 0x01B0FE50, 0x01B001B0, 0xFE5001B0, 0xFE50FE50, 0x01B001B0, 0x01B0FE50,
-    0xA020A000, 0xA0A0A080, 0xC000A0E0, 0x0000C060, 0x00000000, 0x80072008, 0x80072028, 0x80E080D0,
-    0x90A090A0, 0x90C090C0, 0x90E090E0, 0xFF00FF00, 0xFF000100, 0x0100FF00, 0x01000100, 0xFEECFF40,
-    0xFEEC00C0, 0x006CFF40, 0x006C00C0, 0x20602020, 0x40404020, 0x40E040A0, 0x60806060, 0x800060E0,
-    0x00008060, 0x01010101, 0x01010101, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40002008, 0x80006008, 0xC000A008, 0x00060258,
-    0x012C0008, 0x015E015E, 0x000A0320, 0x028A000A, 0x02580258, 0xFFFF0258, 0x00000000, 0x00000000,
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x20802060, 0x400020E0,
-    0x40804060, 0x600040E0, 0x60806060, 0x800060E0, 0x00008060, 0x01010101, 0x01010101, 0x00010101,
-    0x00010000, 0x00050004, 0x00090008, 0x000D000C, 0x00110010, 0x00150014, 0x00190018, 0x001D001C,
-    0x00210020, 0x00000024, 0x00000007, 0x0003DBD0, 0x002E0032, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF,
-    0x0000FF40, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF,
-    0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF,
-    0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF,
-    0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF,
-    0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000006, 0x00000006, 0x00000006, 0x00000000, 0x0000000A, 0x0000000A, 0x0000000A, 0x00000000, 0x0000000E, 0x0000000E, 0x0000000E, 0x00000011, 0x00000011, 0x00000011, 0x0000000A, 0x0000000A, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x8006F998, 0x8006F9B8, 0x8006F9D8, 0x8006F9F8, 0x8006FA18, 0x8006FA38, 0x8006FA58, 0x8006FAD0, 0x8006FA88, 0x8006FAA8, 0x8006FAC8, 0x00009080, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000050, 0x00000050, 0x00000064, 0x00000064, 0x0000003C, 0x0000003C, 0x0000005A, 0x0000005A, 0x0000005A, 0x0000005A, 0x0000005A, 0x0000005A, 0x00000050, 0x00000050, 0x0000005A, 0x0000005A, 0x0000005A, 0x0000005A,
+    0x00000050, 0x00000050, 0x00000050, 0x00000050, 0x00000118, 0x00000118, 0x00000050, 0x00000050, 0x00000050, 0x00000050, 0x00000046, 0x00000046, 0x0000005A, 0x0000005A, 0x00000050, 0x00000050, 0x0000003A, 0x0000003A, 0x0000005A, 0x0000005A, 0x00000050, 0x00000050, 0x0000012C, 0x000000B4, 0xFFB0FFB0, 0xFFB00050, 0x0050FFB0, 0x00500050, 0xFFE2FFE2, 0xFFE2001E, 0x001EFFE2, 0x001E001E, 0xFE50FEA7, 0xFE500159, 0x01B0FEA7, 0x01B00159, 0xFE500159, 0xFE50FEA7, 0x01B00159, 0x01B0FEA7, 0xA000A000, 0xA040A040, 0xA080A080, 0xA0C0A0C0, 0xC000C000, 0xC040C040, 0x01010101, 0x80A08090, 0x80E080D0, 0x90A090A0, 0x90C090C0, 0x90E090E0, 0xFFD0FFD0, 0xFFD00030, 0x0030FFD0, 0x00300030, 0xFE50FE50, 0xFE5001B0, 0x01B0FE50, 0x01B001B0, 0xFE5001B0, 0xFE50FE50, 0x01B001B0, 0x01B0FE50,
+    0xA020A000, 0xA0A0A080, 0xC000A0E0, 0x0000C060, 0x00000000, 0x80072008, 0x80072028, 0x80E080D0, 0x90A090A0, 0x90C090C0, 0x90E090E0, 0xFF00FF00, 0xFF000100, 0x0100FF00, 0x01000100, 0xFEECFF40, 0xFEEC00C0, 0x006CFF40, 0x006C00C0, 0x20602020, 0x40404020, 0x40E040A0, 0x60806060, 0x800060E0, 0x00008060, 0x01010101, 0x01010101, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40002008, 0x80006008, 0xC000A008, 0x00060258, 0x012C0008, 0x015E015E, 0x000A0320, 0x028A000A, 0x02580258, 0xFFFF0258, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x20802060, 0x400020E0,
+    0x40804060, 0x600040E0, 0x60806060, 0x800060E0, 0x00008060, 0x01010101, 0x01010101, 0x00010101, 0x00010000, 0x00050004, 0x00090008, 0x000D000C, 0x00110010, 0x00150014, 0x00190018, 0x001D001C, 0x00210020, 0x00000024, 0x00000007, 0x0003DBD0, 0x002E0032, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF, 0x0000FF40, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF, 0x0000FF00, 0xFFFFFFFF,
 };
 
-typedef char EFFECT_QUAD_VERTEX_LAYOUT[(
-    sizeof(SVECTOR) == 8 && offsetof(SVECTOR, vx) == 0 &&
-    offsetof(SVECTOR, vy) == 2 && offsetof(SVECTOR, vz) == 4 &&
-    offsetof(SVECTOR, pad) == 6
-) ? 1 : -1];
+typedef char EFFECT_QUAD_VERTEX_LAYOUT[(sizeof(SVECTOR) == 8 && offsetof(SVECTOR, vx) == 0 && offsetof(SVECTOR, vy) == 2 && offsetof(SVECTOR, vz) == 4 && offsetof(SVECTOR, pad) == 6) ? 1 : -1];
 
-typedef char EFFECT_FT4_LAYOUT[(
-    sizeof(POLY_FT4) == 40 && sizeof(POINT_T) == 8 &&
-    offsetof(POLY_FT4, rgbc) == 4 && offsetof(POLY_FT4, p) == 8 &&
-    offsetof(RGBC, r) == 0 && offsetof(RGBC, g) == 1 && offsetof(RGBC, b) == 2 &&
-    offsetof(POINT_T, uv) == 4 && offsetof(POINT_T, attr) == 6 &&
-    offsetof(UV, u) == 0 && offsetof(UV, v) == 1 &&
-    sizeof(((RGBC *)0)->r) == 1 && sizeof(((UV *)0)->u) == 1 &&
-    sizeof(((POINT_T *)0)->attr) == 2
-) ? 1 : -1];
+typedef char EFFECT_FT4_LAYOUT[(sizeof(POLY_FT4) == 40 && sizeof(POINT_T) == 8 && offsetof(POLY_FT4, rgbc) == 4 && offsetof(POLY_FT4, p) == 8 && offsetof(RGBC, r) == 0 && offsetof(RGBC, g) == 1 && offsetof(RGBC, b) == 2 && offsetof(POINT_T, uv) == 4 && offsetof(POINT_T, attr) == 6 && offsetof(UV, u) == 0 && offsetof(UV, v) == 1 && sizeof(((RGBC *)0)->r) == 1 && sizeof(((UV *)0)->u) == 1 && sizeof(((POINT_T *)0)->attr) == 2) ? 1 : -1];
 
 static const SVECTOR effect_bone_emission_offsets[64][2] = {
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 100, 0, 0, 0 }, { 100, 0, 0, 0 } },
-    { { 60, 0, 0, 0 }, { 60, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 280, 0, 0, 0 }, { 280, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 70, 0, 0, 0 }, { 70, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 58, 0, 0, 0 }, { 58, 0, 0, 0 } },
-    { { 90, 0, 0, 0 }, { 90, 0, 0, 0 } },
-    { { 80, 0, 0, 0 }, { 80, 0, 0, 0 } },
-    { { 300, 0, -300, 0 }, { 180, 0, 300, 0 } },
-    { { -80, -80, 0, 0 }, { 80, -80, 0, 0 } },
-    { { -80, 80, 0, 0 }, { 80, 80, 0, 0 } },
-    { { -30, -30, 0, 0 }, { 30, -30, 0, 0 } },
-    { { -30, 30, 0, 0 }, { 30, 30, 0, 0 } },
-    { { -345, -432, 0, 0 }, { 345, -432, 0, 0 } },
-    { { -345, 432, 0, 0 }, { 345, 432, 0, 0 } },
-    { { 345, -432, 0, 0 }, { -345, -432, 0, 0 } },
-    { { 345, 432, 0, 0 }, { -345, 432, 0, 0 } },
-    { { -24576, -24576, -24544, -24544 }, { -24512, -24512, -24480, -24480 } },
-    { { -24448, -24448, -24416, -24416 }, { -24384, -24384, -24352, -24352 } },
-    { { -16384, -16384, -16352, -16352 }, { -16320, -16320, -16288, -16288 } },
-    { { 257, 257, 0, 0 }, { -32624, -32608, -32592, -32576 } },
-    { { -32560, -32544, -32528, -28528 }, { -28512, -28512, -28496, -28496 } },
-    { { -28480, -28480, -28464, -28464 }, { -28448, -28448, -28432, -28432 } },
-    { { -48, -48, 0, 0 }, { 48, -48, 0, 0 } },
-    { { -48, 48, 0, 0 }, { 48, 48, 0, 0 } },
-    { { -432, -432, 0, 0 }, { 432, -432, 0, 0 } },
-    { { -432, 432, 0, 0 }, { 432, 432, 0, 0 } },
-    { { 432, -432, 0, 0 }, { -432, -432, 0, 0 } },
-    { { 432, 432, 0, 0 }, { -432, 432, 0, 0 } },
-    { { -24576, -24544, -24512, -24480 }, { -24448, -24416, -24384, -24416 } },
-    { { -24352, -16384, -16352, -16320 }, { -16288, 0, 257, 1 } },
-    { { 0, 0, 8192, -32761 }, { 8200, -32761, 8216, -32761 } },
-    { { 8232, -32761, 8240, -32761 }, { -32560, -32544, -32528, -28528 } },
-    { { -28512, -28512, -28496, -28496 }, { -28480, -28480, -28464, -28464 } },
-    { { -28448, -28448, -28432, -28432 }, { -256, -256, 0, 0 } },
-    { { 256, -256, 0, 0 }, { -256, 256, 0, 0 } },
-    { { 256, 256, 0, 0 }, { -192, -276, 0, 0 } },
-    { { 192, -276, 0, 0 }, { -192, 108, 0, 0 } },
-    { { 192, 108, 0, 0 }, { 8224, 8288, 8352, 8416 } },
-    { { 16416, 16448, 16480, 16512 }, { 16544, 16608, 24608, 24640 } },
-    { { 24672, 24704, 24736, 24768 }, { 24800, -32768, -32736, -32704 } },
-    { { -32672, 0, 257, 257 }, { 257, 257, 257, 257 } },
-    { { 257, 257, 0, 0 }, { 0, 0, -345, -345 } },
-    { { 0, 0, 345, -345 }, { 0, 0, -345, 345 } },
-    { { 0, 0, 345, 345 }, { 0, 0, -448, -448 } },
-    { { 0, 0, 448, -448 }, { 0, 0, -448, 448 } },
-    { { 0, 0, 448, 448 }, { 0, 0, -35, -35 } },
-    { { 0, 0, 35, -35 }, { 0, 0, -35, 35 } },
-    { { 0, 0, 35, 35 }, { 0, 0, -576, -576 } },
-    { { 0, 0, 576, -576 }, { 0, 0, -576, 576 } },
-    { { 0, 0, 576, 576 }, { 0, 0, 8, 8192 } },
-    { { 8200, 16384, 16392, 24576 }, { 24584, -32768, -32760, -24576 } },
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{100, 0, 0, 0}, {100, 0, 0, 0}},
+    {{60, 0, 0, 0}, {60, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{280, 0, 0, 0}, {280, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{70, 0, 0, 0}, {70, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{58, 0, 0, 0}, {58, 0, 0, 0}},
+    {{90, 0, 0, 0}, {90, 0, 0, 0}},
+    {{80, 0, 0, 0}, {80, 0, 0, 0}},
+    {{300, 0, -300, 0}, {180, 0, 300, 0}},
+    {{-80, -80, 0, 0}, {80, -80, 0, 0}},
+    {{-80, 80, 0, 0}, {80, 80, 0, 0}},
+    {{-30, -30, 0, 0}, {30, -30, 0, 0}},
+    {{-30, 30, 0, 0}, {30, 30, 0, 0}},
+    {{-345, -432, 0, 0}, {345, -432, 0, 0}},
+    {{-345, 432, 0, 0}, {345, 432, 0, 0}},
+    {{345, -432, 0, 0}, {-345, -432, 0, 0}},
+    {{345, 432, 0, 0}, {-345, 432, 0, 0}},
+    {{-24576, -24576, -24544, -24544}, {-24512, -24512, -24480, -24480}},
+    {{-24448, -24448, -24416, -24416}, {-24384, -24384, -24352, -24352}},
+    {{-16384, -16384, -16352, -16352}, {-16320, -16320, -16288, -16288}},
+    {{257, 257, 0, 0}, {-32624, -32608, -32592, -32576}},
+    {{-32560, -32544, -32528, -28528}, {-28512, -28512, -28496, -28496}},
+    {{-28480, -28480, -28464, -28464}, {-28448, -28448, -28432, -28432}},
+    {{-48, -48, 0, 0}, {48, -48, 0, 0}},
+    {{-48, 48, 0, 0}, {48, 48, 0, 0}},
+    {{-432, -432, 0, 0}, {432, -432, 0, 0}},
+    {{-432, 432, 0, 0}, {432, 432, 0, 0}},
+    {{432, -432, 0, 0}, {-432, -432, 0, 0}},
+    {{432, 432, 0, 0}, {-432, 432, 0, 0}},
+    {{-24576, -24544, -24512, -24480}, {-24448, -24416, -24384, -24416}},
+    {{-24352, -16384, -16352, -16320}, {-16288, 0, 257, 1}},
+    {{0, 0, 8192, -32761}, {8200, -32761, 8216, -32761}},
+    {{8232, -32761, 8240, -32761}, {-32560, -32544, -32528, -28528}},
+    {{-28512, -28512, -28496, -28496}, {-28480, -28480, -28464, -28464}},
+    {{-28448, -28448, -28432, -28432}, {-256, -256, 0, 0}},
+    {{256, -256, 0, 0}, {-256, 256, 0, 0}},
+    {{256, 256, 0, 0}, {-192, -276, 0, 0}},
+    {{192, -276, 0, 0}, {-192, 108, 0, 0}},
+    {{192, 108, 0, 0}, {8224, 8288, 8352, 8416}},
+    {{16416, 16448, 16480, 16512}, {16544, 16608, 24608, 24640}},
+    {{24672, 24704, 24736, 24768}, {24800, -32768, -32736, -32704}},
+    {{-32672, 0, 257, 257}, {257, 257, 257, 257}},
+    {{257, 257, 0, 0}, {0, 0, -345, -345}},
+    {{0, 0, 345, -345}, {0, 0, -345, 345}},
+    {{0, 0, 345, 345}, {0, 0, -448, -448}},
+    {{0, 0, 448, -448}, {0, 0, -448, 448}},
+    {{0, 0, 448, 448}, {0, 0, -35, -35}},
+    {{0, 0, 35, -35}, {0, 0, -35, 35}},
+    {{0, 0, 35, 35}, {0, 0, -576, -576}},
+    {{0, 0, 576, -576}, {0, 0, -576, 576}},
+    {{0, 0, 576, 576}, {0, 0, 8, 8192}},
+    {{8200, 16384, 16392, 24576}, {24584, -32768, -32760, -24576}},
 };
 
 static const SVECTOR effect_type6_spawn_offsets[2][2] = {
-    { { 600, 0, 50, 0 }, { 800, 0, 50, 0 } },
-    { { 600, 0, -50, 0 }, { 800, 0, -50, 0 } },
+    {{600, 0, 50, 0}, {800, 0, 50, 0}},
+    {{600, 0, -50, 0}, {800, 0, -50, 0}},
 };
 
 static const SVECTOR effect_type8_spawn_offsets[2] = {
-    { 300, 0, 50, 0 },
-    { 800, 0, 50, 0 },
+    {300, 0, 50, 0},
+    {800, 0, 50, 0},
 };
 
 static const SVECTOR effect_type10_spawn_offsets[2] = {
-    { 100, 0, 70, 0 },
-    { 400, 0, 70, 0 },
+    {100, 0, 70, 0},
+    {400, 0, 70, 0},
 };
 
 static const SVECTOR effect_type19_spawn_offsets[2] = {
-    { 0, 200, 0, 0 },
-    { 0, 600, 0, 0 },
+    {0, 200, 0, 0},
+    {0, 600, 0, 0},
 };
 
 static const SVECTOR effect_quad_type1[4] = {
-    { -55, -55, 0, 0 },
-    { 55, -55, 0, 0 },
-    { -55, 55, 0, 0 },
-    { 55, 55, 0, 0 },
+    {-55, -55, 0, 0},
+    {55, -55, 0, 0},
+    {-55, 55, 0, 0},
+    {55, 55, 0, 0},
 };
 
 static const SVECTOR effect_quad_type3[4] = {
-    { -140, -140, 0, 0 },
-    { 140, -140, 0, 0 },
-    { -140, 140, 0, 0 },
-    { 140, 140, 0, 0 },
+    {-140, -140, 0, 0},
+    {140, -140, 0, 0},
+    {-140, 140, 0, 0},
+    {140, 140, 0, 0},
 };
 
 static const SVECTOR effect_quad_type4[4] = {
-    { -80, -80, 0, 0 },
-    { 80, -80, 0, 0 },
-    { -80, 80, 0, 0 },
-    { 80, 80, 0, 0 },
+    {-80, -80, 0, 0},
+    {80, -80, 0, 0},
+    {-80, 80, 0, 0},
+    {80, 80, 0, 0},
 };
 
 static const SVECTOR effect_quad_type5[4] = {
-    { -30, -30, 0, 0 },
-    { 30, -30, 0, 0 },
-    { -30, 30, 0, 0 },
-    { 30, 30, 0, 0 },
+    {-30, -30, 0, 0},
+    {30, -30, 0, 0},
+    {-30, 30, 0, 0},
+    {30, 30, 0, 0},
 };
 
 static const SVECTOR effect_quad_type6_a[4] = {
-    { -345, -432, 0, 0 },
-    { 345, -432, 0, 0 },
-    { -345, 432, 0, 0 },
-    { 345, 432, 0, 0 },
+    {-345, -432, 0, 0},
+    {345, -432, 0, 0},
+    {-345, 432, 0, 0},
+    {345, 432, 0, 0},
 };
 
 static const SVECTOR effect_quad_type6_b[4] = {
-    { 345, -432, 0, 0 },
-    { -345, -432, 0, 0 },
-    { 345, 432, 0, 0 },
-    { -345, 432, 0, 0 },
+    {345, -432, 0, 0},
+    {-345, -432, 0, 0},
+    {345, 432, 0, 0},
+    {-345, 432, 0, 0},
 };
 
 static const SVECTOR effect_quad_type7[4] = {
-    { -48, -48, 0, 0 },
-    { 48, -48, 0, 0 },
-    { -48, 48, 0, 0 },
-    { 48, 48, 0, 0 },
+    {-48, -48, 0, 0},
+    {48, -48, 0, 0},
+    {-48, 48, 0, 0},
+    {48, 48, 0, 0},
 };
 
 static const SVECTOR effect_quad_type8_a[4] = {
-    { -432, -432, 0, 0 },
-    { 432, -432, 0, 0 },
-    { -432, 432, 0, 0 },
-    { 432, 432, 0, 0 },
+    {-432, -432, 0, 0},
+    {432, -432, 0, 0},
+    {-432, 432, 0, 0},
+    {432, 432, 0, 0},
 };
 
 static const SVECTOR effect_quad_type8_b[4] = {
-    { 432, -432, 0, 0 },
-    { -432, -432, 0, 0 },
-    { 432, 432, 0, 0 },
-    { -432, 432, 0, 0 },
+    {432, -432, 0, 0},
+    {-432, -432, 0, 0},
+    {432, 432, 0, 0},
+    {-432, 432, 0, 0},
 };
 
 static const SVECTOR effect_quad_type9[4] = {
-    { -256, -256, 0, 0 },
-    { 256, -256, 0, 0 },
-    { -256, 256, 0, 0 },
-    { 256, 256, 0, 0 },
+    {-256, -256, 0, 0},
+    {256, -256, 0, 0},
+    {-256, 256, 0, 0},
+    {256, 256, 0, 0},
 };
 
 static const SVECTOR effect_quad_type10[4] = {
-    { -192, -276, 0, 0 },
-    { 192, -276, 0, 0 },
-    { -192, 108, 0, 0 },
-    { 192, 108, 0, 0 },
+    {-192, -276, 0, 0},
+    {192, -276, 0, 0},
+    {-192, 108, 0, 0},
+    {192, 108, 0, 0},
 };
 
 static const SVECTOR effect_quad_type11_a[4] = {
-    { -345, -345, 0, 0 },
-    { 345, -345, 0, 0 },
-    { -345, 345, 0, 0 },
-    { 345, 345, 0, 0 },
+    {-345, -345, 0, 0},
+    {345, -345, 0, 0},
+    {-345, 345, 0, 0},
+    {345, 345, 0, 0},
 };
 
 static const SVECTOR effect_quad_type11_b[4] = {
-    { -448, -448, 0, 0 },
-    { 448, -448, 0, 0 },
-    { -448, 448, 0, 0 },
-    { 448, 448, 0, 0 },
+    {-448, -448, 0, 0},
+    {448, -448, 0, 0},
+    {-448, 448, 0, 0},
+    {448, 448, 0, 0},
 };
 
 static const SVECTOR effect_quad_type12[4] = {
-    { -35, -35, 0, 0 },
-    { 35, -35, 0, 0 },
-    { -35, 35, 0, 0 },
-    { 35, 35, 0, 0 },
+    {-35, -35, 0, 0},
+    {35, -35, 0, 0},
+    {-35, 35, 0, 0},
+    {35, 35, 0, 0},
 };
 
 static const SVECTOR effect_quad_type15[4] = {
-    { -576, -576, 0, 0 },
-    { 576, -576, 0, 0 },
-    { -576, 576, 0, 0 },
-    { 576, 576, 0, 0 },
+    {-576, -576, 0, 0},
+    {576, -576, 0, 0},
+    {-576, 576, 0, 0},
+    {576, 576, 0, 0},
 };
 
 static const SVECTOR effect_quad_type20_a[4] = {
-    { -250, -250, 0, 0 },
-    { 250, -250, 0, 0 },
-    { -250, 250, 0, 0 },
-    { 250, 250, 0, 0 },
+    {-250, -250, 0, 0},
+    {250, -250, 0, 0},
+    {-250, 250, 0, 0},
+    {250, 250, 0, 0},
 };
 
 static const SVECTOR effect_quad_type20_b[4] = {
-    { 250, -250, 0, 0 },
-    { -250, -250, 0, 0 },
-    { 250, 250, 0, 0 },
-    { -250, 250, 0, 0 },
+    {250, -250, 0, 0},
+    {-250, -250, 0, 0},
+    {250, 250, 0, 0},
+    {-250, 250, 0, 0},
 };
 
-enum { EFFECT_BACK_COLOR_COUNT = 32 };
+enum
+{
+    EFFECT_BACK_COLOR_COUNT = 32
+};
 
 static const CVECTOR effect_back_colors[EFFECT_BACK_COLOR_COUNT] = {
-    { 184, 252, 240, 0 },
-    { 176, 248, 224, 0 },
-    { 168, 244, 208, 0 },
-    { 160, 240, 192, 0 },
-    { 152, 236, 176, 0 },
-    { 144, 232, 160, 0 },
-    { 136, 228, 144, 0 },
-    { 128, 224, 128, 0 },
-    { 120, 220, 112, 0 },
-    { 112, 216, 96, 0 },
-    { 104, 212, 80, 0 },
-    { 96, 208, 64, 0 },
-    { 88, 204, 48, 0 },
-    { 80, 200, 32, 0 },
-    { 72, 196, 16, 0 },
-    { 64, 192, 0, 0 },
-    { 64, 192, 0, 0 },
-    { 72, 196, 16, 0 },
-    { 80, 200, 32, 0 },
-    { 88, 204, 48, 0 },
-    { 96, 208, 64, 0 },
-    { 104, 212, 80, 0 },
-    { 112, 216, 96, 0 },
-    { 120, 220, 112, 0 },
-    { 128, 224, 128, 0 },
-    { 136, 228, 144, 0 },
-    { 144, 232, 160, 0 },
-    { 152, 236, 176, 0 },
-    { 160, 240, 192, 0 },
-    { 168, 244, 208, 0 },
-    { 176, 248, 224, 0 },
-    { 184, 252, 240, 0 },
+    {184, 252, 240, 0}, {176, 248, 224, 0}, {168, 244, 208, 0}, {160, 240, 192, 0}, {152, 236, 176, 0}, {144, 232, 160, 0}, {136, 228, 144, 0}, {128, 224, 128, 0}, {120, 220, 112, 0}, {112, 216, 96, 0}, {104, 212, 80, 0}, {96, 208, 64, 0}, {88, 204, 48, 0}, {80, 200, 32, 0}, {72, 196, 16, 0}, {64, 192, 0, 0}, {64, 192, 0, 0}, {72, 196, 16, 0}, {80, 200, 32, 0}, {88, 204, 48, 0}, {96, 208, 64, 0}, {104, 212, 80, 0}, {112, 216, 96, 0}, {120, 220, 112, 0}, {128, 224, 128, 0}, {136, 228, 144, 0}, {144, 232, 160, 0}, {152, 236, 176, 0}, {160, 240, 192, 0}, {168, 244, 208, 0}, {176, 248, 224, 0}, {184, 252, 240, 0},
 };
 
-enum {
+enum
+{
     EFFECT_FREE_LIST_HANDLE = 0x800A0980,
     EFFECT_ACTIVE_LIST_HANDLE = 0x800A0988
 };
@@ -607,8 +416,8 @@ typedef enum EFFECT_UV_ORIGIN
 } EFFECT_UV_ORIGIN;
 
 static const EFFECT_UV effect_uv_origins[EFFECT_UV_ORIGIN_COUNT] = {
-    { 0x80, 0x80 },
-    { 0x80, 0x90 },
+    {0x80, 0x80},
+    {0x80, 0x90},
 };
 
 EFFECT_SLOT *effect_allocate(uint8 kind)
@@ -632,6 +441,7 @@ EFFECT_SLOT *effect_allocate(uint8 kind)
     object->flags = (uint8)128;
     object->phase = (uint8)0;
     object->kind = kind;
+    hd_restart_effect((uint32)(object - effect_control.slots));
     return object;
 }
 
@@ -672,8 +482,7 @@ static void effect_project_vertices(const SVECTOR *vertices, uint32 *screens, ui
         *interpolation++ = (uint16)factor;
         *flags++ = (uint16)(flag >> 12);
         ++screens;
-    }
-    while ((sint32)count > 0);
+    } while ((sint32)count > 0);
 }
 
 static void effect_draw_quad(const uint32 *scr_xy, const uint16 *depths, POLY_FT4 *poly, const WORK_ORDERING_TABLE *ordering, EFFECT_SLOT *event)
@@ -683,13 +492,13 @@ static void effect_draw_quad(const uint32 *scr_xy, const uint16 *depths, POLY_FT
     FUNCTION_MARKER(0x8006E44C, "SLUS_004.02");
     for (idx = 0; idx < 4; ++idx)
         screens[idx] = scr_xy[idx];
-    if ((sint16)screens[0] > 368 || (sint16)screens[1] < 0 ||
-        ((sint32)screens[0] >> 16) > 468 || ((sint32)screens[2] >> 16) < 20)
+    if ((sint16)screens[0] > 368 || (sint16)screens[1] < 0 || ((sint32)screens[0] >> 16) > 468 || ((sint32)screens[2] >> 16) < 20)
         return;
     depth = depths[0] | ((uint32)depths[1] << 16);
     flags = (uint32)event->flags << 8;
     depth = (depth >> 21) & 0x3FF;
-    if (flags & 0x2000) {
+    if (flags & 0x2000)
+    {
         depth -= 5;
         if ((sint32)depth < 0)
             return;
@@ -726,7 +535,8 @@ uint32 effects_update_and_draw(uint32 update)
     owner_header = work_memory.ordering_table;
     prev_bank = (prev_bank + 1) & 1;
     ordering = owner_header;
-    if (update) {
+    if (update)
+    {
         val = effect_control.update_counter;
         actor_routing[2].back_color_override = (uint8)0;
         actor_routing[1].back_color_override = (uint8)0;
@@ -734,11 +544,14 @@ uint32 effects_update_and_draw(uint32 update)
         effect_control.update_counter = val + 1;
         effects_update_actor_masks();
     }
-    if (!effect_control.replay_reset_done && round_state.replay_state) {
+    if (!effect_control.replay_reset_done && round_state.replay_state)
+    {
         effects_reset_pool();
-        for (idx = 0; idx < 8; ++idx) {
+        for (idx = 0; idx < 8; ++idx)
+        {
             event = effect_allocate(3);
-            if (event) {
+            if (event)
+            {
                 event->parameters.attached.bone = (initial_bones[idx]);
             }
         }
@@ -746,7 +559,8 @@ uint32 effects_update_and_draw(uint32 update)
         effect_control.replay_side_mask = 0;
         effect_control.replay_reset_done = (uint8)(val + 1);
     }
-    if (!effect_control.finish_reset_done && round_state.presentation_phase - 3 < 5) {
+    if (!effect_control.finish_reset_done && round_state.presentation_phase - 3 < 5)
+    {
         effects_reset_pool();
         val = effect_control.finish_reset_done;
         effect_control.finish_reset_done = (uint8)(val + 1);
@@ -771,53 +585,102 @@ uint32 effects_update_and_draw(uint32 update)
         camera.m[1][idx] = (sint16)((sint32)camera.m[1][idx] * 20 / 12);
     for (idx = 0; idx < 3; ++idx)
         proj.m[1][idx] = (sint16)((sint32)proj.m[1][idx] * 20 / 12);
-    while (next != &effect_control.active_list) {
+    while (next != &effect_control.active_list)
+    {
         event = next;
         next = event->next;
-        if (update) {
+        if (update)
+        {
             kind = event->kind;
-            switch (kind) {
-            case 0: effect_update_type0(event); break;
-            case 1: effect_update_type1(event); break;
-            case 2: effect_update_type2(event); break;
-            case 3: effect_update_type3(event); break;
-            case 4: effect_update_type4(event); break;
-            case 5: effect_update_type5(event); break;
-            case 6: effect_update_type6(event); break;
-            case 7: effect_update_type7(event); break;
-            case 8: effect_update_type8(event); break;
-            case 9: effect_update_type9(event); break;
-            case 10: effect_update_type10(event); break;
-            case 11: effect_update_type11(event, effect_control.light_pulse_phase); break;
-            case 12: effect_update_type12(event); break;
-            case 13: effect_update_type13(event); break;
-            case 15: effect_update_type15(event); break;
-            case 16: effect_update_type16(event); break;
-            case 17: effect_update_type17(event); break;
-            case 18: effect_update_type18(event); break;
-            case 19: effect_update_type19(event); break;
-            case 20: effect_update_type20(event); break;
+            switch (kind)
+            {
+                case 0:
+                    effect_update_type0(event);
+                    break;
+                case 1:
+                    effect_update_type1(event);
+                    break;
+                case 2:
+                    effect_update_type2(event);
+                    break;
+                case 3:
+                    effect_update_type3(event);
+                    break;
+                case 4:
+                    effect_update_type4(event);
+                    break;
+                case 5:
+                    effect_update_type5(event);
+                    break;
+                case 6:
+                    effect_update_type6(event);
+                    break;
+                case 7:
+                    effect_update_type7(event);
+                    break;
+                case 8:
+                    effect_update_type8(event);
+                    break;
+                case 9:
+                    effect_update_type9(event);
+                    break;
+                case 10:
+                    effect_update_type10(event);
+                    break;
+                case 11:
+                    effect_update_type11(event, effect_control.light_pulse_phase);
+                    break;
+                case 12:
+                    effect_update_type12(event);
+                    break;
+                case 13:
+                    effect_update_type13(event);
+                    break;
+                case 15:
+                    effect_update_type15(event);
+                    break;
+                case 16:
+                    effect_update_type16(event);
+                    break;
+                case 17:
+                    effect_update_type17(event);
+                    break;
+                case 18:
+                    effect_update_type18(event);
+                    break;
+                case 19:
+                    effect_update_type19(event);
+                    break;
+                case 20:
+                    effect_update_type20(event);
+                    break;
             }
             flags = event->flags;
             ++count;
-            if (flags & 2) {
+            if (flags & 2)
+            {
                 ACTOR_CONTACT_SEGMENT *seg;
-                if (flags & 16) {
+                if (flags & 16)
+                {
                     slot = effect_control.seg_count[EFFECT_SIDE_PRIMARY];
                     seg = &effect_control.seg[EFFECT_SIDE_PRIMARY][slot];
                     val = effect_control.seg_count[EFFECT_SIDE_PRIMARY];
                     effect_control.seg_count[EFFECT_SIDE_PRIMARY] = val + 1;
-                } else {
+                }
+                else
+                {
                     slot = effect_control.seg_count[EFFECT_SIDE_SECONDARY];
                     seg = &effect_control.seg[EFFECT_SIDE_SECONDARY][slot];
                     val = effect_control.seg_count[EFFECT_SIDE_SECONDARY];
                     effect_control.seg_count[EFFECT_SIDE_SECONDARY] = val + 1;
                 }
-                for (idx = 0; idx < 3; ++idx) {
+                for (idx = 0; idx < 3; ++idx)
+                {
                     val = event->prev_pos[idx];
                     seg->p[0].v[idx] = val;
                 }
-                for (idx = 0; idx < 3; ++idx) {
+                for (idx = 0; idx < 3; ++idx)
+                {
                     val = event->pos[idx];
                     seg->p[1].v[idx] = val;
                 }
@@ -825,7 +688,8 @@ uint32 effects_update_and_draw(uint32 update)
         }
         if (!(event->flags & 0x40) || frame_clock.catch_up_frame)
             continue;
-        if (!update) {
+        if (!update)
+        {
             src_poly = &event->packets[prev_bank];
             bank = frame_clock.draw_bank;
             dst_poly = &event->packets[bank];
@@ -833,7 +697,8 @@ uint32 effects_update_and_draw(uint32 update)
             dst_poly->p[1].attr = (uint16)val;
             val = src_poly->p[0].attr;
             dst_poly->p[0].attr = (uint16)val;
-            for (idx = 0; idx < 4; ++idx) {
+            for (idx = 0; idx < 4; ++idx)
+            {
                 val = src_poly->p[idx].uv.u;
                 dst_poly->p[idx].uv.u = (uint8)val;
                 val = src_poly->p[idx].uv.v;
@@ -849,6 +714,14 @@ uint32 effects_update_and_draw(uint32 update)
         val = ((uint16)event->pos[2]);
         second = (uint16)camera_state.transform.data.pos.z;
         relative.vz = (sint16)(val - second);
+        bank = frame_clock.draw_bank;
+        MATRIXF native_camera, native_projection;
+        VECTORF native_relative = {(float)(sint32)event->pos[0] - (float)camera_state.transform.data.pos.x, (float)(sint32)event->pos[1] - (float)camera_state.transform.data.pos.y, (float)(sint32)event->pos[2] - (float)camera_state.transform.data.pos.z};
+
+        hd_camera_transform(&native_camera, 2);
+        IdentityMatrixf(&native_projection);
+        native_projection.m[1][1] = 20.0f / 12.0f;
+        hd_capture_effect((uint32)(event - effect_control.slots), event->geometry, &native_camera, &native_projection, &native_relative, &event->packets[bank], bank, event->flags);
         ApplyMatrix(&camera, &relative, &translation);
         camera.t[0] = translation.vx;
         camera.t[1] = translation.vy;
@@ -994,7 +867,8 @@ static uint32 effect_step_type6_phase3(EFFECT_SLOT *object)
     age = object->parameters.projectile.frame;
     object->geometry = age & 1 ? effect_quad_type6_a : effect_quad_type6_b;
     result = object->parameters.projectile.attached;
-    if (result) {
+    if (result)
+    {
         age = object->parameters.projectile.frame;
         result = effect_projectile_contact[age];
         if (!result)
@@ -1107,7 +981,8 @@ static uint32 effect_init_type8(EFFECT_SLOT *object)
     flags = object->flags;
     object->phase = (uint8)(state + 1);
     object->flags = (uint8)(flags | 0x40);
-    for (idx = 0; idx != 2; ++idx) {
+    for (idx = 0; idx != 2; ++idx)
+    {
         poly = &object->packets[idx];
         SetPolyFT4(poly);
         setRGB0(poly, 128, 128, 128);
@@ -1221,10 +1096,12 @@ static uint32 effect_step_type8_phase4(EFFECT_SLOT *object)
     poly->p[3].uv.v = table->v + 31;
     flags = object->flags;
     result = flags & 2;
-    if (result) {
+    if (result)
+    {
         age = object->parameters.delayed.frame;
         result = effect_bound_contact[age];
-        if (!result) {
+        if (!result)
+        {
             result = flags & 0xFD;
             object->flags = (uint8)result;
         }
@@ -1241,7 +1118,8 @@ static uint32 effect_init_type9(EFFECT_SLOT *object)
     flags = object->flags;
     object->phase = (uint8)(state + 1);
     object->flags = (uint8)(flags | 0x40);
-    for (idx = 0; idx != 2; ++idx) {
+    for (idx = 0; idx != 2; ++idx)
+    {
         poly = &object->packets[idx];
         SetPolyFT4(poly);
         setRGB0(poly, 128, 128, 128);
@@ -1283,7 +1161,8 @@ static uint32 effect_step_type9_phase1(EFFECT_SLOT *object)
     poly->p[3].uv.v = table->v + 15;
     result = object->parameters.delayed.duration - 1;
     object->parameters.delayed.duration = (result);
-    if ((sint32)result < 0) {
+    if ((sint32)result < 0)
+    {
         result = object->phase;
         object->parameters.delayed.age = (0xFFFFFFFF);
         ++result;
@@ -1380,10 +1259,12 @@ static uint32 effect_step_type10(EFFECT_SLOT *object)
     poly->p[3].uv.v = table->v + 31;
     flags = object->flags;
     result = flags & 2;
-    if (result) {
+    if (result)
+    {
         age = object->parameters.spr.frame;
         result = effect_flame_contact[age];
-        if (!result) {
+        if (!result)
+        {
             result = flags & 0xFD;
             object->flags = (uint8)result;
         }
@@ -1400,7 +1281,8 @@ static uint32 effect_init_type11(EFFECT_SLOT *object)
     flags = object->flags;
     object->phase = (uint8)(state + 1);
     object->flags = (uint8)(flags | 0x40);
-    for (idx = 0; idx != 2; ++idx) {
+    for (idx = 0; idx != 2; ++idx)
+    {
         poly = &object->packets[idx];
         SetPolyFT4(poly);
         setRGB0(poly, 128, 128, 128);
@@ -1430,7 +1312,8 @@ static uint32 effect_step_type11_phase1(EFFECT_SLOT *object)
     age = object->parameters.tracked.age;
     flags = object->flags;
     object->parameters.tracked.age = (age + 1);
-    if (flags & 0x1C) {
+    if (flags & 0x1C)
+    {
         if (flags & 0x10)
             actor = 0;
         else if (flags & 8)
@@ -1445,7 +1328,9 @@ static uint32 effect_step_type11_phase1(EFFECT_SLOT *object)
         val = rec->word[7];
         age = object->parameters.tracked.age;
         object->pos[2] = (val);
-    } else {
+    }
+    else
+    {
         buffer = frame_clock.draw_bank;
         age = object->parameters.tracked.age;
     }
@@ -1523,7 +1408,8 @@ static uint32 effect_step_type11_phase2(EFFECT_SLOT *object)
     ++age;
     object->parameters.tracked.remaining = (age);
     object->pos[1] = (result);
-    if ((sint32)age >= 7) {
+    if ((sint32)age >= 7)
+    {
         result = object->phase;
         object->parameters.tracked.remaining = (0xFFFFFFFF);
         ++result;
@@ -1872,7 +1758,8 @@ static uint32 effect_init_type20(EFFECT_SLOT *object)
     flags = object->flags;
     object->phase = (uint8)(state + 1);
     object->flags = (uint8)(flags | 0x40);
-    for (idx = 0; idx != 2; ++idx) {
+    for (idx = 0; idx != 2; ++idx)
+    {
         poly = &object->packets[idx];
         SetPolyFT4(poly);
         setRGB0(poly, 128, 128, 128);
@@ -1928,10 +1815,12 @@ static uint32 effect_step_type20(EFFECT_SLOT *object)
     object->velocity[1] = (velocity);
     object->pos[1] = (height + (uint32)((sint32)velocity >> 16));
     result = flags & 2;
-    if (result) {
+    if (result)
+    {
         age = object->parameters.child.frame;
         result = effect_child_contact[(uint32)((sint32)age >> 1)];
-        if (!result) {
+        if (!result)
+        {
             result = flags & 0xFD;
             object->flags = (uint8)result;
         }
@@ -1973,7 +1862,8 @@ static uint32 effect_init_type1(EFFECT_SLOT *event)
     flags = event->flags;
     event->phase = ((uint8)(count + 1));
     event->flags = ((uint8)(flags | 64));
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         packet = &event->packets[row];
         SetPolyFT4(packet);
         packet->rgbc.r = 128;
@@ -1985,7 +1875,8 @@ static uint32 effect_init_type1(EFFECT_SLOT *event)
         packet->p[0].attr = (uint16)val;
         SetSemiTrans(packet, 1);
     }
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         packet = &event->packets[row];
         val = effect_uv_origins[EFFECT_UV_SECONDARY].u;
         packet->p[0].uv.u = (uint8)val;
@@ -2086,7 +1977,8 @@ static uint32 effect_init_type2(EFFECT_SLOT *event)
     flags = event->flags;
     event->phase = ((uint8)(count + 1));
     event->flags = ((uint8)(flags | 64));
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         packet = &event->packets[row];
         SetPolyFT4(packet);
         packet->rgbc.r = 128;
@@ -2099,7 +1991,8 @@ static uint32 effect_init_type2(EFFECT_SLOT *event)
         SetSemiTrans(packet, 1);
     }
     event->geometry = effect_quad_type1;
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         packet = &event->packets[row];
         val = effect_uv_origins[EFFECT_UV_SECONDARY].u;
         packet->p[0].uv.u = (uint8)val;
@@ -2208,7 +2101,8 @@ static uint32 effect_init_type3(EFFECT_SLOT *event)
     flags = event->flags;
     event->phase = ((uint8)(count + 1));
     event->flags = ((uint8)(flags | 0x60));
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         packet = &event->packets[row];
         SetPolyFT4(packet);
         packet->rgbc.r = 128;
@@ -2220,7 +2114,8 @@ static uint32 effect_init_type3(EFFECT_SLOT *event)
         packet->p[0].attr = (uint16)val;
         SetSemiTrans(packet, 1);
     }
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         packet = &event->packets[row];
         val = effect_uv_origins[EFFECT_UV_PRIMARY].u;
         packet->p[0].uv.u = (uint8)val;
@@ -2257,7 +2152,8 @@ static uint32 effect_step_type3(EFFECT_SLOT *event)
     selection = event->parameters.attached.bone;
     flags = effect_control.actor_emission_mask[(selection & 0x8000) ? EFFECT_SIDE_SECONDARY : EFFECT_SIDE_PRIMARY];
     selection = event->parameters.attached.bone;
-    if (!((flags >> (selection & 31)) & 1)) {
+    if (!((flags >> (selection & 31)) & 1))
+    {
         val = event->flags & 0xBF;
         event->flags = ((uint8)val);
         return val;
@@ -2267,7 +2163,8 @@ static uint32 effect_step_type3(EFFECT_SLOT *event)
     bone = selection & 0x7FFF;
     event->flags = ((uint8)(val | 0x40));
     slot = ((selection & 0x8000) >> 15);
-    if (bone == 6 || bone == 10) {
+    if (bone == 6 || bone == 10)
+    {
         if (bone == 6)
             matrix = &actor_pose_hierarchy[slot].node[(sint16)actor_identity[slot].character == 20 ? 19 : 6].world;
         else
@@ -2288,7 +2185,9 @@ static uint32 effect_step_type3(EFFECT_SLOT *event)
         val = origin[1];
         event->pos[1] = ((uint32)rotated.vy + val);
         val = (uint32)rotated.vz + origin[2];
-    } else {
+    }
+    else
+    {
         origin = &actor_pose_hierarchy[slot].node[bone].world.word[5];
         val = origin[0];
         event->pos[0] = (val);
@@ -2304,10 +2203,13 @@ static uint32 effect_step_type3(EFFECT_SLOT *event)
     val = (uint16)effect_control.texs.pal_ramp[0][((counter << 1) & 28) >> 2];
     prim = &event->packets[bank];
     prim->p[0].attr = (uint16)val;
-    if ((sint32)flags < 0) {
+    if ((sint32)flags < 0)
+    {
         packet = effect_allocate(4);
-        if (packet) {
-            for (idx = 0; idx < 3; ++idx) {
+        if (packet)
+        {
+            for (idx = 0; idx < 3; ++idx)
+            {
                 val = event->pos[idx];
                 packet->pos[idx] = (val);
             }
@@ -2318,10 +2220,13 @@ static uint32 effect_step_type3(EFFECT_SLOT *event)
     threshold <<= 14;
     threshold = (uint32)((sint32)threshold / 80000) << 2;
     random_val = randPSX();
-    if ((sint32)random_val < (sint32)threshold) {
+    if ((sint32)random_val < (sint32)threshold)
+    {
         packet = effect_allocate(5);
-        if (packet) {
-            for (idx = 0; idx < 3; ++idx) {
+        if (packet)
+        {
+            for (idx = 0; idx < 3; ++idx)
+            {
                 val = event->pos[idx];
                 packet->pos[idx] = (val);
             }
@@ -2542,14 +2447,21 @@ static uint32 effect_update_type6(EFFECT_SLOT *object)
     state = object->phase;
     switch (state)
     {
-    case 0:
-        effect_init_type6(object);
-        effect_step_type6_phase1(object);
-        break;
-    case 1: effect_step_type6_phase1(object); break;
-    case 2: effect_step_type6_phase2(object); break;
-    case 3: effect_step_type6_phase3(object); break;
-    default: break;
+        case 0:
+            effect_init_type6(object);
+            effect_step_type6_phase1(object);
+            break;
+        case 1:
+            effect_step_type6_phase1(object);
+            break;
+        case 2:
+            effect_step_type6_phase2(object);
+            break;
+        case 3:
+            effect_step_type6_phase3(object);
+            break;
+        default:
+            break;
     }
     vx = ((sint16)(object->velocity[0] >> 16));
     x = object->pos[0];
@@ -2622,12 +2534,17 @@ static uint32 effect_update_type7(EFFECT_SLOT *event)
     uint32 state, val, x, y, z, vx, vy, vz;
     FUNCTION_MARKER(0x80071A24, "SLUS_004.02");
     state = event->phase;
-    if (!state) {
+    if (!state)
+    {
         effect_init_type7(event);
         effect_step_type7_phase1(event);
-    } else if (state == 1) {
+    }
+    else if (state == 1)
+    {
         effect_step_type7_phase1(event);
-    } else if (state == 2) {
+    }
+    else if (state == 2)
+    {
         effect_step_type7_phase2(event);
     }
     val = event->velocity[1];
@@ -2701,18 +2618,25 @@ static uint32 effect_update_type8(EFFECT_SLOT *event)
     state = event->phase;
     switch (state)
     {
-    case 0:
-        effect_init_type8(event);
-        effect_step_type8_phase1(event);
-        break;
-    case 1: effect_step_type8_phase1(event); break;
-    case 2: effect_step_type8_phase2(event); break;
-    case 3:
-        effect_advance_type8_phase(event);
-        effect_step_type8_phase4(event);
-        break;
-    case 4: effect_step_type8_phase4(event); break;
-    default: break;
+        case 0:
+            effect_init_type8(event);
+            effect_step_type8_phase1(event);
+            break;
+        case 1:
+            effect_step_type8_phase1(event);
+            break;
+        case 2:
+            effect_step_type8_phase2(event);
+            break;
+        case 3:
+            effect_advance_type8_phase(event);
+            effect_step_type8_phase4(event);
+            break;
+        case 4:
+            effect_step_type8_phase4(event);
+            break;
+        default:
+            break;
     }
     x = event->pos[0];
     y = event->pos[1];
@@ -2764,22 +2688,29 @@ static uint32 effect_update_type9(EFFECT_SLOT *object)
     sint32 level;
     FUNCTION_MARKER(0x800725EC, "SLUS_004.02");
     state = object->phase;
-    if (!state) {
+    if (!state)
+    {
         effect_init_type9(object);
         effect_step_type9_phase1(object);
-    } else if (state == 1) {
+    }
+    else if (state == 1)
+    {
         effect_step_type9_phase1(object);
-    } else if (state == 2) {
+    }
+    else if (state == 2)
+    {
         effect_step_type9_phase2(object);
     }
     level = (sint16)effect_control.updated_count;
     scaled = ((80 - (uint32)level) * 10) << 14;
     threshold = (uint32)((sint32)scaled / 80000) << 2;
     result = randPSX() < (sint32)threshold;
-    if (result) {
+    if (result)
+    {
         created = effect_allocate(7);
         result = 0xFFFFFFFF;
-        if (created) {
+        if (created)
+        {
             created->pos[0] = (object->pos[0]);
             created->pos[1] = (object->pos[1]);
             val = object->pos[2];
@@ -2850,22 +2781,23 @@ static uint32 effect_update_type11(EFFECT_SLOT *event, uint32 light_pulse_phase)
 
     FUNCTION_MARKER(0x80072E74, "SLUS_004.02");
     state = event->phase;
-    switch (state) {
-    case 0:
-        effect_init_type11(event);
-        goto update_attached_effect;
-    case 1:
-update_attached_effect:
-        effect_step_type11_phase1(event);
-        break;
-    case 2:
-        effect_step_type11_phase2(event);
-        break;
-    case 3:
-        effect_step_type11_phase3(event);
-        break;
-    default:
-        break;
+    switch (state)
+    {
+        case 0:
+            effect_init_type11(event);
+            goto update_attached_effect;
+        case 1:
+        update_attached_effect:
+            effect_step_type11_phase1(event);
+            break;
+        case 2:
+            effect_step_type11_phase2(event);
+            break;
+        case 3:
+            effect_step_type11_phase3(event);
+            break;
+        default:
+            break;
     }
     state = event->phase;
     if (state != 1)
@@ -3076,8 +3008,7 @@ static uint32 effect_step_type13(EFFECT_SLOT *object)
     if ((sint32)frame >= (sint32)duration)
         return effect_reset_slot(object);
     numerator = frame << 4;
-    idx = duration ? (uint32)((sint64)(sint32)numerator / (sint32)duration) :
-        ((sint32)numerator < 0 ? 1 : 0xFFFFFFFF);
+    idx = duration ? (uint32)((sint64)(sint32)numerator / (sint32)duration) : ((sint32)numerator < 0 ? 1 : 0xFFFFFFFF);
     buffer = frame_clock.draw_bank;
     val = (uint16)effect_control.texs.pal_ramp[0][idx];
     prim = &object->packets[buffer];
@@ -3121,20 +3052,22 @@ static uint32 effect_update_type15(EFFECT_SLOT *object)
     FUNCTION_MARKER(0x80073C90, "SLUS_004.02");
     context = ball_legacy_arena_base();
     context_input = work_memory.mode_state;
-    context_wire = context ? (const BALL_EFFECT_RESOURCE_WIRE *)context_input.data
-        : &work_unallocated_carry.ball_effect;
+    context_wire = context ? (const BALL_EFFECT_RESOURCE_WIRE *)context_input.data : &work_unallocated_carry.ball_effect;
     motion = work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL ? &ball_control.motion : NULL;
     random = randPSX();
     second_random = randPSX();
     random |= second_random << 16;
     kind = object->parameters.ball.mode;
-    if (kind == 0) {
+    if (kind == 0)
+    {
         phase = object->phase;
         if (phase == 0)
             effect_init_type15(object);
         if (phase == 0 || phase == 1)
             effect_step_type15_variant0(object);
-    } else if (kind == 1) {
+    }
+    else if (kind == 1)
+    {
         phase = object->phase;
         if (phase == 0)
             effect_init_type15(object);
@@ -3166,18 +3099,24 @@ static uint32 effect_update_type15(EFFECT_SLOT *object)
     kind = object->parameters.ball.mode;
     if (kind != 0 && kind != 1)
         return random & 15;
-    if (kind == 0) {
+    if (kind == 0)
+    {
         if (!(random & 15))
             actor_render_start_light_pulse(object->pos, actor_light_pulse_b);
         variant = object->parameters.ball.variant;
         state = motion ? ball_shared_resource_fields()->appearance : context_wire->appearance;
-        if (variant == 0) {
+        if (variant == 0)
+        {
             if (state == 6)
                 return 6;
-        } else if (state == 7) {
+        }
+        else if (state == 7)
+        {
             return 7;
         }
-    } else {
+    }
+    else
+    {
         if (!(random & 15))
             actor_render_start_light_pulse(object->pos, actor_light_pulse_orange);
         state = motion ? ball_shared_resource_fields()->appearance : context_wire->appearance;
@@ -3209,7 +3148,8 @@ static uint32 effect_update_type17(EFFECT_SLOT *object)
 {
     uint32 timer, accelerated, state;
     FUNCTION_MARKER(0x800744E0, "SLUS_004.02");
-    if (object->phase) {
+    if (object->phase)
+    {
         timer = object->parameters.sound.timer;
         accelerated = round_state.replay_state;
         object->parameters.sound.timer = (timer - 1);
@@ -3273,18 +3213,23 @@ static uint32 effect_update_type20(EFFECT_SLOT *event)
     uint32 slot, flags, x, y, z, state;
     sint32 frame;
     FUNCTION_MARKER(0x80074A30, "SLUS_004.02");
-    if (event->flags & 2) {
+    if (event->flags & 2)
+    {
         flags = event->flags;
         slot = ((flags & 0x10) ? 0 : 1);
         animation = actor_motion_animation_rec(&actor_motion.playback[slot].animation);
         script_header = actor_motion_script_view(animation_resource_payload_input(&actor_motion.playback[slot].animation, animation_record_field(animation, special_script)), 1);
         XASSERT(script_header != NULL);
-        if (script_header[0] != 27) {
+        if (script_header[0] != 27)
+        {
             flags = event->flags;
             event->flags = (uint8)(flags & 0xFD);
-        } else {
+        }
+        else
+        {
             frame = (sint16)actor_motion.playback[slot].frame;
-            if (frame < animation_record_field(animation, attack_first_frame)) {
+            if (frame < animation_record_field(animation, attack_first_frame))
+            {
                 flags = event->flags;
                 event->flags = (uint8)(flags & 0xFD);
             }
@@ -3297,7 +3242,8 @@ static uint32 effect_update_type20(EFFECT_SLOT *event)
     event->prev_pos[0] = (x);
     event->prev_pos[1] = (y);
     event->prev_pos[2] = (z);
-    if (!state) {
+    if (!state)
+    {
         effect_init_type20(event);
         return effect_step_type20(event);
     }
@@ -3365,12 +3311,18 @@ uint32 effects_emit_animation(const ACTOR_IDENTITY *actor, uint32 enabled)
         return 1;
     if (animation_record_field(animation, attack_last_frame) < frame)
         return 0x80020000;
-    switch (category) {
-    case 0: return effects_spawn_type6(actor);
-    case 1: return effects_spawn_type10(actor, 0);
-    case 2: return effects_spawn_type8(actor);
-    case 3: return effects_spawn_type19(actor);
-    default: return effects_spawn_type10(actor, 1);
+    switch (category)
+    {
+        case 0:
+            return effects_spawn_type6(actor);
+        case 1:
+            return effects_spawn_type10(actor, 0);
+        case 2:
+            return effects_spawn_type8(actor);
+        case 3:
+            return effects_spawn_type19(actor);
+        default:
+            return effects_spawn_type10(actor, 1);
     }
 }
 
@@ -3393,7 +3345,8 @@ static uint32 effects_update_actor_masks(void)
     FUNCTION_MARKER(0x8006F2F0, "SLUS_004.02");
     effect_control.actor_emission_mask[EFFECT_SIDE_PRIMARY] = 0;
     effect_control.actor_emission_mask[EFFECT_SIDE_SECONDARY] = 0;
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         slot = row;
         dst = &effect_control.actor_emission_mask[row];
         enabled = (sint16)actor_combat[slot].counter_window_ticks;
@@ -3401,7 +3354,8 @@ static uint32 effects_update_actor_masks(void)
         if (!replay_update_auxiliary_byte((row ? REPLAY_TRACK_OTHER : REPLAY_TRACK_FIRST), enabled))
             continue;
         slot = row;
-        if ((sint16)actor_identity[slot].character == 17) {
+        if ((sint16)actor_identity[slot].character == 17)
+        {
             val = *dst;
             *dst = val | 0x440;
             continue;
@@ -3414,7 +3368,8 @@ static uint32 effects_update_actor_masks(void)
         codes[1] = script_header[1];
         codes[2] = script_header[2];
         codes[3] = script_header[3];
-        if (!(codes[0] + codes[1] + codes[2] + codes[3])) {
+        if (!(codes[0] + codes[1] + codes[2] + codes[3]))
+        {
             val = *dst;
             *dst = val | 0x440;
             continue;
@@ -3427,9 +3382,11 @@ static uint32 effects_update_actor_masks(void)
         codes[1] = script_header[1];
         codes[2] = script_header[2];
         codes[3] = script_header[3];
-        for (idx = 0; idx < 4; ++idx) {
+        for (idx = 0; idx < 4; ++idx)
+        {
             bit = effect_animation_code_bits[codes[idx]];
-            if (bit) {
+            if (bit)
+            {
                 val = *dst;
                 val |= (1u << (bit & 31)) | 0x80000000;
                 *dst = val;
@@ -3454,11 +3411,11 @@ uint32 effects_reset_pool(void)
     effect_control.active_list.next = &effect_control.active_list;
     effect_control.active_list.prev = &effect_control.active_list;
     effect_control.light_pulse_phase = (uint8)(base & 15);
-    for (idx = 0; idx < EFFECT_SLOT_COUNT; ++idx) {
+    for (idx = 0; idx < EFFECT_SLOT_COUNT; ++idx)
+    {
         EFFECT_SLOT *node = &effect_control.slots[idx];
         uint32 packet_offset = idx * EFFECT_STORAGE_BYTES + 80;
-        XASSERT(storage.data != NULL && packet_offset <= storage.size &&
-            2 * sizeof(*node->packets) <= storage.size - packet_offset);
+        XASSERT(storage.data != NULL && packet_offset <= storage.size && 2 * sizeof(*node->packets) <= storage.size - packet_offset);
         node->pos = (uint32 *)(storage.data + idx * EFFECT_STORAGE_BYTES + 40);
         node->prev_pos = node->pos + 3;
         node->packets = (POLY_FT4 *)(storage.data + packet_offset);
@@ -3551,18 +3508,21 @@ uint32 effects_spawn_type11(uint32 mode)
     pad_queue_animation_rumble(mode, 0);
     slot = mode;
     opponent = actor_routing[slot].reaction_peer;
-    if ((sint16)actor_identity[opponent].character == 17) {
+    if ((sint16)actor_identity[opponent].character == 17)
+    {
         count = 1;
         flags = effect_control.replay_side_mask;
         side_flag = 16 >> (mode & 31);
         effect_control.replay_side_mask = (uint8)(flags | side_flag);
     }
-    for (row = 0; row < count; ++row) {
+    for (row = 0; row < count; ++row)
+    {
         event = effect_allocate(11);
         if (!event)
             return 0xFFFFFFFF;
         opponent = actor_routing[slot].reaction_peer;
-        if ((sint16)actor_identity[opponent].character == 17) {
+        if ((sint16)actor_identity[opponent].character == 17)
+        {
             flags = event->flags;
             event->flags = ((uint8)(flags | 32));
         }
@@ -3587,7 +3547,8 @@ uint32 effects_spawn_type1(const EFFECT_BURST_SPAWN *payload)
     uint32 row, val;
     EFFECT_SLOT *event;
     FUNCTION_MARKER(0x8006E6B8, "SLUS_004.02");
-    for (row = 0; row < 6; ++row) {
+    for (row = 0; row < 6; ++row)
+    {
         event = effect_allocate(1);
         if (!event)
             return 0xFFFFFFFF;
@@ -3610,7 +3571,8 @@ uint32 effects_spawn_type2(const EFFECT_BURST_SPAWN *payload)
     uint32 row, val;
     EFFECT_SLOT *event;
     FUNCTION_MARKER(0x8006E760, "SLUS_004.02");
-    for (row = 0; row < 20; ++row) {
+    for (row = 0; row < 20; ++row)
+    {
         event = effect_allocate(2);
         if (!event)
             return 0xFFFFFFFF;
@@ -3633,7 +3595,8 @@ uint32 effects_spawn_type12(const EFFECT_BURST_SPAWN *payload)
     uint32 row, val;
     EFFECT_SLOT *event;
     FUNCTION_MARKER(0x8006E808, "SLUS_004.02");
-    for (row = 0; row < 6; ++row) {
+    for (row = 0; row < 6; ++row)
+    {
         event = effect_allocate(12);
         if (!event)
             return 0xFFFFFFFF;
@@ -3656,7 +3619,8 @@ uint32 effects_spawn_type13(const EFFECT_BURST_SPAWN *payload)
     uint32 row, val;
     EFFECT_SLOT *event;
     FUNCTION_MARKER(0x8006E8B0, "SLUS_004.02");
-    for (row = 0; row < 20; ++row) {
+    for (row = 0; row < 20; ++row)
+    {
         event = effect_allocate(13);
         if (!event)
             return 0xFFFFFFFF;
@@ -3688,7 +3652,8 @@ static uint32 effects_spawn_type6(const ACTOR_IDENTITY *identity_actor)
     if (frame == animation_record_field(animation, attack_first_frame))
         pad_queue_animation_rumble(((sint32)identity_actor->side), 3);
     SetRotMatrix(&actor_pose_hierarchy[slot].node[2].world.sdk);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         uint32 side = (sint32)identity_actor->side;
         SVECTOR offset = effect_type6_spawn_offsets[side][row];
         ApplyRotMatrix(&offset, &t);
@@ -3700,7 +3665,8 @@ static uint32 effects_spawn_type6(const ACTOR_IDENTITY *identity_actor)
         pos[row][2] += actor_pose_hierarchy[slot].node[2].world.word[7];
     }
     event = effect_allocate(6);
-    if (event) {
+    if (event)
+    {
         frame = (sint32)identity_actor->side;
         flag = event->flags;
         event->flags = ((uint8)(flag | (frame ? 8 : 16)));
@@ -3726,7 +3692,8 @@ static uint32 effects_spawn_type8(const ACTOR_IDENTITY *identity_actor)
     if (frame == animation_record_field(animation, attack_first_frame))
         pad_queue_animation_rumble(((sint32)identity_actor->side), 4);
     SetRotMatrix(&actor_pose_hierarchy[slot].node[2].world.sdk);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         SVECTOR offset = effect_type8_spawn_offsets[row];
         ApplyRotMatrix(&offset, &t);
         pos[row][0] = xport_gte_read_data(9);
@@ -3737,7 +3704,8 @@ static uint32 effects_spawn_type8(const ACTOR_IDENTITY *identity_actor)
         pos[row][2] += actor_pose_hierarchy[slot].node[2].world.word[7];
     }
     event = effect_allocate(8);
-    if (event) {
+    if (event)
+    {
         frame = (sint32)identity_actor->side;
         flag = event->flags;
         event->flags = ((uint8)(flag | (frame ? 8 : 16)));
@@ -3757,7 +3725,8 @@ static uint32 effects_spawn_type10(const ACTOR_IDENTITY *identity_actor, uint32 
     FUNCTION_MARKER(0x8006ECA4, "SLUS_004.02");
     uint32 slot = (uint32)(identity_actor - actor_identity);
     SetRotMatrix(&actor_pose_hierarchy[slot].node[2].world.sdk);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         SVECTOR offset = effect_type10_spawn_offsets[row];
         ApplyRotMatrix(&offset, &t);
         pos[row][0] = xport_gte_read_data(9);
@@ -3796,7 +3765,8 @@ static uint32 effects_spawn_type19(const ACTOR_IDENTITY *identity_actor)
     if (frame != result)
         return result;
     SetRotMatrix(&actor_pose_hierarchy[slot].node[11].world.sdk);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         SVECTOR offset = effect_type19_spawn_offsets[row];
         ApplyRotMatrix(&offset, &t);
         pos[row][0] = xport_gte_read_data(9);

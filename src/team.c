@@ -1,4 +1,5 @@
 #include "game_functions.h"
+#include "hd.h"
 
 static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
 {
@@ -31,16 +32,20 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
     mask = game_settings.character_unlocks;
     sel = team->sel_count;
     mask &= 0x1F7FFF;
-    for (idx = 0; idx < sel; ++idx) {
+    for (idx = 0; idx < sel; ++idx)
+    {
         label = team->fighter[idx] >> 2;
         mask &= ~(1u << (label & 31));
     }
     reserved = 0;
     chosen = 0;
-    if (human && team->total >= 3) {
+    if (human && team->total >= 3)
+    {
         count = 0;
-        for (idx = 0; idx < 22; ++idx) {
-            if (mask & (1 << idx)) {
+        for (idx = 0; idx < 22; ++idx)
+        {
+            if (mask & (1 << idx))
+            {
                 pairs[count].val = score_usage_total(idx);
                 pairs[count].key = idx;
                 ++count;
@@ -48,7 +53,8 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
         }
         if (count)
             game_sort_val_pairs(pairs, count, 1);
-        if (count >= 2) {
+        if (count >= 2)
+        {
             reserved = 1;
             random = random_next_effect();
             label = pairs[(random & 1)].key;
@@ -57,8 +63,10 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
         }
     }
     count = 0;
-    for (idx = 0; idx < 22; ++idx) {
-        if (mask & (1 << idx)) {
+    for (idx = 0; idx < 22; ++idx)
+    {
+        if (mask & (1 << idx))
+        {
             frequency = match_control.session.variant.team.frequency[idx];
             pairs[count].key = idx;
             pairs[count].val = frequency;
@@ -71,7 +79,8 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
     total = team->total;
     needed = total - (sel + reserved);
     delta = 0;
-    do {
+    do
+    {
         threshold = pairs[0].val + delta;
         eligible = 0;
         while (eligible < count && threshold >= pairs[eligible].val)
@@ -82,7 +91,8 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
     for (idx = 0; idx < eligible; ++idx)
         mask |= 1 << (pairs[idx].key & 31);
     count = 0;
-    for (idx = 0; idx < 22; ++idx) {
+    for (idx = 0; idx < 22; ++idx)
+    {
         if (mask & (1 << idx))
             pool[count++] = idx;
     }
@@ -90,7 +100,8 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
     total = team->total;
     sel = team->sel_count;
     missing = total - sel;
-    for (idx = reserved; (sint32)idx < (sint32)missing; ++idx) {
+    for (idx = reserved; (sint32)idx < (sint32)missing; ++idx)
+    {
         random = random_next_effect();
         count = match_control.roster_pool_count;
         choice = random % count;
@@ -102,7 +113,8 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
         pool[choice] = last;
     }
     count = 0;
-    for (idx = 0; idx < 22; ++idx) {
+    for (idx = 0; idx < 22; ++idx)
+    {
         if (chosen & (1 << idx))
             pool[count++] = idx;
     }
@@ -110,8 +122,10 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
     total = team->total;
     sel = team->sel_count;
     costume = team->costume;
-    if (sel < total) {
-        for (idx = sel; idx < total; ++idx) {
+    if (sel < total)
+    {
+        for (idx = sel; idx < total; ++idx)
+        {
             random = random_next_effect();
             count = match_control.roster_pool_count;
             choice = random % count;
@@ -123,8 +137,10 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
             other_count = other->sel_count;
             packed = label * 4 + costume;
             col = 0;
-            for (scan = 0; scan < other_count; ++scan) {
-                if (other->fighter[scan] == packed) {
+            for (scan = 0; scan < other_count; ++scan)
+            {
+                if (other->fighter[scan] == packed)
+                {
                     col = 1;
                     break;
                 }
@@ -135,7 +151,8 @@ static void team_fill_roster(uint32 human, MATCH_TEAM *team, MATCH_TEAM *other)
         }
         total = team->total;
     }
-    for (idx = 0; idx < total; ++idx) {
+    for (idx = 0; idx < total; ++idx)
+    {
         label = team->fighter[idx] >> 2;
         frequency = match_control.session.variant.team.frequency[label];
         match_control.session.variant.team.frequency[label] = (uint16)(frequency + 1);
@@ -157,13 +174,15 @@ uint32 team_init(MATCH_SESSION *state)
     state->variant.team.history_count = (uint8)0;
     for (idx = 0; idx < 16; ++idx)
         state->variant.team.history[15 - idx] = (uint16)0;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         team = &state->variant.team.team[idx];
         other = &state->variant.team.team[(idx + 1) & 1];
         flags = &match_control.human_enabled[idx];
         team->cur_slot = (uint8)0xFF;
         team->next_slot = (uint8)0;
-        if (*flags == 0) {
+        if (*flags == 0)
+        {
             val = other->total;
             team->sel_count = (uint8)0;
             team->total = (uint8)val;
@@ -189,10 +208,12 @@ uint32 team_prepare_match(MATCH_SESSION *state)
     uint32 total;
 
     FUNCTION_MARKER(0x800B09B0, "SLUS_004.02-BNS-logical-00");
-    for (pad = 0; pad < 2; ++pad) {
+    for (pad = 0; pad < 2; ++pad)
+    {
         team = &state->variant.team.team[pad];
         row = team->next_slot;
-        if (row != team->cur_slot) {
+        if (row != team->cur_slot)
+        {
             team->cur_slot = (uint8)row;
             actor_health_clear(pad);
             packed = team->fighter[row];
@@ -207,7 +228,8 @@ uint32 team_prepare_match(MATCH_SESSION *state)
         }
     }
     difficulty = 0;
-    if (state->human_count == 1) {
+    if (state->human_count == 1)
+    {
         pad = state->cpu_side;
         team = &state->variant.team.team[pad];
         difficulty = match_control.difficulty;
@@ -248,7 +270,8 @@ void team_finish_match(MATCH_SESSION *state)
     result = state->result;
     state->variant.team.history[history] = (uint16)result;
     result = state->result;
-    if (result == 1 || result == 2) {
+    if (result == 1 || result == 2)
+    {
         side = state->winner;
         match_rec_win(side);
         other = state->loser;
@@ -256,31 +279,40 @@ void team_finish_match(MATCH_SESSION *state)
         first = entry->next_slot;
         entry->next_slot = (uint8)(first + 1);
         type = state->human_count;
-        if (type == 1) {
+        if (type == 1)
+        {
             other = state->loser;
             human = state->human_side;
-            if (other == human) {
+            if (other == human)
+            {
                 character = match_control.sel_character[(human * 2) >> 1];
                 score_rec_played(character);
             }
-        } else if (type == 2) {
+        }
+        else if (type == 2)
+        {
             side = state->winner;
             other = state->loser;
             character = match_control.sel_character[(side * 2) >> 1];
             opponent = match_control.sel_character[(other * 2) >> 1];
             score_rec_win(character, opponent);
         }
-    } else if (result == 3) {
+    }
+    else if (result == 3)
+    {
         first = state->variant.team.team[1].next_slot;
         second = state->variant.team.team[0].next_slot;
         state->variant.team.team[1].next_slot = (uint8)(first + 1);
         type = state->human_count;
         state->variant.team.team[0].next_slot = (uint8)(second + 1);
-        if (type == 1) {
+        if (type == 1)
+        {
             human = state->human_side;
             character = match_control.sel_character[(human * 2) >> 1];
             score_rec_played(character);
-        } else if (type == 2) {
+        }
+        else if (type == 2)
+        {
             character = match_control.sel_character[0];
             opponent = match_control.sel_character[1];
             score_rec_draw(character, opponent);
@@ -291,24 +323,30 @@ void team_finish_match(MATCH_SESSION *state)
     total = state->variant.team.team[0].total;
     state->variant.team.history_count = (uint8)(history + 1);
     continuing = first < total;
-    if (continuing) {
+    if (continuing)
+    {
         second = state->variant.team.team[1].next_slot;
         total = state->variant.team.team[1].total;
         continuing = second < total;
     }
-    if (continuing) {
+    if (continuing)
+    {
         game_flow.phase = (uint16)2;
         return;
     }
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         entry = &state->variant.team.team[idx];
         first = entry->next_slot;
         total = entry->total;
-        if (first < total) {
+        if (first < total)
+        {
             flags = state->human_mask;
-            if ((flags >> idx) & 1) {
+            if ((flags >> idx) & 1)
+            {
                 result = state->result;
-                if (result != 3) {
+                if (result != 3)
+                {
                     character = match_control.sel_character[(idx * 2) >> 1];
                     score_rec_played(character);
                 }
@@ -340,16 +378,20 @@ uint32 team_draw_round_markers(void)
     FUNCTION_MARKER(0x800B1764, "SLUS_004.02-BNS-logical-00");
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         result = match_control.session.result;
         team = &match_control.session.variant.team.team[side];
-        if (side == 0) {
+        if (side == 0)
+        {
             x = 156;
             step = -9;
             u = 64;
             next_u = 74;
             active = result - 2 < 2;
-        } else {
+        }
+        else
+        {
             x = 202;
             step = 9;
             u = 73;
@@ -360,25 +402,24 @@ uint32 team_draw_round_markers(void)
             continue;
         split = u | ((next_u | 0xF800) << 16) | 0xF800;
         idx = 0;
-        do {
+        do
+        {
             completed = team->next_slot;
-            if (idx < completed || (idx == completed && active)) {
-                packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-                    (x & 0xFFFF) | 0x430000, 0x15000A, 0x7ED1E04A);
+            if (idx < completed || (idx == completed && active))
+            {
+                packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | 0x430000, 0x15000A, 0x7ED1E04A);
                 completed = team->next_slot;
             }
             tex = 0x7ED0;
             if (idx < completed)
                 tex = 0x7ED1;
-            else if (idx == completed && active) {
+            else if (idx == completed && active)
+            {
                 if (!(frame_clock.sampled_tick & 0x10))
                     tex = 0x7ED1;
             }
             right = (x + 10) & 0xFFFF;
-            packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-                (x & 0xFFFF) | 0x400000, right | 0x400000,
-                (x & 0xFFFF) | 0x580000, right | 0x580000,
-                u | (tex << 16) | 0xE000, next_u | 0x1FE000, split);
+            packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, (x & 0xFFFF) | 0x400000, right | 0x400000, (x & 0xFFFF) | 0x580000, right | 0x580000, u | (tex << 16) | 0xE000, next_u | 0x1FE000, split);
             ++idx;
             x += step;
         } while (idx < team->total);

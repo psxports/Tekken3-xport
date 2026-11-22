@@ -104,6 +104,7 @@ uint32 *graphics_game_ordering_entry(const WORK_ORDERING_TABLE *ordering, uint32
 uint32 *graphics_ordering_tag(ACTOR_RESOURCE_INPUT tags, uint32 byte_offset);
 
 void scr_draw_namco_presents(sint32 mode, sint32 fade);
+uint32 scr_append_opaque_backdrop(uint32 *ordering, uint32 packet, uint32 rgb);
 uint32 scr_append_fade(uint32 *ordering, uint32 packet, sint32 level);
 
 uint32 text_pack_decimal(uint32 val);

@@ -10,27 +10,38 @@
 #include "model_resource.h"
 #include "resource_queue.h"
 
-enum { ACTOR_AUX_PROJECT_WORDS = 87 };
+enum
+{
+    ACTOR_AUX_PROJECT_WORDS = 87
+};
 
-typedef struct {
+typedef struct
+{
     uint32 enabled;
     ACTOR_POSE_NODE *node;
     ACTOR_MODEL_RECORD *models[2];
     ACTOR_PACKET_CURSOR packets[2][2];
 } ACTOR_RENDER_PART;
 
-typedef union {
-    struct { uint16 x, depth; };
+typedef union
+{
+    struct
+    {
+        uint16 x, depth;
+    };
+
     uint32 packed;
 } ACTOR_RENDER_SCREEN;
 
 typedef char ACTOR_RENDER_SCREEN_ALIAS[(sizeof(ACTOR_RENDER_SCREEN) == sizeof(uint32) && offsetof(ACTOR_RENDER_SCREEN, x) == 0 && offsetof(ACTOR_RENDER_SCREEN, depth) == sizeof(uint16)) ? 1 : -1];
 
-typedef struct {
+typedef struct
+{
     uint16 cur, target, step;
 } ACTOR_TEXTURE_CHANNEL;
 
-typedef struct {
+typedef struct
+{
     ACTOR_RENDER_PART parts[22];
     ACTOR_AUX_RESOURCE *packet_resource;
     ACTOR_RENDER_SCREEN scr;
@@ -42,20 +53,23 @@ typedef struct {
     uint16 sway_ticks;
 } ACTOR_RENDER_ACTOR;
 
-typedef struct {
+typedef struct
+{
     uint8 enabled;
     uint8 r;
     uint8 g;
     uint8 b;
 } ACTOR_RENDER_TINT;
 
-typedef struct {
+typedef struct
+{
     uint32 scr[128];
     sint16 depth[128];
     uint32 color[128];
 } ACTOR_GEOMETRY_CACHE;
 
-typedef struct {
+typedef struct
+{
     ACTOR_RENDER_ACTOR actor[3];
     ACTOR_GEOMETRY_CACHE geometry_cache;
     uint32 light_color;
@@ -72,6 +86,7 @@ typedef struct {
 extern ACTOR_RENDER_STATE actor_render_state;
 
 MATRIX *actor_render_get_light_matrix(void);
+const MATRIXF *actor_render_get_native_light(void);
 uint32 actor_render_init_lighting(uint32 idx);
 uint32 actor_render_reset_light_pulse(void);
 extern const uint8 actor_light_pulse_orange[3];

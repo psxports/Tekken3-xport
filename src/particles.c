@@ -3,12 +3,17 @@
 
 #include "psx_gpu.h"
 #include "particles.h"
+#include "hd.h"
 #include "game_functions.h"
 
-enum {
-    PARTICLE_TEXTURE_CLUT_X, PARTICLE_TEXTURE_CLUT_Y,
-    PARTICLE_TEXTURE_X, PARTICLE_TEXTURE_Y,
-    PARTICLE_TEXTURE_WIDTH, PARTICLE_TEXTURE_HEIGHT
+enum
+{
+    PARTICLE_TEXTURE_CLUT_X,
+    PARTICLE_TEXTURE_CLUT_Y,
+    PARTICLE_TEXTURE_X,
+    PARTICLE_TEXTURE_Y,
+    PARTICLE_TEXTURE_WIDTH,
+    PARTICLE_TEXTURE_HEIGHT
 };
 
 typedef struct PARTICLE_TEXTURE_VIEW
@@ -31,70 +36,8 @@ const PARTICLE_TEXTURE_CONFIG particle_tex_cfg[3][4] = {
 };
 
 static const PARTICLE_PROFILE particle_profiles[64] = {
-    {30, {255, 128, 0}},
-    {30, {255, 192, 0}},
-    {30, {128, 0, 255}},
-    {30, {255, 255, 0}},
-    {30, {0, 255, 0}},
-    {30, {255, 192, 0}},
-    {30, {0, 255, 255}},
-    {30, {255, 255, 0}},
-    {30, {255, 0, 255}},
-    {22, {0, 192, 255}},
-    {30, {255, 128, 0}},
-    {30, {201, 201, 255}},
-    {30, {0, 255, 0}},
-    {22, {0, 192, 255}},
-    {30, {255, 0, 255}},
-    {30, {0, 255, 64}},
-    {30, {255, 255, 192}},
-    {22, {0, 255, 255}},
-    {30, {255, 192, 0}},
-    {22, {0, 192, 255}},
-    {30, {255, 0, 255}},
-    {22, {255, 255, 255}},
-    {27, {0, 0, 0}},
-    {21, {0, 0, 0}},
-    {25, {0, 0, 0}},
-    {27, {0, 0, 0}},
-    {0, {247, 1, 112}},
-    {0, {16, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {16, {247, 1, 240}},
-    {0, {16, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {0, {0, 0, 0}},
-    {32, {247, 1, 128}},
-    {256, {64, 0, 0}},
-    {48, {247, 1, 152}},
-    {352, {64, 0, 0}},
-    {64, {247, 1, 128}},
-    {448, {64, 0, 0}},
-    {80, {247, 1, 200}},
-    {288, {64, 0, 0}},
-    {0, {0, 0, 228}},
-    {32775, {252, 104, 7}},
-    {26900, {7, 128, 44}},
-    {32775, {68, 105, 7}},
-    {27468, {7, 128, 76}},
-    {32775, {76, 107, 7}},
-    {27468, {7, 128, 76}},
-    {32775, {76, 107, 7}},
-    {27468, {7, 128, 76}},
-    {32775, {76, 107, 7}},
-    {27468, {7, 128, 92}},
-    {32775, {6, 0, 12}},
-    {6, {12, 0, 39}},
-    {6, {12, 0, 6}},
+    {30, {255, 128, 0}}, {30, {255, 192, 0}}, {30, {128, 0, 255}}, {30, {255, 255, 0}}, {30, {0, 255, 0}}, {30, {255, 192, 0}}, {30, {0, 255, 255}}, {30, {255, 255, 0}}, {30, {255, 0, 255}}, {22, {0, 192, 255}}, {30, {255, 128, 0}}, {30, {201, 201, 255}}, {30, {0, 255, 0}},   {22, {0, 192, 255}}, {30, {255, 0, 255}}, {30, {0, 255, 64}}, {30, {255, 255, 192}}, {22, {0, 255, 255}}, {30, {255, 192, 0}}, {22, {0, 192, 255}},    {30, {255, 0, 255}},   {22, {255, 255, 255}}, {27, {0, 0, 0}},       {21, {0, 0, 0}},       {25, {0, 0, 0}},       {27, {0, 0, 0}},       {0, {247, 1, 112}},    {0, {16, 0, 0}},       {0, {0, 0, 0}},        {0, {0, 0, 0}},      {0, {0, 0, 0}},   {0, {0, 0, 0}},
+    {0, {0, 0, 0}},      {0, {0, 0, 0}},      {16, {247, 1, 240}}, {0, {16, 0, 0}},     {0, {0, 0, 0}},    {0, {0, 0, 0}},      {0, {0, 0, 0}},      {0, {0, 0, 0}},      {0, {0, 0, 0}},      {0, {0, 0, 0}},      {32, {247, 1, 128}}, {256, {64, 0, 0}},     {48, {247, 1, 152}}, {352, {64, 0, 0}},   {64, {247, 1, 128}}, {448, {64, 0, 0}},  {80, {247, 1, 200}},   {288, {64, 0, 0}},   {0, {0, 0, 228}},    {32775, {252, 104, 7}}, {26900, {7, 128, 44}}, {32775, {68, 105, 7}}, {27468, {7, 128, 76}}, {32775, {76, 107, 7}}, {27468, {7, 128, 76}}, {32775, {76, 107, 7}}, {27468, {7, 128, 76}}, {32775, {76, 107, 7}}, {27468, {7, 128, 92}}, {32775, {6, 0, 12}}, {6, {12, 0, 39}}, {6, {12, 0, 6}},
 };
 
 static const PARTICLE_PROFILE *particle_profile_at(uint32 offset)
@@ -122,17 +65,20 @@ uint32 particles_init(const ACTOR_IDENTITY *first, const ACTOR_IDENTITY *second)
     FUNCTION_MARKER(0x8007641C, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_second = second;
     const ACTOR_IDENTITY *identity_first = first;
-    if ((sint16)game_flow.scr == 6) {
+    if ((sint16)game_flow.scr == 6)
+    {
         particle_system.profile_sources[0] = (PARTICLE_PROFILE_REFERENCE){&particle_profiles[9], 0x80027986};
         particle_system.profile_sources[4] = (PARTICLE_PROFILE_REFERENCE){&particle_profiles[4], 0x80027968};
     }
-    else {
+    else
+    {
         key = (sint16)identity_first->character;
         particle_system.profile_sources[0] = (PARTICLE_PROFILE_REFERENCE){particle_profile_at(key * 6), 0x80027950 + key * 6};
         key = (sint16)identity_second->character;
         particle_system.profile_sources[4] = (PARTICLE_PROFILE_REFERENCE){particle_profile_at(key * 6), 0x80027950 + key * 6};
     }
-    if (match_control.session.mode == 8) {
+    if (match_control.session.mode == 8)
+    {
         const ACTOR_IDENTITY *object = force_opponent_actor(0);
         key = (sint16)object->character;
         particle_system.profile_sources[8] = (PARTICLE_PROFILE_REFERENCE){particle_profile_at(key * 6), 0x80027950 + key * 6};
@@ -143,8 +89,10 @@ uint32 particles_init(const ACTOR_IDENTITY *first, const ACTOR_IDENTITY *second)
         particle_system.profile_sources[12 + idx] = (PARTICLE_PROFILE_REFERENCE){&particle_profiles[22 + idx], 0x800279D4 + idx * 6};
     particle_system.profile_sources[14] = (PARTICLE_PROFILE_REFERENCE){&particle_profiles[23], 0x800279DA};
     particle_system.idx = 0;
-    for (row = 0; row < 2; ++row) {
-        for (idx = 0; idx < 3; ++idx) {
+    for (row = 0; row < 2; ++row)
+    {
+        for (idx = 0; idx < 3; ++idx)
+        {
             POLY_FT4 *packet = &particle_system.packets[row][idx];
             particle_system.items[idx].age = 0;
             setPolyFT4(packet);
@@ -190,8 +138,7 @@ uint32 particle_init(PARTICLE *particle, uint32 bank, uint32 variant)
     profile_offset = bank * 16 + variant * 4;
     profile_src = particle_profile_reference(profile_offset);
     particle->phase = 0;
-    val = profile_src.native ? profile_src.native->frames :
-        particle_profile_frames(profile_src.encoded - 0x80027950);
+    val = profile_src.native ? profile_src.native->frames : particle_profile_frames(profile_src.encoded - 0x80027950);
     particle->width = 32;
     particle->height = 32;
     size = (sint16)particle->width;
@@ -245,25 +192,35 @@ uint32 particles_spawn(uint32 mode, uint32 kind, const uint32 *payload, uint32 f
     PARTICLE *particle;
     EFFECT_BURST_SPAWN burst;
     FUNCTION_MARKER(0x80076884, "SLUS_004.02");
-    if (kind & 0x80) {
+    if (kind & 0x80)
+    {
         idx = kind & 0x7F;
         if (idx >= 16)
             return 0x80020000;
-        if (idx == 0 || idx == 1 || idx == 3 || idx == 4) {
+        if (idx == 0 || idx == 1 || idx == 3 || idx == 4)
+        {
             burst.pos[0] = payload[0];
             burst.pos[1] = payload[1];
             burst.pos[2] = payload[2];
             burst.angle[0] = (uint16)payload[4];
             burst.angle[1] = (uint16)(payload[4] >> 16);
         }
-        switch (idx) {
-        case 0: return effects_spawn_type1(&burst);
-        case 1: return effects_spawn_type2(&burst);
-        case 2: return effects_spawn_type11(mode);
-        case 3: return effects_spawn_type12(&burst);
-        case 4: return effects_spawn_type13(&burst);
-        case 15: return effects_spawn_ball_selector(mode);
-        default: return 0x80020000;
+        switch (idx)
+        {
+            case 0:
+                return effects_spawn_type1(&burst);
+            case 1:
+                return effects_spawn_type2(&burst);
+            case 2:
+                return effects_spawn_type11(mode);
+            case 3:
+                return effects_spawn_type12(&burst);
+            case 4:
+                return effects_spawn_type13(&burst);
+            case 15:
+                return effects_spawn_ball_selector(mode);
+            default:
+                return 0x80020000;
         }
     }
     XASSERT(mode < 4 && kind < 4);
@@ -277,12 +234,13 @@ uint32 particles_spawn(uint32 mode, uint32 kind, const uint32 *payload, uint32 f
     if ((sint16)counter >= 3)
         particle_system.idx = 0;
     particle_init(particle, mode, kind);
+    hd_restart_particle(idx);
     particle->age = 1;
-    if ((sint32)mode < 3) {
+    if ((sint32)mode < 3)
+    {
         uint32 profile_offset = (mode << 4) + (kind << 2);
         PARTICLE_PROFILE_REFERENCE profile_src = particle_profile_reference(profile_offset);
-        const PARTICLE_PROFILE *profile = profile_src.native ? profile_src.native :
-            particle_profile_at(profile_src.encoded - 0x80027950);
+        const PARTICLE_PROFILE *profile = profile_src.native ? profile_src.native : particle_profile_at(profile_src.encoded - 0x80027950);
         actor_render_start_light_pulse(payload, particle_profile_color(profile));
     }
     val = payload[0];
@@ -291,20 +249,24 @@ uint32 particles_spawn(uint32 mode, uint32 kind, const uint32 *payload, uint32 f
     particle->pos.y = ((uint32)(val << 7));
     val = payload[2];
     particle->pos.z = ((uint32)(val << 7));
-    if (!flags) {
+    if (!flags)
+    {
         x = (sint32)halves[8];
         y = (sint32)halves[9];
         z = (sint32)halves[10];
         len = geometry_gte_sq_root(x * x + y * y + z * z);
     }
-    if (len) {
+    if (len)
+    {
         val = (uint32)(sint32)halves[8] * 6400;
         particle->velocity.x = ((uint32)((uint32)((sint64)(sint32)val / (sint32)len)));
         val = (uint32)(sint32)halves[9] * 6400;
         particle->velocity.y = ((uint32)((uint32)((sint64)(sint32)val / (sint32)len)));
         val = (uint32)(sint32)halves[10] * 6400;
         particle->velocity.z = ((uint32)((uint32)((sint64)(sint32)val / (sint32)len)));
-    } else {
+    }
+    else
+    {
         particle->velocity.z = ((uint32)(0));
         particle->velocity.y = ((uint32)(0));
         particle->velocity.x = ((uint32)(0));
@@ -337,7 +299,7 @@ void particles_emit_variant(uint32 first, const uint32 *second)
     attack_history_rec_event(3, first, second);
 }
 
-uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *packets, uint32 flags)
+uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *packets, uint32 flags, uint32 hd_first)
 {
     SVECTOR vertex = {0, 0, 0, 0};
     uint32 scr, row = 0, finished = 1;
@@ -350,18 +312,23 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
     FUNCTION_MARKER(0x80076E70, "SLUS_004.02");
     if ((sint32)count <= 0)
         return 1;
-    do {
+    do
+    {
         particle = particles;
-        if ((sint16)particle->age > 0) {
+        if ((sint16)particle->age > 0)
+        {
             y = particle->pos.y;
             if ((sint32)y >= -31999)
                 y = -32000;
             x = particle->pos.x;
             particle->pos.y = ((uint32)(y));
             z = particle->pos.z;
+            if (!frame_clock.catch_up_frame)
+                hd_capture_particle(hd_first + row, particle, &camera_state.matrix.data, packets, frame_clock.draw_bank, flags);
             camera_apply_gte_origin(((sint32)x / 128), (uint32)((sint32)y / 128), (uint32)((sint32)z / 128));
             depth = geometry_project_point_quarter_depth(&vertex, &scr);
-            if (depth) {
+            if (depth)
+            {
                 divisor = depth << 2;
                 val = (uint32)(sint16)particle->width * 11787;
                 width = ((sint64)(sint32)val / (sint32)divisor);
@@ -402,7 +369,8 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
                 u = (val << 16) >> 14;
                 val = (sint16)particle->v;
                 v = ((sint32)val % 256);
-                if ((sint16)particle->flip_u) {
+                if ((sint16)particle->flip_u)
+                {
                     val = (uint8)particle->width;
                     poly->p[0].uv.v = (uint8)v;
                     poly->p[1].uv.u = (uint8)u;
@@ -413,7 +381,9 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
                     val = (uint8)particle->height;
                     poly->p[3].uv.u = (uint8)u;
                     poly->p[2].uv.v = (uint8)(val + v - 1);
-                } else {
+                }
+                else
+                {
                     poly->p[0].uv.u = (uint8)u;
                     poly->p[0].uv.v = (uint8)v;
                     val = (uint8)particle->width;
@@ -428,11 +398,13 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
                 val = (uint8)particle->height;
                 poly->p[3].uv.v = (uint8)(val + v - 1);
                 color = 128;
-                if ((sint16)particle->blend_mode == 1) {
+                if ((sint16)particle->blend_mode == 1)
+                {
                     val = (sint16)particle->age;
                     second = (sint16)particle->duration;
                     val = val - second + 10;
-                    if ((sint32)val > 0) {
+                    if ((sint32)val > 0)
+                    {
                         val *= 39321;
                         color = (uint32)-128 - (uint32)((sint32)val / 4096);
                     }
@@ -444,7 +416,8 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
                 if (!val)
                     AddPrim(graphics_game_ordering_entry(work_memory.ordering_table, offset >> 2), poly);
             }
-            if (flags & 1) {
+            if (flags & 1)
+            {
                 val = particle->velocity.x;
                 second = particle->velocity.y;
                 val = ((sint32)(val * 118) >> 7);
@@ -465,7 +438,8 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
                 particle->pos.z = ((uint32)(z + velocity_z));
                 counter = particle->phase + 1;
                 particle->phase = (uint16)counter;
-                if ((sint32)(counter << 16) > 0) {
+                if ((sint32)(counter << 16) > 0)
+                {
                     particle->phase = 0;
                     age = particle->age;
                     u = particle->u;
@@ -476,14 +450,16 @@ uint32 particles_update_and_draw(uint32 count, PARTICLE *particles, POLY_FT4 *pa
                     limit = (sint16)particle->column_count;
                     ++cursor;
                     particle->column = (uint16)cursor;
-                    if ((sint16)cursor >= (sint32)limit) {
+                    if ((sint16)cursor >= (sint32)limit)
+                    {
                         v = particle->v;
                         step = particle->height;
                         cursor = particle->row + 1;
                         particle->row = (uint16)cursor;
                         particle->v = (uint16)(v + step);
                         limit = (sint16)particle->row_count;
-                        if ((sint16)cursor >= (sint32)limit) {
+                        if ((sint16)cursor >= (sint32)limit)
+                        {
                             val = particle->u_step;
                             second = particle->column_count;
                             base = particle->v_base;
@@ -517,7 +493,7 @@ uint32 particles_tick(uint32 update)
     uint32 bank;
     FUNCTION_MARKER(0x8007745C, "SLUS_004.02");
     bank = frame_clock.draw_bank;
-    return particles_update_and_draw(PARTICLE_COUNT, particle_system.items, particle_system.packets[bank], update != 0);
+    return particles_update_and_draw(PARTICLE_COUNT, particle_system.items, particle_system.packets[bank], update != 0, 0);
 }
 
 void particles_reset_history(void)
@@ -535,7 +511,7 @@ void particles_update_history(void)
     uint32 bank;
     FUNCTION_MARKER(0x80077524, "SLUS_004.02");
     bank = frame_clock.draw_bank;
-    particles_update_and_draw(PARTICLE_COUNT, particle_system.items, particle_system.packets[bank], 1);
+    particles_update_and_draw(PARTICLE_COUNT, particle_system.items, particle_system.packets[bank], 1, 0);
     attack_history_advance();
 }
 
@@ -578,7 +554,8 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
     column = (uint32)(remainder_x < 0 ? remainder_x + 7 : remainder_x) >> 3;
     row = (uint32)(remainder_y < 0 ? remainder_y + 31 : remainder_y) >> 5;
     count = (sint16)particle_profile_frames(profile_offset);
-    while ((sint32)idx < count) {
+    while ((sint32)idx < count)
+    {
         TIM_RESOURCE_IMAGE tim;
         uint32 rec_origin = src;
         uint32 width;
@@ -589,22 +566,22 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
         uint32 clut_size;
         uint32 consumed;
 
-        if (native_data && native_size >= 8) {
+        if (native_data && native_size >= 8)
+        {
             uint32 magic;
             memcpy(&magic, native_data, sizeof(magic));
-            if (magic == 16 && gpu_read_tim_body(native_data + 4, native_size - 4, &decoded) && decoded.clut_data) {
+            if (magic == 16 && gpu_read_tim_body(native_data + 4, native_size - 4, &decoded) && decoded.clut_data)
+            {
                 uint32 clut_offset = (uint32)(decoded.clut_data - native_data);
                 uint32 image_offset = (uint32)(decoded.pixel_data - native_data);
                 uint32 image_size;
-                uint32 clut_bytes = decoded.clut.w > 0 && decoded.clut.h > 0
-                    ? (uint32)decoded.clut.w * (uint32)decoded.clut.h * 2 : 0;
-                uint32 image_bytes = decoded.pixels.w > 0 && decoded.pixels.h > 0
-                    ? (uint32)decoded.pixels.w * (uint32)decoded.pixels.h * 2 : 0;
+                uint32 clut_bytes = decoded.clut.w > 0 && decoded.clut.h > 0 ? (uint32)decoded.clut.w * (uint32)decoded.clut.h * 2 : 0;
+                uint32 image_bytes = decoded.pixels.w > 0 && decoded.pixels.h > 0 ? (uint32)decoded.pixels.w * (uint32)decoded.pixels.h * 2 : 0;
 
                 memcpy(&image_size, decoded.pixel_data - 12, sizeof(image_size));
                 image_size &= 0xFFFFFFFC;
-                if (image_size >= 12 && image_size <= native_size - (image_offset - 12) &&
-                    clut_bytes <= native_size - clut_offset && image_bytes <= native_size - image_offset) {
+                if (image_size >= 12 && image_size <= native_size - (image_offset - 12) && clut_bytes <= native_size - clut_offset && image_bytes <= native_size - image_offset)
+                {
                     native_rec = 1;
                     tim.mode = decoded.mode;
                     tim.clut_rect = (PSX_RECT *)(decoded.clut_data - 8);
@@ -614,14 +591,16 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
                 }
             }
         }
-        if (!native_rec) {
+        if (!native_rec)
+        {
             ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
             uint32 offset = src - storage.address;
 
             XASSERT(storage.data != NULL && offset <= storage.size);
             tim_read((ACTOR_RESOURCE_INPUT){storage.data + offset, src, storage.size - offset}, &tim);
         }
-        if (!idx) {
+        if (!idx)
+        {
             tim.clut_rect->x = ((uint16)(cfg->clut_x));
             tim.clut_rect->y = ((uint16)(cfg->clut_y));
             tim_upload(tim.clut_rect, tim.pal_src);
@@ -629,6 +608,7 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
         }
         tim.img_rect->x = ((uint16)(x));
         tim.img_rect->y = ((uint16)(y));
+        hd_texture_image(tim.img_rect, tim.mode);
         tim_upload(tim.img_rect, tim.pix_src);
         DrawSync(0);
         ++column;
@@ -636,14 +616,16 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
         width = (uint16)tim.img_rect->w;
         step = cfg->width;
         x += width;
-        if ((sint16)column >= (stride_x < 0 ? stride_x + 7 : stride_x) >> 3) {
+        if ((sint16)column >= (stride_x < 0 ? stride_x + 7 : stride_x) >> 3)
+        {
             uint32 height;
             ++row;
             height = (uint16)tim.img_rect->h;
             stride_y = (sint16)cfg->height;
             y += height;
             column = 0;
-            if ((sint16)row >= (stride_y < 0 ? stride_y + 31 : stride_y) >> 5) {
+            if ((sint16)row >= (stride_y < 0 ? stride_y + 31 : stride_y) >> 5)
+            {
                 row = 0;
                 y = base_y;
                 base_x += step;
@@ -665,11 +647,14 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
         len &= 0xFFFFFFFC;
         count = (sint16)particle_profile_frames(profile_offset);
         src += len;
-        if (native_rec && (uint64)8 + clut_size + len <= native_size) {
+        if (native_rec && (uint64)8 + clut_size + len <= native_size)
+        {
             consumed = 8 + clut_size + len;
             native_data += consumed;
             native_size -= consumed;
-        } else {
+        }
+        else
+        {
             native_data = NULL;
             native_size = 0;
         }
@@ -679,8 +664,7 @@ uint32 particles_upload_actor_texs(sint32 actor, sint32 kind, RESOURCE_ARCHIVE_S
 
 static PARTICLE_PROFILE_REFERENCE particle_profile_reference(uint32 byte_offset)
 {
-    XASSERT(byte_offset / sizeof(uint32) < sizeof(particle_system.profile_sources) / sizeof(particle_system.profile_sources[0]) &&
-        byte_offset % sizeof(uint32) == 0);
+    XASSERT(byte_offset / sizeof(uint32) < sizeof(particle_system.profile_sources) / sizeof(particle_system.profile_sources[0]) && byte_offset % sizeof(uint32) == 0);
     return particle_system.profile_sources[byte_offset / sizeof(uint32)];
 }
 

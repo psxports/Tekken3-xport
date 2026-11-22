@@ -70,7 +70,7 @@ uint32 game_save_draw_notice(void)
     text_render_native(game_save_state.notice_text, color, 1, 80, 240);
     packet = work_memory.packet_cursor;
     ordering_entry = graphics_ui_ordering_entry(28);
-    work_memory.packet_cursor = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60000000, 0, 0x01E00170);
+    work_memory.packet_cursor = scr_append_opaque_backdrop(ordering_entry, packet, 0);
     return 1;
 }
 

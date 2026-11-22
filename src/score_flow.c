@@ -1288,7 +1288,7 @@ wait_for_card:
     }
     ordering = graphics_ui_ordering_entry(0);
     packet = work_memory.packet_cursor;
-    packet = graphics_append_native_three_word_packet(ordering, packet, 0x60000000, 0, 0x01E00170);
+    packet = scr_append_opaque_backdrop(ordering, packet, 0);
     work_memory.packet_cursor = packet;
 }
 
@@ -1606,7 +1606,7 @@ phase_nine:
     case 0:
         ordering = graphics_ui_ordering_entry(0);
         packet = work_memory.packet_cursor;
-        packet = graphics_append_native_three_word_packet(ordering, packet, 0x60000000, 0, 0x01E00170);
+        packet = scr_append_opaque_backdrop(ordering, packet, 0);
         work_memory.packet_cursor = packet;
         break;
     case 1:

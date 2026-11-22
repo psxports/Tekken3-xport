@@ -1,16 +1,19 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "render_scratch.h"
 #include "hud.h"
 #include "game_functions.h"
+#include "hd.h"
+#include "psx_gpu.h"
 
 static uint32 hud_draw_match_wins(uint32 wins, uint32 x, uint32 y);
 static void hud_draw_survival_place(uint32 count, uint32 x, uint32 y);
 static uint32 hud_draw_arcade_stage_clock(uint32 round, uint32 elapsed, uint32 x, uint32 y);
 
-static const uint16 hud_portrait_cluts[4] = { 0x7F10, 0x7F12, 0x7F14, 0x7F16 };
+static const uint16 hud_portrait_cluts[4] = {0x7F10, 0x7F12, 0x7F14, 0x7F16};
 
-static const uint16 hud_label_cluts[4] = { 0x7F11, 0x7F13, 0x7F15, 0x7F17 };
+static const uint16 hud_label_cluts[4] = {0x7F11, 0x7F13, 0x7F15, 0x7F17};
 
 typedef struct HUD_PORTRAIT_LAYOUT
 {
@@ -24,7 +27,7 @@ static const HUD_PORTRAIT_LAYOUT hud_portrait_layouts[HUD_SIDE_COUNT] = {
     {354, 66, 0x00000040},
 };
 
-static const uint32 hud_round_win_texs[2] = { 0x7F18A8F0, 0x7F19A8F0 };
+static const uint32 hud_round_win_texs[2] = {0x7F18A8F0, 0x7F19A8F0};
 
 static const uint8 hud_mode_text_800b0624[5] = " 1ST";
 static const uint8 hud_mode_text_800b061c[5] = " 2ND";
@@ -66,15 +69,15 @@ static const uint8 hud_force_score_format[20] = "%c%f%H%VSCORE %c%8D";
 
 static const uint8 hud_force_rec_format[23] = "%c%f%H%VHI-SCORE %c%8D";
 
-static const sint16 hud_banner_x[2] = { 19, 208 };
+static const sint16 hud_banner_x[2] = {19, 208};
 
-static const sint16 hud_banner_name_x[2] = { 92, 284 };
+static const sint16 hud_banner_name_x[2] = {92, 284};
 
 static const HUD_STREAK_LAYOUT hud_streak_layouts[4] = {
-    { hud_streak_format_0, { 12, 291 } },
-    { hud_streak_format_1, { 12, 278 } },
-    { hud_streak_format_2, { 12, 265 } },
-    { hud_streak_format_3, { 12, 252 } },
+    {hud_streak_format_0, {12, 291}},
+    {hud_streak_format_1, {12, 278}},
+    {hud_streak_format_2, {12, 265}},
+    {hud_streak_format_3, {12, 252}},
 };
 
 static const uint8 hud_match_wins_text_0[9] = " WIN:%1d";
@@ -87,7 +90,7 @@ static const uint8 hud_match_wins_text_3[9] = "WINS:%3d";
 
 static const uint8 hud_match_wins_text_4[9] = "WINS:%4d";
 
-static const uint8 *const hud_match_wins_text[5] = { hud_match_wins_text_0, hud_match_wins_text_1, hud_match_wins_text_2, hud_match_wins_text_3, hud_match_wins_text_4 };
+static const uint8 *const hud_match_wins_text[5] = {hud_match_wins_text_0, hud_match_wins_text_1, hud_match_wins_text_2, hud_match_wins_text_3, hud_match_wins_text_4};
 
 static const uint8 hud_intro_numbered_round[18] = "%c%f%H%VROUND %1x";
 static const uint8 hud_intro_final_round[20] = "%c%f%H%VFINAL ROUND";
@@ -127,10 +130,55 @@ uint32 hud_reset_health_bars(void)
 {
     uint32 idx;
     FUNCTION_MARKER(0x8004E238, "SLUS_004.02");
-    for (idx = 0; idx < HUD_SIDE_COUNT; ++idx) {
+    for (idx = 0; idx < HUD_SIDE_COUNT; ++idx)
+    {
         hud_state.health_bar[idx] = (HUD_HEALTH_BAR){0};
     }
     return 0;
+}
+
+static uint32 hud_native_empty_tags[2][3][3][3];
+
+void hud_capture_native_segment(uint32 kind, uint32 side, uint32 segment, const void *packet, uint32 *ordering, const HUD_NATIVE_BAR *before, const HUD_NATIVE_BAR *current, uint32 color, uint16 clut)
+{
+    float a[4][2], b[4][2];
+    float old_left = before->forward ? before->origin + before->boundary[segment] : before->origin - before->boundary[segment + 1];
+    float new_left = current->forward ? current->origin + current->boundary[segment] : current->origin - current->boundary[segment + 1];
+    float old_width = before->boundary[segment + 1] - before->boundary[segment];
+    float new_width = current->boundary[segment + 1] - current->boundary[segment];
+
+    if ((!packet && old_width == 0.0f) || (packet && old_left == new_left && old_width == new_width))
+        return;
+    for (uint32 corner = 0; corner < 4; ++corner)
+    {
+        a[corner][0] = old_left + ((corner & 1) ? old_width : 0.0f);
+        a[corner][1] = before->y + ((corner & 2) ? 24.0f : 0.0f);
+        b[corner][0] = new_left + ((corner & 1) ? new_width : 0.0f);
+        b[corner][1] = current->y + ((corner & 2) ? 24.0f : 0.0f);
+    }
+    if (packet)
+    {
+        hd_ui_vertices_motion(packet, a, b);
+    }
+    else
+    {
+        if (!gpu_register_packet_range(hud_native_empty_tags, sizeof(hud_native_empty_tags)))
+            abort();
+        HD_UI_PRIMITIVE source = {.packet = &hud_native_empty_tags[frame_clock.draw_bank][kind][side][segment], .bytes = sizeof(uint32), .count = 4, .flags = (uint8)(((color >> 24) & 3) | GPU_DRAW_TEXTURE), .page = 13, .clut = clut, .page_explicit = 1, .anchor = 0};
+
+        for (uint32 corner = 0; corner < 4; ++corner)
+        {
+            source.colors[corner] = color;
+            source.uv[corner][0] = (corner & 1) ? 233.0f : 232.0f;
+            source.uv[corner][1] = (corner & 2) ? 192.0f : 168.0f;
+            for (uint32 axis = 0; axis < 2; ++axis)
+            {
+                source.xy[corner][axis] = b[corner][axis];
+                source.corner_motion[corner][axis] = a[corner][axis] - b[corner][axis];
+            }
+        }
+        hd_capture_ui_marker(&source, ordering);
+    }
 }
 
 static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint32 second_val, uint32 second_maximum)
@@ -141,7 +189,8 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
     FUNCTION_MARKER(0x8004E274, "SLUS_004.02");
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (row = 0; row < HUD_SIDE_COUNT; ++row) {
+    for (row = 0; row < HUD_SIDE_COUNT; ++row)
+    {
         HUD_HEALTH_BAR *bar = &hud_state.health_bar[row];
         const HUD_HEALTH_BAR_PLACEMENT *placement = &hud_health_bar_placements[row];
         uint32 val = row ? second_val : first_val;
@@ -150,6 +199,7 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
         sint32 cur = bar->cur;
         uint32 cached = bar->val;
         sint32 trailing = bar->trailing;
+        sint32 old_cur = cur, old_trailing = trailing;
         uint32 segs[3];
         uint32 x;
         uint32 y;
@@ -157,7 +207,8 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
         uint32 top;
         uint32 bottom;
         uint32 seg;
-        if (cached != val) {
+        if (cached != val)
+        {
             sint32 divisor = (sint32)maximum / 152;
             uint32 numerator;
             bar->val = val;
@@ -175,11 +226,14 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
             trailing -= (trailing - cur + 15) >> 4;
         else
             trailing = cur;
-        if (cur < target) {
+        if (cur < target)
+        {
             cur += 3;
             if (target < cur)
                 cur = target;
-        } else {
+        }
+        else
+        {
             cur = target;
         }
         if (trailing < cur)
@@ -192,10 +246,8 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
         segs[2] = 152 - (uint32)trailing;
         x = placement->x;
         y = placement->y;
-        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-            x | (y << 16), 0x00180006, 0x7EDEA8E0);
-        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-            ((x + 150) & 0xFFFF) | (y << 16), 0x00180006, 0x7EDEA8EA);
+        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, x | (y << 16), 0x00180006, 0x7EDEA8E0);
+        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, ((x + 150) & 0xFFFF) | (y << 16), 0x00180006, 0x7EDEA8EA);
         if (placement->forward == 1)
             cursor = placement->x + 2;
         else
@@ -203,26 +255,35 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
         y = placement->y;
         top = y << 16;
         bottom = (y + 24) << 16;
-        for (seg = 0; seg < 3; ++seg) {
+        HUD_NATIVE_BAR before = {(float)cursor, (float)y, {0, (float)old_cur, (float)old_trailing, 152.0f}, placement->forward == 1};
+        HUD_NATIVE_BAR current = {(float)cursor, (float)y, {0, (float)cur, (float)trailing, 152.0f}, placement->forward == 1};
+
+        for (seg = 0; seg < 3; ++seg)
+        {
             uint32 len = segs[seg];
-            if (len) {
+            const void *native_packet = NULL;
+            if (len)
+            {
                 uint32 left;
                 uint32 right;
                 uint32 pal;
-                if (placement->forward == 1) {
+                if (placement->forward == 1)
+                {
                     left = cursor;
                     cursor += len;
-                } else {
+                }
+                else
+                {
                     cursor -= len;
                     left = cursor;
                 }
                 right = (left + len) & 0xFFFF;
                 left &= 0xFFFF;
                 pal = seg == 0 ? 0x7EDC : seg == 1 ? 0x7EDD : 0x7EDE;
-                packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-                    left | top, right | top, left | bottom, right | bottom,
-                    (pal << 16) | 0xA8E8, 0x000DA8E9, 0xC0E9C0E8);
+                packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, (pal << 16) | 0xA8E8, 0x000DA8E9, 0xC0E9C0E8);
+                native_packet = ui_packet_read(packet - sizeof(POLY_FT4), sizeof(POLY_FT4));
             }
+            hud_capture_native_segment(0, row, seg, native_packet, ordering, &before, &current, 0x2dffffff, (uint16)(seg == 0 ? 0x7edc : seg == 1 ? 0x7edd : 0x7ede));
         }
     }
     work_memory.packet_cursor = packet;
@@ -238,16 +299,14 @@ typedef struct
 } BALL_POWER_GAUGE;
 
 static BALL_POWER_GAUGE ball_power_gauges[2];
-static const uint16 ball_power_layout[2][3] = {
-    { 1, 10, 434 },
-    { 0, 278, 434 }
-};
+static const uint16 ball_power_layout[2][3] = {{1, 10, 434}, {0, 278, 434}};
 
 void hud_prepare_portraits(uint32 first_character, uint32 first_variant, uint32 second_character, uint32 second_variant)
 {
     uint32 row;
     FUNCTION_MARKER(0x8004E79C, "SLUS_004.02");
-    for (row = 0; row < HUD_SIDE_COUNT; ++row) {
+    for (row = 0; row < HUD_SIDE_COUNT; ++row)
+    {
         uint32 character = row ? second_character : first_character;
         uint32 variant = row ? second_variant : first_variant;
         const ACTOR_CHARACTER_RECORD *resource = actor_get_character_rec(character, variant);
@@ -270,7 +329,8 @@ static uint32 hud_draw_portraits(void)
     FUNCTION_MARKER(0x8004E8B4, "SLUS_004.02");
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (row = 0; row < HUD_SIDE_COUNT; ++row) {
+    for (row = 0; row < HUD_SIDE_COUNT; ++row)
+    {
         uint32 x = hud_portrait_layouts[row].x;
         uint32 y = hud_portrait_layouts[row].y;
         uint32 tex = hud_state.portrait[row].tex;
@@ -283,8 +343,7 @@ static uint32 hud_draw_portraits(void)
         uint32 variant;
         if (row)
             x -= (uint32)width;
-        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-            (x & 0xFFFF) | (y << 16), ((uint32)width & 0xFFFF) | 0x00100000, tex);
+        packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | (y << 16), ((uint32)width & 0xFFFF) | 0x00100000, tex);
         packet = graphics_append_native_draw_mode(ordering, packet, hud_state.portrait[row].tex_page);
         left = (x - 4) & 0xFFFF;
         top = (y + 9) << 16;
@@ -292,9 +351,7 @@ static uint32 hud_draw_portraits(void)
         variant = hud_state.portrait[row].variant;
         pal = hud_label_cluts[variant];
         bottom = (y + 19) << 16;
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | top, right | top, left | bottom, right | bottom,
-            (pal << 16) | 0xA8DC, 0x000DA8DE, 0xB2DEB2DC);
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, (pal << 16) | 0xA8DC, 0x000DA8DE, 0xB2DEB2DC);
     }
     work_memory.packet_cursor = packet;
     return 0x800B0000;
@@ -316,25 +373,30 @@ static uint32 hud_draw_round_wins(uint32 first, uint32 second)
     FUNCTION_MARKER(0x8004E594, "SLUS_004.02");
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (row = 0; row < HUD_SIDE_COUNT; ++row) {
+    for (row = 0; row < HUD_SIDE_COUNT; ++row)
+    {
         uint32 x = row ? 202 : 151;
         uint32 step = row ? 14 : (uint32)-14;
         uint32 wins = row ? second : first;
         uint32 slot = 0;
-        if (round_state.wins_required) {
-            do {
+        if (round_state.wins_required)
+        {
+            do
+            {
                 uint32 empty;
                 uint32 tex;
-                if ((sint32)slot >= (sint32)wins) {
+                if ((sint32)slot >= (sint32)wins)
+                {
                     empty = 1;
-                } else {
+                }
+                else
+                {
                     empty = 0;
                     if (slot == wins - 1 && hud_state.prev_wins[row] != wins)
                         empty = (frame_clock.sampled_tick & 0x10) != 0;
                 }
                 tex = hud_round_win_texs[empty];
-                packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-                    (x & 0xFFFF) | 0x00460000, 0x0012000F, tex);
+                packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | 0x00460000, 0x0012000F, tex);
                 x += step;
                 ++slot;
             } while ((sint32)slot < (sint32)round_state.wins_required);
@@ -351,7 +413,8 @@ void hud_update_streak(void)
     FUNCTION_MARKER(0x8004EA60, "SLUS_004.02");
     val = match_control.win_streak;
     hud_state.streak_side = (val ? match_control.primary_player : 0);
-    if (val < 1000) {
+    if (val < 1000)
+    {
         hud_state.streak_wins = (val);
         return;
     }
@@ -381,7 +444,8 @@ static uint32 hud_draw_streak(void)
         desc = &hud_streak_layouts[3];
     x = desc->x[side];
     format = desc->format;
-    return text_render_native(format, (uint32)1, (uint32)8, x, (uint32)432, (uint32)wins);
+    uint32 result = text_render_native(format, (uint32)1, (uint32)8, x, (uint32)432, (uint32)wins);
+    return result;
 }
 
 void hud_reset_ball_power(void)
@@ -390,7 +454,8 @@ void hud_reset_ball_power(void)
     BALL_POWER_GAUGE *gauge;
 
     FUNCTION_MARKER(0x800B496C, "SLUS_004.02-BNS-logical-03");
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         gauge = &ball_power_gauges[idx];
         gauge->sel = (0);
         gauge->target = (uint16)0;
@@ -427,7 +492,8 @@ void hud_draw_ball_power(uint32 first, uint32 maximum, uint32 second, uint32 hig
     FUNCTION_MARKER(0x800B49A8, "SLUS_004.02-BNS-logical-03");
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         gauge = &ball_power_gauges[side];
         sel = side ? second : first;
         code = side ? 61 : 62;
@@ -435,23 +501,31 @@ void hud_draw_ball_power(uint32 first, uint32 maximum, uint32 second, uint32 hig
         cur = (sint16)gauge->cur;
         cached = gauge->sel;
         trailing = (sint16)gauge->trailing;
-        if (cached != sel) {
+        sint32 old_cur = (sint32)cur, old_trailing = (sint32)trailing;
+        if (cached != sel)
+        {
             gauge->sel = (sel);
             target = camera_divide(sel * 76, maximum);
         }
         if ((sint32)target >= 77)
             target = 76;
-        if ((sint32)cur < (sint32)trailing) {
+        if ((sint32)cur < (sint32)trailing)
+        {
             val = trailing - cur + 15;
             trailing -= (uint32)((sint32)val >> 4);
-        } else {
+        }
+        else
+        {
             trailing = cur;
         }
-        if ((sint32)cur < (sint32)target) {
+        if ((sint32)cur < (sint32)target)
+        {
             cur += 3;
             if ((sint32)target < (sint32)cur)
                 cur = target;
-        } else {
+        }
+        else
+        {
             cur = target;
         }
         if ((sint32)trailing < (sint32)cur)
@@ -465,28 +539,39 @@ void hud_draw_ball_power(uint32 first, uint32 maximum, uint32 second, uint32 hig
         x = ball_power_layout[side][1];
         y = ball_power_layout[side][2];
         color = 0x00808080;
-        if (highlighted == (1u << side) && !round_state.pause.owner) {
+        if (highlighted == (1u << side) && !round_state.pause.owner)
+        {
             val = graphics_triangle_wave(frame_clock.sampled_tick << 4);
             color = graphics_scale_rgb(0x00FFFFFF, val);
         }
         val = color | 0x64000000;
-        packet = graphics_append_native_four_word_packet(ordering, packet, val, x | (y << 16),
-            0x00180006, 0x7EDEA8E0);
-        packet = graphics_append_native_four_word_packet(ordering, packet, val,
-            ((x + 74) & 0xFFFF) | (y << 16), 0x00180006, 0x7EDEA8EA);
+        packet = graphics_append_native_four_word_packet(ordering, packet, val, x | (y << 16), 0x00180006, 0x7EDEA8E0);
+        packet = graphics_append_native_four_word_packet(ordering, packet, val, ((x + 74) & 0xFFFF) | (y << 16), 0x00180006, 0x7EDEA8EA);
         dir = ball_power_layout[side][0];
         x = ball_power_layout[side][1];
         x += dir == 1 ? 2 : 78;
         y = ball_power_layout[side][2];
-        for (idx = 0; idx < 3; ++idx) {
+        HUD_NATIVE_BAR before = {(float)x, (float)y, {0, (float)old_cur, (float)old_trailing, 76.0f}, dir == 1};
+        HUD_NATIVE_BAR current = {(float)x, (float)y, {0, (float)(sint32)cur, (float)(sint32)trailing, 76.0f}, dir == 1};
+
+        for (idx = 0; idx < 3; ++idx)
+        {
             val = lengths[idx];
+            uint16 native_clut = (uint16)(idx == 0 ? (((code >> 4) | 0x1f8) << 6) | (code & 15) | 0x10 : idx == 1 ? 0x7edc : 0x7edf);
+
             if (!val)
+            {
+                hud_capture_native_segment(1, side, idx, NULL, ordering, &before, &current, color | 0x2c000000, native_clut);
                 continue;
+            }
             dir = ball_power_layout[side][0];
-            if (dir == 1) {
+            if (dir == 1)
+            {
                 start = x;
                 x += val;
-            } else {
+            }
+            else
+            {
                 start = x - val;
                 x = start;
             }
@@ -498,9 +583,8 @@ void hud_draw_ball_power(uint32 first, uint32 maximum, uint32 second, uint32 hig
             end = (start + val) & 0xFFFF;
             start &= 0xFFFF;
             bottom = (y + 24) << 16;
-            packet = graphics_append_native_textured_quad(ordering, packet, color | 0x2C000000,
-                start | top, end | top, start | bottom, end | bottom,
-                (pal << 16) | 0xA8E8, 0x000DA8E9, 0xC0E9C0E8);
+            packet = graphics_append_native_textured_quad(ordering, packet, color | 0x2C000000, start | top, end | top, start | bottom, end | bottom, (pal << 16) | 0xA8E8, 0x000DA8E9, 0xC0E9C0E8);
+            hud_capture_native_segment(1, side, idx, ui_packet_read(packet - sizeof(POLY_FT4), sizeof(POLY_FT4)), ordering, &before, &current, color | 0x2c000000, native_clut);
         }
     }
     work_memory.packet_cursor = packet;
@@ -513,48 +597,54 @@ static void hud_draw_round_banner(MATCH_SESSION *context, uint32 actor, uint32 v
     const uint8 *format;
     FUNCTION_MARKER(0x8004EB54, "SLUS_004.02");
     x = hud_banner_x[actor];
-    switch (val) {
-    case 1:
-        scr_draw_pad_prompt(actor, hud_banner_name_x[actor], 24, 5);
-        break;
-    case 2:
-        text_render_native(hud_game_over_format, (uint32)2, (uint32)0, (uint32)(x + 32), (uint32)24);
-        break;
-    case 3: {
-        uint32 elapsed = context->progress.data.round_ticks;
-        uint32 round = context->progress.data.battle_idx;
-        uint32 adjust = context->progress.data.total_ticks;
-        hud_draw_arcade_stage_clock(round + 1, elapsed + adjust, x, 24);
-        break;
-    }
-    case 4:
-    case 5:
-    case 6:
-    case 9:
-        format = val == 4 ? hud_team_battle_format : val == 5 ? hud_time_attack_format : val == 6 ? hud_survival_format : hud_tekken_ball_format;
-        text_render_native(format, (uint32)6, (uint32)0, (uint32)x, (uint32)24);
-        break;
-    case 8:
-        hud_draw_survival_place(context->variant.result.totals.word, x, 24);
-        hud_draw_match_wins(context->variant.result.stage_key.word, (x + 48), 24);
-        break;
-    case 10: {
-        uint32 pal;
-        uint32 score;
-        if (!actor) {
-            format = hud_force_score_format;
-            pal = 5;
-            score = force_run.score;
-        } else {
-            format = hud_force_rec_format;
-            pal = 2;
-            score = force_run.rec_score;
+    switch (val)
+    {
+        case 1:
+            scr_draw_pad_prompt(actor, hud_banner_name_x[actor], 24, 5);
+            break;
+        case 2:
+            text_render_native(hud_game_over_format, (uint32)2, (uint32)0, (uint32)(x + 32), (uint32)24);
+            break;
+        case 3:
+        {
+            uint32 elapsed = context->progress.data.round_ticks;
+            uint32 round = context->progress.data.battle_idx;
+            uint32 adjust = context->progress.data.total_ticks;
+            hud_draw_arcade_stage_clock(round + 1, elapsed + adjust, x, 24);
+            break;
         }
-        text_render_native(format, pal, (uint32)0, (uint32)x, (uint32)24, (uint32)6, score);
-        break;
-    }
-    default:
-        break;
+        case 4:
+        case 5:
+        case 6:
+        case 9:
+            format = val == 4 ? hud_team_battle_format : val == 5 ? hud_time_attack_format : val == 6 ? hud_survival_format : hud_tekken_ball_format;
+            text_render_native(format, (uint32)6, (uint32)0, (uint32)x, (uint32)24);
+            break;
+        case 8:
+            hud_draw_survival_place(context->variant.result.totals.word, x, 24);
+            hud_draw_match_wins(context->variant.result.stage_key.word, (x + 48), 24);
+            break;
+        case 10:
+        {
+            uint32 pal;
+            uint32 score;
+            if (!actor)
+            {
+                format = hud_force_score_format;
+                pal = 5;
+                score = force_run.score;
+            }
+            else
+            {
+                format = hud_force_rec_format;
+                pal = 2;
+                score = force_run.rec_score;
+            }
+            text_render_native(format, pal, (uint32)0, (uint32)x, (uint32)24, (uint32)6, score);
+            break;
+        }
+        default:
+            break;
     }
 }
 
@@ -610,26 +700,41 @@ static uint32 hud_draw_round_intro(void)
     sint32 timer;
     FUNCTION_MARKER(0x8003DCC8, "SLUS_004.02");
     mode = match_control.session.mode;
-    if (mode == 2) {
+    if (mode == 2)
+    {
         text_render_native(hud_intro_team_battle, (uint32)8, (uint32)2, (uint32)63, (uint32)112);
-    } else if (mode == 4) {
+    }
+    else if (mode == 4)
+    {
         text_render_native(hud_intro_survival_battle, (uint32)8, (uint32)2, (uint32)19, (uint32)112);
-    } else if (mode == 5) {
+    }
+    else if (mode == 5)
+    {
         text_render_native(hud_intro_practice_mode, (uint32)8, (uint32)2, (uint32)41, (uint32)112);
-    } else if (mode == 8) {
+    }
+    else if (mode == 8)
+    {
         stage = match_control.session.progress.data.battle_idx;
-        if (stage < 4) {
+        if (stage < 4)
+        {
             stage = match_control.session.progress.data.battle_idx;
             text_render_native(hud_intro_numbered_stage, (uint32)8, (uint32)2, (uint32)107, (uint32)112, stage + 1);
-        } else {
+        }
+        else
+        {
             text_render_native(hud_intro_final_stage, (uint32)8, (uint32)2, (uint32)63, (uint32)112);
         }
-    } else {
+    }
+    else
+    {
         maximum = round_state.round_cap;
         round = round_state.number;
-        if ((sint32)round >= (sint32)maximum) {
+        if ((sint32)round >= (sint32)maximum)
+        {
             text_render_native(hud_intro_final_round, (uint32)8, (uint32)2, (uint32)63, (uint32)112);
-        } else {
+        }
+        else
+        {
             timer = round_state.sim_tick;
             if ((round == 1 && timer < 61) || (round != 1 && timer <= 0))
                 goto ready;
@@ -650,7 +755,8 @@ static uint32 hud_draw_round_result(void)
     uint32 mode, maximum, round, flags;
     FUNCTION_MARKER(0x8003DF68, "SLUS_004.02");
     mode = match_control.session.mode;
-    if (mode == 7) {
+    if (mode == 7)
+    {
         maximum = match_control.session.variant.result.player[1].word;
         round = match_control.session.variant.result.player[0].word;
         --maximum;
@@ -683,7 +789,8 @@ static uint32 hud_draw_winner(void)
     winner = second >= first;
     loser = 1 - winner;
     flags = match_control.input_mask;
-    if (flags == 3 || match_control.session.mode == 2) {
+    if (flags == 3 || match_control.session.mode == 2)
+    {
         character = (sint16)actor_identity[winner].variant_key;
         rec = actor_get_character_rec_by_key(character);
         name = rec->name.native;
@@ -710,33 +817,35 @@ static uint32 hud_draw_mode_round_banners(void)
 {
     uint32 actor;
     FUNCTION_MARKER(0x8004ED10, "SLUS_004.02");
-    for (actor = 0; actor < 2; ++actor) {
+    for (actor = 0; actor < 2; ++actor)
+    {
         uint32 mode = match_control.session.mode;
         uint32 val = 0;
-        switch (mode) {
-        case 0:
-            val = match_arcade_prompt_kind(&match_control.session, actor);
-            break;
-        case 2:
-            val = match_team_prompt_kind(&match_control.session, actor);
-            break;
-        case 3:
-            val = match_time_attack_prompt_kind(&match_control.session, actor);
-            break;
-        case 4:
-            val = match_survival_prompt_kind(&match_control.session, actor);
-            break;
-        case 6:
-            val = 1;
-            break;
-        case 7:
-            val = ball_hud_prompt_kind(&match_control.session, actor);
-            break;
-        case 8:
-            val = 10;
-            break;
-        default:
-            break;
+        switch (mode)
+        {
+            case 0:
+                val = match_arcade_prompt_kind(&match_control.session, actor);
+                break;
+            case 2:
+                val = match_team_prompt_kind(&match_control.session, actor);
+                break;
+            case 3:
+                val = match_time_attack_prompt_kind(&match_control.session, actor);
+                break;
+            case 4:
+                val = match_survival_prompt_kind(&match_control.session, actor);
+                break;
+            case 6:
+                val = 1;
+                break;
+            case 7:
+                val = ball_hud_prompt_kind(&match_control.session, actor);
+                break;
+            case 8:
+                val = 10;
+                break;
+            default:
+                break;
         }
         hud_draw_round_banner(&match_control.session, actor, val);
     }
@@ -756,22 +865,31 @@ uint32 hud_update_round_disp(const ACTOR_IDENTITY *first, const ACTOR_IDENTITY *
     val = frame_clock.catch_up_frame;
     if (val)
         return val;
-    if (!match_control.demo_active && !match_control.session.challenger_active) {
+    if (!match_control.demo_active && !match_control.session.challenger_active)
+    {
         state = round_state.phase;
-        if (!state) {
-            if (round_state.sim_tick) {
+        if (!state)
+        {
+            if (round_state.sim_tick)
+            {
                 hud_draw_round_intro();
                 round_play_announcer();
             }
-        } else if (state == 2) {
-            if (match_control.session.mode != 8 || (round_state.result_flags & 1)) {
+        }
+        else if (state == 2)
+        {
+            if (match_control.session.mode != 8 || (round_state.result_flags & 1))
+            {
                 hud_draw_round_result();
                 if (!round_state.pause.owner)
                     round_play_result_cue();
             }
-        } else if (state == 6 || state == 9) {
+        }
+        else if (state == 6 || state == 9)
+        {
             mode = match_control.session.mode;
-            if (mode != 8 && mode != 5) {
+            if (mode != 8 && mode != 5)
+            {
                 hud_draw_winner();
                 if (match_control.session.result || !round_state.skip_requested || round_state.pause.owner)
                     round_play_winner_cue();
@@ -785,15 +903,18 @@ uint32 hud_update_round_disp(const ACTOR_IDENTITY *first, const ACTOR_IDENTITY *
     if (flag)
         hud_draw_streak();
     mode = match_control.session.mode;
-    if (mode != 6) {
+    if (mode != 6)
+    {
         val = work_memory.secondary_ui_ordering.address;
         work_memory.ui_ordering = work_memory.secondary_ui_ordering;
     }
-    if (mode == 8) {
+    if (mode == 8)
+    {
         force_draw_portraits();
         hud_draw_mode_round_banners();
         timer = 0xFFFFFFFF;
-        if (!round_state.timer_disabled) {
+        if (!round_state.timer_disabled)
+        {
             val = round_state.time_left + 59;
             timer = ((sint32)val / 60);
         }
@@ -802,21 +923,27 @@ uint32 hud_update_round_disp(const ACTOR_IDENTITY *first, const ACTOR_IDENTITY *
         player0 = force_get_enemy(0);
         player1 = force_get_enemy(1);
         force_draw_health(rec, player0, player1);
-    } else {
+    }
+    else
+    {
         if (mode == 6)
             text_render_native(hud_game_over_format, (uint32)2, (uint32)1, (uint32)126, (uint32)260);
         hud_draw_portraits();
-        if (mode == 2) {
+        if (mode == 2)
+        {
             if (round_state.pause.menu_action != 2 || round_state.pause.menu_cooldown)
                 team_draw_round_markers();
-        } else {
+        }
+        else
+        {
             left = (sint16)actor_combat[(uint32)(first - actor_identity)].win_count;
             right = (sint16)actor_combat[(uint32)(second - actor_identity)].win_count;
             hud_draw_round_wins(left, right);
         }
         hud_draw_mode_round_banners();
         timer = 0xFFFFFFFF;
-        if (!round_state.timer_disabled) {
+        if (!round_state.timer_disabled)
+        {
             val = round_state.time_left + 59;
             timer = ((sint32)val / 60);
         }
@@ -855,6 +982,5 @@ static uint32 hud_draw_arcade_stage_clock(uint32 round, uint32 elapsed, uint32 x
     else
         text_render_native(arcade_final_stage_format, (uint32)7, (uint32)0, x, y);
     text_render_native(arcade_clock_separators, (uint32)5, (uint32)0, clock_x + 17, y - 2, clock_x + 42);
-    return text_render_native(arcade_clock_digits, (uint32)5, (uint32)0, clock_x, y,
-        minutes, clock_x + 24, seconds, clock_x + 50, centiseconds);
+    return text_render_native(arcade_clock_digits, (uint32)5, (uint32)0, clock_x, y, minutes, clock_x + 24, seconds, clock_x + 50, centiseconds);
 }

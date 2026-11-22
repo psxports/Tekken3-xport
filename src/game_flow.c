@@ -6,6 +6,7 @@
 #include "boot_assets.h"
 #include "game_functions.h"
 #include "frontend_assets.h"
+#include "hd.h"
 #include "psx_gpu.h"
 
 static void game_flow_load_extra(void);
@@ -36,18 +37,7 @@ static const uint8 frontend_menu_text_6[18] = "TEKKEN FORCE MODE";
 static const uint8 frontend_menu_text_7[14] = "PRACTICE MODE";
 static const uint8 frontend_menu_text_8[13] = "THEATER MODE";
 static const uint8 frontend_menu_text_9[12] = "OPTION MODE";
-static const FRONTEND_MENU_ENTRY frontend_menu_entries[10] = {
-    {frontend_menu_text_0, 0, 0, 5, 0},
-    {frontend_menu_text_1, 1, 1, 2, 0},
-    {frontend_menu_text_2, 2, 0, 7, 0},
-    {frontend_menu_text_3, 3, 0, 6, 0},
-    {frontend_menu_text_4, 4, 0, 1, 0},
-    {frontend_menu_text_5, 7, 0, 4, 0},
-    {frontend_menu_text_6, 8, 0, 8, 0},
-    {frontend_menu_text_7, 5, 0, 0, 0},
-    {frontend_menu_text_8, 10, 0, 12, 0},
-    {frontend_menu_text_9, 9, 0, 9, 0}
-};
+static const FRONTEND_MENU_ENTRY frontend_menu_entries[10] = {{frontend_menu_text_0, 0, 0, 5, 0}, {frontend_menu_text_1, 1, 1, 2, 0}, {frontend_menu_text_2, 2, 0, 7, 0}, {frontend_menu_text_3, 3, 0, 6, 0}, {frontend_menu_text_4, 4, 0, 1, 0}, {frontend_menu_text_5, 7, 0, 4, 0}, {frontend_menu_text_6, 8, 0, 8, 0}, {frontend_menu_text_7, 5, 0, 0, 0}, {frontend_menu_text_8, 10, 0, 12, 0}, {frontend_menu_text_9, 9, 0, 9, 0}};
 
 GAME_FLOW_STATE game_flow;
 const GAME_FLOW_STATE game_flow_defaults = {0, 0, 0, 3, 8, 255, 255, 0, 0, 0};
@@ -57,12 +47,14 @@ static uint32 game_flow_update_boot(void)
     sint32 state;
     FUNCTION_MARKER(0x800B0708, "SLUS_004.02");
     state = (sint16)game_flow.phase;
-    if (!state) {
+    if (!state)
+    {
         tim_load_archive(boot_font_archive.data, boot_font_archive.size, NULL);
         game_flow.phase = (uint16)1;
         return 1;
     }
-    if (state == 1) {
+    if (state == 1)
+    {
         SetDispMask(1);
         match_control.session.selection_flags = (uint8)255;
         return game_flow_start_frontend(3);
@@ -70,60 +62,175 @@ static uint32 game_flow_update_boot(void)
     return 1;
 }
 
+static void game_flow_step(void)
+{
+    uint32 buffer_idx;
+    WORK_ORDERING_TABLE *ordering_table;
+    ACTOR_RESOURCE_INPUT packet_head;
+
+    music_update();
+    frame_clock.i = frame_clock.i + 1;
+    if (frame_clock_is_manual() == 0)
+        frame_clock.draw_bank = GsGetActiveBuff();
+    buffer_idx = frame_clock.draw_bank;
+    ordering_table = &work_memory.ordering_tables[buffer_idx];
+    work_memory.ordering_table = ordering_table;
+    hd_begin_ordering(graphics_game_ordering_tail(ordering_table), buffer_idx);
+    frame_clock.rebuild_scene = FRAME_REBUILD_NONE;
+    frame_clock.retained_ui_y = 0;
+    draw_packets_set_work_base(work_memory.draw_banks[buffer_idx].primary[0]);
+    graphics_clear_game_ordering(work_memory.ordering_table);
+    graphics_prepare_ui_bank(frame_clock.draw_bank);
+    switch ((sint16)game_flow.scr)
+    {
+        case 0:
+            game_flow_update_boot();
+            break;
+        case 1:
+            resource_transition_update();
+            break;
+        case 2:
+            game_flow_update_frontend();
+            break;
+        case 3:
+            frontend_attract_update();
+            break;
+        case 4:
+            frontend_menu_update();
+            break;
+        case 5:
+            option_menu_update();
+            break;
+        case 6:
+            intro_presentation_update();
+            break;
+        case 7:
+            game_flow_prepare_match();
+            break;
+        case 8:
+            match_update();
+            break;
+        case 9:
+            selection_overlay_dispatch();
+            break;
+        case 10:
+            selection_scr_update();
+            break;
+        case 11:
+            ui_transition_update();
+            break;
+        case 12:
+            team_results_update();
+            break;
+        case 13:
+            time_results_update();
+            break;
+        case 14:
+            survival_results_update();
+            break;
+        case 15:
+            force_results_update();
+            break;
+        case 16:
+            score_prepare_scr();
+            break;
+        case 17:
+            score_scr_update();
+            break;
+        case 18:
+            game_flow_load_extra();
+            break;
+        case 19:
+            gallery_update(0, 0);
+            break;
+        default:
+            break;
+    }
+    packet_head = work_memory.ui_ordering;
+    ordering_table = work_memory.ordering_table;
+    AddPrims(graphics_game_ordering_entry(ordering_table, 32 / 4), graphics_ordering_tag(packet_head, 0), graphics_ordering_tag(packet_head, 32));
+    packet_head = work_memory.secondary_ui_ordering;
+    ordering_table = work_memory.ordering_table;
+    AddPrims(graphics_game_ordering_entry(ordering_table, 4024 / 4), graphics_ordering_tag(packet_head, 0), graphics_ordering_tag(packet_head, 32));
+}
+
 void game_flow_run(void)
 {
+    enum
+    {
+        MAX_STEPS_PER_PRESENT = 4,
+        MAX_FIELD_DEBT = 8
+    };
+
+    uint64 field_cursor;
+    sint32 previous_capture;
     FUNCTION_MARKER(0x80028BA0, "SLUS_004.02");
-    // The host CRT replaces the empty original constructor list
     game_initialize();
+    psx_native_set_vblank_present(0);
+    field_cursor = xport_frame();
+    previous_capture = xport_hd;
     for (;;)
     {
-        uint32 buffer_idx;
-        WORK_ORDERING_TABLE *ordering_table;
-        ACTOR_RESOURCE_INPUT packet_head;
+        uint64 field;
+        float phase;
+        uint32 steps = 0;
+        sint32 capture;
 
-        frame_clock_wait();
-        music_update();
-        frame_clock.i = frame_clock.i + 1;
-        if (frame_clock_is_manual() == 0)
-            frame_clock.draw_bank = GsGetActiveBuff();
-        buffer_idx = frame_clock.draw_bank;
-        ordering_table = &work_memory.ordering_tables[buffer_idx];
-        work_memory.ordering_table = ordering_table;
-        draw_packets_set_work_base(work_memory.draw_banks[buffer_idx].primary[0]);
-        graphics_clear_game_ordering(work_memory.ordering_table);
-        graphics_prepare_ui_bank(frame_clock.draw_bank);
-        switch ((sint16)game_flow.scr)
+        gpu_frame_begin();
+        psx_native_poll_events();
+        gpu_frame_end();
+        capture = xport_hd;
+        // schedule logic and interpolate from the same frame timestamp
+        phase = xport_frame_fract(&field);
+        // keep the current image until the first complete hd ordering can be submitted
+        if (capture && !previous_capture && field <= field_cursor)
+            capture = 0;
+        if (capture != previous_capture)
         {
-        case 0: game_flow_update_boot(); break;
-        case 1: resource_transition_update(); break;
-        case 2: game_flow_update_frontend(); break;
-        case 3: frontend_attract_update(); break;
-        case 4: frontend_menu_update(); break;
-        case 5: option_menu_update(); break;
-        case 6: intro_presentation_update(); break;
-        case 7: game_flow_prepare_match(); break;
-        case 8: match_update(); break;
-        case 9: selection_overlay_dispatch(); break;
-        case 10: selection_scr_update(); break;
-        case 11: ui_transition_update(); break;
-        case 12: team_results_update(); break;
-        case 13: time_results_update(); break;
-        case 14: survival_results_update(); break;
-        case 15: force_results_update(); break;
-        case 16: score_prepare_scr(); break;
-        case 17: score_scr_update(); break;
-        case 18: game_flow_load_extra(); break;
-        case 19: gallery_update(0, 0); break;
-        default: break;
+            field_cursor = capture ? field - 1 : field;
+            hd_reset_snapshots();
         }
-        packet_head = work_memory.ui_ordering;
-        ordering_table = work_memory.ordering_table;
-        AddPrims(graphics_game_ordering_entry(ordering_table, 32 / 4),
-            graphics_ordering_tag(packet_head, 0), graphics_ordering_tag(packet_head, 32));
-        packet_head = work_memory.secondary_ui_ordering;
-        ordering_table = work_memory.ordering_table;
-        AddPrims(graphics_game_ordering_entry(ordering_table, 4024 / 4),
-            graphics_ordering_tag(packet_head, 0), graphics_ordering_tag(packet_head, 32));
+        else if (field < field_cursor)
+        {
+            field_cursor = field;
+            hd_reseed_snapshots();
+        }
+        else if (field - field_cursor > MAX_FIELD_DEBT)
+        {
+            field_cursor = field - 1;
+            hd_reseed_snapshots();
+        }
+        if (previous_capture && !capture)
+            hd_restore_software();
+        previous_capture = capture;
+        while (field_cursor < field && steps < MAX_STEPS_PER_PRESENT)
+        {
+            uint16 screen = game_flow.scr;
+            uint32 pause_owner = round_state.pause.sim_owner;
+            uint32 held = round_state.simulation_hold;
+
+            gpu_frame_begin();
+            frame_clock_step(capture);
+            gpu_frame_end();
+            hd_step_begin(capture);
+            game_flow_step();
+            ++field_cursor;
+            ++steps;
+            if (screen != game_flow.scr || pause_owner != round_state.pause.sim_owner || held != round_state.simulation_hold)
+            {
+                hd_reseed_snapshots();
+                field_cursor = field;
+                break;
+            }
+        }
+        if (capture)
+        {
+            hd_present_ordering(phase);
+        }
+        else
+        {
+            gpu_present();
+        }
     }
 }
 
@@ -159,12 +266,14 @@ uint32 game_flow_start_frontend(uint32 mode)
     uint32 prev;
     FUNCTION_MARKER(0x8004F8F8, "SLUS_004.02");
     frame_clock_set_manual(1);
-    if (mode == 3) {
+    if (mode == 3)
+    {
         uint32 buttons = pad_input.held[0];
         uint32 selection = game_settings.intro_selection;
         if (buttons & 0xFFF3)
             buttons = 0;
-        if (game_settings.intro_limit && buttons) {
+        if (game_settings.intro_limit && buttons)
+        {
             if (buttons == 8)
                 selection = 0;
             else if (buttons == 4)
@@ -204,162 +313,178 @@ static void game_flow_update_frontend(void)
     uint32 val;
     uint32 old;
     FUNCTION_MARKER(0x8004FA60, "SLUS_004.02");
-    if (game_flow.save_load_attempted) {
+    if (game_flow.save_load_attempted)
+    {
         sint32 cur = (sint16)game_flow.phase;
-        if (cur >= 6 && cur < 11 && pad_any_start_pressed()) {
+        if (cur >= 6 && cur < 11 && pad_any_start_pressed())
+        {
             sound_play_effect(0, 19648, 0);
             game_flow_start_frontend(4);
             return;
         }
     }
     phase = (sint16)game_flow.phase;
-    switch (phase) {
-    case 0:
-        work_memory_configure(0);
-        frame_clock_set_manual(0);
-        val = game_flow.prev_scr;
-        match_control.demo_active = (uint16)1;
-        if (val - 2 >= 4 || game_flow.frontend_phase >= 4)
-            game_flow.frontend_phase = (uint8)0;
-        val = game_flow.intro_sel;
-        old = game_flow.prev_intro_sel;
-        if (val != old) {
+    switch (phase)
+    {
+        case 0:
+            work_memory_configure(0);
+            frame_clock_set_manual(0);
+            val = game_flow.prev_scr;
+            match_control.demo_active = (uint16)1;
+            if (val - 2 >= 4 || game_flow.frontend_phase >= 4)
+                game_flow.frontend_phase = (uint8)0;
             val = game_flow.intro_sel;
-            game_flow.frontend_phase = (uint8)0;
-            game_flow.prev_intro_sel = ((uint8)val);
-        }
-        game_flow.phase = (uint16)5;
-        val = game_flow.request;
-        if (val != 6 && (val != 3 || game_flow.frontend_cycle == 3))
-            game_flow.phase = (uint16)1;
-        break;
-    case 1:
-        if (!game_flow.frontend_phase) {
-            sint32 file = game_flow.intro_sel ? 7 : 5;
-            resource_load_begin(frontend_overlay_region(), file);
-            game_flow.frontend_phase = (uint8)0;
-        }
-        game_flow.phase = (uint16)2;
-        goto phase_two;
-    case 2:
-phase_two:
-        game_save_flush_autosave();
-        game_flow.phase = (uint16)3;
-        goto phase_three;
-    case 3:
-phase_three:
-        if (!game_flow.frontend_phase) {
-            if (resource_load_poll())
-                break;
-            if (game_flow.intro_sel)
-                intro_showcase_load_resources();
-            else
-                frontend_load_texs();
-            game_flow.frontend_phase = (uint8)2;
-        }
-        game_flow.phase = (uint16)4;
-        goto phase_four;
-    case 4:
-phase_four:
-        if (game_flow.frontend_phase < 3) {
-            if (game_flow.intro_sel) {
-                if (resource_load_poll())
-                    break;
-                intro_showcase_start_music();
+            old = game_flow.prev_intro_sel;
+            if (val != old)
+            {
+                val = game_flow.intro_sel;
+                game_flow.frontend_phase = (uint8)0;
+                game_flow.prev_intro_sel = ((uint8)val);
             }
-            game_flow.frontend_phase = (uint8)3;
-        }
-        game_flow.phase = (uint16)12;
-        break;
-    case 5:
-        if (!game_flow.frontend_phase) {
-            sint32 file = game_flow.intro_sel ? 7 : 5;
-            resource_load_begin(frontend_overlay_region(), file);
-            game_flow.frontend_phase = (uint8)0;
-        }
-        game_flow.timer = (0);
-        game_flow.phase = (uint16)6;
-        goto phase_six;
-    case 6:
-phase_six:
-        old = game_flow.timer;
-        fade = old << 3;
-        val = old + 1;
-        game_flow.timer = (val);
-        draw_mode = 0;
-        if ((sint32)val >= 33) {
-            draw_mode = 1;
-            val = frame_clock.sampled_tick;
-            game_flow.phase = (uint16)7;
-            game_flow.timer = (val);
-        }
-        break;
-    case 7:
-        if (!game_flow.save_load_attempted) {
-            game_save_load_boot();
-            game_flow.save_load_attempted = (uint8)1;
-        }
-        else
+            game_flow.phase = (uint16)5;
+            val = game_flow.request;
+            if (val != 6 && (val != 3 || game_flow.frontend_cycle == 3))
+                game_flow.phase = (uint16)1;
+            break;
+        case 1:
+            if (!game_flow.frontend_phase)
+            {
+                sint32 file = game_flow.intro_sel ? 7 : 5;
+                resource_load_begin(frontend_overlay_region(), file);
+                game_flow.frontend_phase = (uint8)0;
+            }
+            game_flow.phase = (uint16)2;
+            goto phase_two;
+        case 2:
+        phase_two:
             game_save_flush_autosave();
-        game_flow.phase = (uint16)8;
-        goto phase_eight;
-    case 8:
-phase_eight:
-        draw_mode = 1;
-        if (!game_flow.frontend_phase) {
-            if (resource_load_poll())
-                break;
-            if (game_flow.intro_sel)
-                intro_showcase_load_resources();
-            else
-                frontend_load_texs();
-            game_flow.frontend_phase = (uint8)2;
-        }
-        game_flow.phase = (uint16)9;
-        goto phase_nine;
-    case 9:
-phase_nine:
-        draw_mode = 1;
-        if (game_flow.frontend_phase < 3) {
-            if (game_flow.intro_sel) {
+            game_flow.phase = (uint16)3;
+            goto phase_three;
+        case 3:
+        phase_three:
+            if (!game_flow.frontend_phase)
+            {
                 if (resource_load_poll())
                     break;
-                intro_showcase_start_music();
+                if (game_flow.intro_sel)
+                    intro_showcase_load_resources();
+                else
+                    frontend_load_texs();
+                game_flow.frontend_phase = (uint8)2;
             }
-            game_flow.frontend_phase = (uint8)3;
-        }
-        val = frame_clock.sampled_tick;
-        old = game_flow.timer;
-        if (val - old >= 91) {
-            game_flow.timer = (32);
-            game_flow.phase = (uint16)10;
-        }
-        break;
-    case 10:
-        old = game_flow.timer;
-        fade = old << 3;
-        val = old - 1;
-        game_flow.timer = (val);
-        draw_mode = 0;
-        if ((sint32)val <= 0) {
-            draw_mode = 2;
+            game_flow.phase = (uint16)4;
+            goto phase_four;
+        case 4:
+        phase_four:
+            if (game_flow.frontend_phase < 3)
+            {
+                if (game_flow.intro_sel)
+                {
+                    if (resource_load_poll())
+                        break;
+                    intro_showcase_start_music();
+                }
+                game_flow.frontend_phase = (uint8)3;
+            }
+            game_flow.phase = (uint16)12;
+            break;
+        case 5:
+            if (!game_flow.frontend_phase)
+            {
+                sint32 file = game_flow.intro_sel ? 7 : 5;
+                resource_load_begin(frontend_overlay_region(), file);
+                game_flow.frontend_phase = (uint8)0;
+            }
             game_flow.timer = (0);
-            game_flow.phase = (uint16)11;
-        }
-        break;
-    case 11:
-        draw_mode = 2;
-        game_flow.phase = (uint16)12;
-        goto phase_twelve;
-    case 12:
-phase_twelve:
-        if (game_save_draw_notice())
-            return;
-        game_flow.phase = (uint16)0;
-        game_flow.scr = (game_flow.request);
-        break;
-    default:
-        break;
+            game_flow.phase = (uint16)6;
+            goto phase_six;
+        case 6:
+        phase_six:
+            old = game_flow.timer;
+            fade = old << 3;
+            val = old + 1;
+            game_flow.timer = (val);
+            draw_mode = 0;
+            if ((sint32)val >= 33)
+            {
+                draw_mode = 1;
+                val = frame_clock.sampled_tick;
+                game_flow.phase = (uint16)7;
+                game_flow.timer = (val);
+            }
+            break;
+        case 7:
+            if (!game_flow.save_load_attempted)
+            {
+                game_save_load_boot();
+                game_flow.save_load_attempted = (uint8)1;
+            }
+            else
+                game_save_flush_autosave();
+            game_flow.phase = (uint16)8;
+            goto phase_eight;
+        case 8:
+        phase_eight:
+            draw_mode = 1;
+            if (!game_flow.frontend_phase)
+            {
+                if (resource_load_poll())
+                    break;
+                if (game_flow.intro_sel)
+                    intro_showcase_load_resources();
+                else
+                    frontend_load_texs();
+                game_flow.frontend_phase = (uint8)2;
+            }
+            game_flow.phase = (uint16)9;
+            goto phase_nine;
+        case 9:
+        phase_nine:
+            draw_mode = 1;
+            if (game_flow.frontend_phase < 3)
+            {
+                if (game_flow.intro_sel)
+                {
+                    if (resource_load_poll())
+                        break;
+                    intro_showcase_start_music();
+                }
+                game_flow.frontend_phase = (uint8)3;
+            }
+            val = frame_clock.sampled_tick;
+            old = game_flow.timer;
+            if (val - old >= 91)
+            {
+                game_flow.timer = (32);
+                game_flow.phase = (uint16)10;
+            }
+            break;
+        case 10:
+            old = game_flow.timer;
+            fade = old << 3;
+            val = old - 1;
+            game_flow.timer = (val);
+            draw_mode = 0;
+            if ((sint32)val <= 0)
+            {
+                draw_mode = 2;
+                game_flow.timer = (0);
+                game_flow.phase = (uint16)11;
+            }
+            break;
+        case 11:
+            draw_mode = 2;
+            game_flow.phase = (uint16)12;
+            goto phase_twelve;
+        case 12:
+        phase_twelve:
+            if (game_save_draw_notice())
+                return;
+            game_flow.phase = (uint16)0;
+            game_flow.scr = (game_flow.request);
+            break;
+        default:
+            break;
     }
     scr_draw_namco_presents(draw_mode, (sint32)fade);
 }
@@ -449,169 +574,168 @@ static uint32 frontend_menu_update(void)
     phase = (sint16)game_flow.phase;
     switch (phase)
     {
-    case 0:
-        x = game_settings.scr_x;
-        y = game_settings.scr_y;
-        gs_set_display_screen(&(PSX_RECT){(sint8)x, (sint8)y, 258, 240});
-        frame_clock_update_timer_target();
-        frontend_clear_letterbox();
-        pad_reset_rumble_events();
-        frame_clock_adjust_draw_hold(1);
-        {
-            uint8 *scratch = NULL;
-            uint32 initialized_bytes = FRONTEND_TIM_DECODED_BYTES;
-            const uint8 *data = frontend_default_tex.data;
+        case 0:
+            x = game_settings.scr_x;
+            y = game_settings.scr_y;
+            gs_set_display_screen(&(PSX_RECT){(sint8)x, (sint8)y, 258, 240});
+            frontend_clear_letterbox();
+            pad_reset_rumble_events();
+            frame_clock_adjust_draw_hold(1);
+            {
+                uint8 *scratch = NULL;
+                uint32 initialized_bytes = FRONTEND_TIM_DECODED_BYTES;
+                const uint8 *data = frontend_default_tex.data;
 
-            if (game_settings.alternate_menu_style) {
-                scratch = malloc(TIM_DECOMPRESSED_LIMIT);
-                if (!scratch)
-                    data = NULL;
+                if (game_settings.alternate_menu_style)
+                {
+                    scratch = malloc(TIM_DECOMPRESSED_LIMIT);
+                    if (!scratch)
+                        data = NULL;
+                }
+                tim_load_archive(data, frontend_default_tex.bytes, scratch);
+                if (game_settings.alternate_menu_style)
+                    tim_load_compressed(scratch ? frontend_alternate_tex.data : NULL, frontend_alternate_tex.bytes, scratch, &initialized_bytes);
+                free(scratch);
             }
-            tim_load_archive(data, frontend_default_tex.bytes, scratch);
-            if (game_settings.alternate_menu_style)
-                tim_load_compressed(scratch ? frontend_alternate_tex.data : NULL,
-                    frontend_alternate_tex.bytes, scratch, &initialized_bytes);
-            free(scratch);
-        }
-        frame_clock_adjust_draw_hold(0);
-        match_control.human_enabled[1] = (uint16)0;
-        match_control.human_enabled[0] = (uint16)0;
-        key_config_apply_mapping(0);
-        key_config_apply_mapping(1);
-        src = frontend_menu_entries;
-        dst = frontend_menu.entries;
-        count = 0;
-        frontend_menu.locked = 0;
-        for (idx = 0; idx < 10; ++idx)
-        {
-            *dst = *src;
-            dst->newly_unlocked = 0;
-            val = src->mode;
-            if (val == 7)
-                val = game_settings.ball_unlocked;
-            else if (val == 10)
-                val = game_settings.ending_gallery_unlocked;
-            else
-                val = 3;
+            frame_clock_adjust_draw_hold(0);
+            match_control.human_enabled[1] = (uint16)0;
+            match_control.human_enabled[0] = (uint16)0;
+            key_config_apply_mapping(0);
+            key_config_apply_mapping(1);
+            src = frontend_menu_entries;
+            dst = frontend_menu.entries;
+            count = 0;
+            frontend_menu.locked = 0;
+            for (idx = 0; idx < 10; ++idx)
+            {
+                *dst = *src;
+                dst->newly_unlocked = 0;
+                val = src->mode;
+                if (val == 7)
+                    val = game_settings.ball_unlocked;
+                else if (val == 10)
+                    val = game_settings.ending_gallery_unlocked;
+                else
+                    val = 3;
+                if (val)
+                {
+                    if (val < 3)
+                        dst->newly_unlocked = 1;
+                    ++count;
+                    ++dst;
+                }
+                ++src;
+            }
+            val = frontend_menu.select_options;
+            frontend_menu.count = count;
             if (val)
             {
-                if (val < 3)
-                    dst->newly_unlocked = 1;
-                ++count;
-                ++dst;
-            }
-            ++src;
-        }
-        val = frontend_menu.select_options;
-        frontend_menu.count = count;
-        if (val)
-        {
-            sel = 0;
-            entry = frontend_menu.entries;
-            frontend_menu.select_options = (uint8)0;
-            if ((sint32)count > 0)
-            {
-                do
-                {
-                    if (entry->mode == 9)
-                        break;
-                    ++sel;
-                    ++entry;
-                } while ((sint32)sel < (sint32)count);
-            }
-            if ((sint32)sel >= 11)
                 sel = 0;
-            frontend_menu.sel = (uint8)sel;
-        }
-        game_flow.timer = (0);
-        frontend_menu.scroll = 0;
-        frontend_menu.highlight = 0;
-        game_flow.phase = (uint16)1;
-        break;
-    case 1:
-        val = game_flow.timer;
-        if ((sint32)val >= 2)
-            SetDispMask(1);
-        val = game_flow.timer + 1;
-        game_flow.timer = (val);
-        if ((sint32)val >= 481)
-        {
-            frontend_menu.locked = 1;
-            game_flow.phase = (uint16)3;
-            break;
-        }
-        step = ((directions >> 14) & 1) - ((directions >> 12) & 1);
-        sel = frontend_menu.sel;
-        count = frontend_menu.count;
-        if (sel >= count)
-            sel = 0;
-        for (;;)
-        {
-            next = sel + step;
-            if (next < count)
-                sel = next;
-            else
-                sel = count - (sel + 1);
-            scroll = frontend_menu.scroll;
-            frontend_menu.scroll = (scroll + (((step << 3) - step) << 2));
-            flags = frontend_menu.entries[sel].requires_two_pads;
-            if (flags != 1 || missing_pad != 1)
-                break;
-            if (step == 0)
-                step = 1;
-        }
-        frontend_menu.sel = (uint8)sel;
-        if (step)
-        {
-            game_flow.timer = (8);
-            sound_play_effect(0, 21612, 0);
-        }
-        if (buttons & 0x8F0)
-        {
-            sound_play_effect(0, 19847, 0);
-            frontend_menu.locked = 1;
-            frontend_menu.scroll = 0;
-            frontend_menu.highlight = 256;
-            first = pad_input.pressed[0];
-            frontend_menu.input_mask = 0;
-            if (first & 0x8F0)
-                frontend_menu.input_mask = 1;
-            second = pad_input.pressed[1];
-            if (second & 0x8F0)
-                frontend_menu.input_mask = (frontend_menu.input_mask | 2);
-            game_flow.phase = (uint16)2;
-        }
-        break;
-    case 2:
-        sel = frontend_menu.sel;
-        val = frontend_menu.entries[sel].mode;
-        if (val == 9)
-            game_flow_start_frontend(5);
-        else if (val == 10)
-        {
-            first = game_settings.ending_gallery_unlocked;
-            if (first < 3)
-                game_settings.ending_gallery_unlocked = (uint8)(first + 1);
-            match_control.input_mask = (uint16)0;
-            game_flow_open_extra(19);
-        }
-        else
-        {
-            if (val == 7)
-            {
-                first = game_settings.ball_unlocked;
-                if (first < 3)
-                    game_settings.ball_unlocked = (uint8)(first + 1);
+                entry = frontend_menu.entries;
+                frontend_menu.select_options = (uint8)0;
+                if ((sint32)count > 0)
+                {
+                    do
+                    {
+                        if (entry->mode == 9)
+                            break;
+                        ++sel;
+                        ++entry;
+                    } while ((sint32)sel < (sint32)count);
+                }
+                if ((sint32)sel >= 11)
+                    sel = 0;
+                frontend_menu.sel = (uint8)sel;
             }
-            frontend_configure_match(val, frontend_menu.input_mask);
-        }
-        SetDispMask(1);
-        break;
-    case 3:
-        game_flow_start_frontend(3);
-        break;
-    default:
-        break;
+            game_flow.timer = (0);
+            frontend_menu.scroll = 0;
+            frontend_menu.highlight = 0;
+            game_flow.phase = (uint16)1;
+            break;
+        case 1:
+            val = game_flow.timer;
+            if ((sint32)val >= 2)
+                SetDispMask(1);
+            val = game_flow.timer + 1;
+            game_flow.timer = (val);
+            if ((sint32)val >= 481)
+            {
+                frontend_menu.locked = 1;
+                game_flow.phase = (uint16)3;
+                break;
+            }
+            step = ((directions >> 14) & 1) - ((directions >> 12) & 1);
+            sel = frontend_menu.sel;
+            count = frontend_menu.count;
+            if (sel >= count)
+                sel = 0;
+            for (;;)
+            {
+                next = sel + step;
+                if (next < count)
+                    sel = next;
+                else
+                    sel = count - (sel + 1);
+                scroll = frontend_menu.scroll;
+                frontend_menu.scroll = (scroll + (((step << 3) - step) << 2));
+                flags = frontend_menu.entries[sel].requires_two_pads;
+                if (flags != 1 || missing_pad != 1)
+                    break;
+                if (step == 0)
+                    step = 1;
+            }
+            frontend_menu.sel = (uint8)sel;
+            if (step)
+            {
+                game_flow.timer = (8);
+                sound_play_effect(0, 21612, 0);
+            }
+            if (buttons & 0x8F0)
+            {
+                sound_play_effect(0, 19847, 0);
+                frontend_menu.locked = 1;
+                frontend_menu.scroll = 0;
+                frontend_menu.highlight = 256;
+                first = pad_input.pressed[0];
+                frontend_menu.input_mask = 0;
+                if (first & 0x8F0)
+                    frontend_menu.input_mask = 1;
+                second = pad_input.pressed[1];
+                if (second & 0x8F0)
+                    frontend_menu.input_mask = (frontend_menu.input_mask | 2);
+                game_flow.phase = (uint16)2;
+            }
+            break;
+        case 2:
+            sel = frontend_menu.sel;
+            val = frontend_menu.entries[sel].mode;
+            if (val == 9)
+                game_flow_start_frontend(5);
+            else if (val == 10)
+            {
+                first = game_settings.ending_gallery_unlocked;
+                if (first < 3)
+                    game_settings.ending_gallery_unlocked = (uint8)(first + 1);
+                match_control.input_mask = (uint16)0;
+                game_flow_open_extra(19);
+            }
+            else
+            {
+                if (val == 7)
+                {
+                    first = game_settings.ball_unlocked;
+                    if (first < 3)
+                        game_settings.ball_unlocked = (uint8)(first + 1);
+                }
+                frontend_configure_match(val, frontend_menu.input_mask);
+            }
+            SetDispMask(1);
+            break;
+        case 3:
+            game_flow_start_frontend(3);
+            break;
+        default:
+            break;
     }
 
     rect.w = 368;
@@ -632,12 +756,10 @@ static uint32 frontend_menu_update(void)
     cursor = graphics_append_native_draw_area(ordering + 7, cursor, &rect);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = cursor;
-    cursor = graphics_append_native_gouraud_quad(ordering + 7, cursor, 0x3AE0E0E0, 0x00E0E0E0, 0, 0,
-        0x013C0044, 0x013C012C, 0x01580044, 0x0158012C);
+    cursor = graphics_append_native_gouraud_quad(ordering + 7, cursor, 0x3AE0E0E0, 0x00E0E0E0, 0, 0, 0x013C0044, 0x013C012C, 0x01580044, 0x0158012C);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = cursor;
-    cursor = graphics_append_native_gouraud_quad(ordering + 7, cursor, 0x3A000000, 0, 0x00F8F8F8, 0x00F8F8F8,
-        0x01940044, 0x0194012C, 0x01B00044, 0x01B0012C);
+    cursor = graphics_append_native_gouraud_quad(ordering + 7, cursor, 0x3A000000, 0, 0x00F8F8F8, 0x00F8F8F8, 0x01940044, 0x0194012C, 0x01B00044, 0x01B0012C);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = cursor;
     cursor = graphics_append_native_draw_mode(ordering + 7, cursor, 64);
@@ -702,28 +824,22 @@ static uint32 frontend_menu_update(void)
         light = graphics_scale_rgb(0x00F8F8F8, frontend_menu.highlight);
         cursor = work_memory.packet_cursor;
         ordering = graphics_ui_ordering_entry(0);
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, light, 0, light,
-            0x01680000, 0x016800B8, 0x016A0000, 0x016A00B8);
+        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, light, 0, light, 0x01680000, 0x016800B8, 0x016A0000, 0x016A00B8);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, light | 0x38000000, 0, light, 0,
-            0x016800B8, 0x01680170, 0x016A00B8, 0x016A0170);
+        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, light | 0x38000000, 0, light, 0, 0x016800B8, 0x01680170, 0x016A00B8, 0x016A0170);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, light, 0, light,
-            0x01820000, 0x018200B8, 0x01840000, 0x018400B8);
+        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, light, 0, light, 0x01820000, 0x018200B8, 0x01840000, 0x018400B8);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, light | 0x38000000, 0, light, 0,
-            0x018200B8, 0x01820170, 0x018400B8, 0x01840170);
+        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, light | 0x38000000, 0, light, 0, 0x018200B8, 0x01820170, 0x018400B8, 0x01840170);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, dark, 0, dark,
-            0x01680008, 0x016800B8, 0x01840008, 0x018400B8);
+        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, dark, 0, dark, 0x01680008, 0x016800B8, 0x01840008, 0x018400B8);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, dark | 0x38000000, 0, dark, 0,
-            0x016800B8, 0x01680168, 0x018400B8, 0x01840168);
+        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, dark | 0x38000000, 0, dark, 0, 0x016800B8, 0x01680168, 0x018400B8, 0x01840168);
         work_memory.packet_cursor = cursor;
     }
     frontend_draw_background(5);
@@ -754,25 +870,30 @@ static void game_flow_prepare_match(void)
     sint32 phase;
     FUNCTION_MARKER(0x80050318, "SLUS_004.02");
     phase = (sint16)game_flow.phase;
-    if (phase == 0) {
+    if (phase == 0)
+    {
         frame_clock_set_manual(1);
         game_flow.phase = (uint16)1;
     }
-    else if (phase == 1) {
+    else if (phase == 1)
+    {
         frame_clock_set_manual(0);
         game_flow.phase = (uint16)2;
     }
-    else if (phase == 2) {
+    else if (phase == 2)
+    {
         uint32 file = match_control.session.selection_variant;
         uint32 prev = match_control.session.selection_flags;
-        if (file != prev) {
+        if (file != prev)
+        {
             match_control.session.selection_flags = ((uint8)file);
             resource_schedule_main(file);
             resource_transition(7, 2);
         }
         game_flow.phase = (uint16)3;
     }
-    else if (phase == 3) {
+    else if (phase == 3)
+    {
         uint32 state = match_control.session.mode;
         uint32 mode = state == 7 ? 2 : state == 8 ? 3 : 1;
         work_memory_configure(mode);
@@ -786,13 +907,15 @@ uint32 game_flow_poll_frontend_reset(void)
     uint32 first;
     uint32 second;
     FUNCTION_MARKER(0x8005101C, "SLUS_004.02");
-    if (match_control.session.mode == 6) {
+    if (match_control.session.mode == 6)
+    {
         first = pad_input.pressed[0];
         second = pad_input.pressed[1];
         if (!((first | second) & 0x800))
             return 0;
     }
-    else {
+    else
+    {
         first = pad_input.held[0] & 0xFFF3;
         second = pad_input.held[1] & 0xFFF3;
         if (first == 0x900 && (pad_input.pressed[0] & 0x100))

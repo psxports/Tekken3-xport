@@ -4,6 +4,7 @@
 
 #include "game_functions.h"
 #include "psx_gpu.h"
+#include "hd.h"
 
 static uint32 graphics_clear_ui_ordering(ACTOR_RESOURCE_INPUT table);
 
@@ -16,9 +17,7 @@ typedef struct GRAPHICS_CONFIGURATION
     uint16 back_buffer_y;
 } GRAPHICS_CONFIGURATION;
 
-static const GRAPHICS_CONFIGURATION graphics_cfg = {
-    {0, 20, 368, 448}, 384, 480, 5, 0
-};
+static const GRAPHICS_CONFIGURATION graphics_cfg = {{0, 20, 368, 448}, 384, 480, 5, 0};
 
 static uint32 graphics_ordering_packets[2][5];
 
@@ -85,7 +84,11 @@ uint32 graphics_init_default(void)
 
 uint32 graphics_prepare_ui_bank(uint32 buffer_idx)
 {
-    enum { UI_PACKET_BYTES = 400 };
+    enum
+    {
+        UI_PACKET_BYTES = 400
+    };
+
     uint32 *frame_words = work_memory.ui_frame_words[buffer_idx];
     uint32 buffer = 0x800A8D78 + buffer_idx * 472;
     FUNCTION_MARKER(0x8004C684, "SLUS_004.02");
@@ -124,21 +127,16 @@ TIM_RESOURCE_IMAGE *tim_read(ACTOR_RESOURCE_INPUT input, TIM_RESOURCE_IMAGE *ima
     pix_origin = src + 4 + (uint32)(decoded.pixel_data - body);
     clut = decoded.clut_data != NULL ? src + 4 + (uint32)(decoded.clut_data - body) : 0;
     image->mode = decoded.mode;
-    image->clut_rect = decoded.clut_data ? (PSX_RECT *)(decoded.clut_data - 8) :
-        (PSX_RECT *)work_unallocated_carry.bytes;
-    image->pal_src = decoded.clut_data ? (TIM_PIXEL_SOURCE){decoded.clut_data,
-        PSX_DRAM_SIZE - offset - (uint32)(decoded.clut_data - native_data), clut} :
-        (TIM_PIXEL_SOURCE){work_unallocated_carry.bytes, sizeof(work_unallocated_carry), 0};
+    image->clut_rect = decoded.clut_data ? (PSX_RECT *)(decoded.clut_data - 8) : (PSX_RECT *)work_unallocated_carry.bytes;
+    image->pal_src = decoded.clut_data ? (TIM_PIXEL_SOURCE){decoded.clut_data, PSX_DRAM_SIZE - offset - (uint32)(decoded.clut_data - native_data), clut} : (TIM_PIXEL_SOURCE){work_unallocated_carry.bytes, sizeof(work_unallocated_carry), 0};
     image->img_rect = (PSX_RECT *)(decoded.pixel_data - 8);
-    image->pix_src = (TIM_PIXEL_SOURCE){decoded.pixel_data,
-        PSX_DRAM_SIZE - offset - (uint32)(decoded.pixel_data - native_data), pix_origin};
+    image->pix_src = (TIM_PIXEL_SOURCE){decoded.pixel_data, PSX_DRAM_SIZE - offset - (uint32)(decoded.pixel_data - native_data), pix_origin};
     return image;
 }
 
 static uint32 tim_directory_word(const uint8 *data)
 {
-    return (uint32)data[0] | ((uint32)data[1] << 8) |
-        ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
+    return (uint32)data[0] | ((uint32)data[1] << 8) | ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
 }
 
 static uint32 tim_decode_archive_image(const uint8 *rec, uint32 size, GpuTimImage *image, uint32 require_clut)
@@ -152,8 +150,7 @@ static uint32 tim_decode_archive_image(const uint8 *rec, uint32 size, GpuTimImag
     image_header = image->pixel_data - 12;
     image_offset = (uint32)(image_header - rec);
     image_size = tim_directory_word(image_header) & 0xFFFFFFFC;
-    if (image_size < 12 || image_size > size - image_offset ||
-        (uint32)image->pixels.w * (uint32)image->pixels.h * 2 > image_size - 12)
+    if (image_size < 12 || image_size > size - image_offset || (uint32)image->pixels.w * (uint32)image->pixels.h * 2 > image_size - 12)
         abort();
     return image_offset + image_size;
 }
@@ -163,12 +160,14 @@ uint32 tim_upload_sequence(const uint8 *rec, uint32 size)
     uint32 count = 0;
 
     FUNCTION_MARKER(0x8006E37C, "SLUS_004.02");
-    while (size >= 4 && tim_directory_word(rec) == 16) {
+    while (size >= 4 && tim_directory_word(rec) == 16)
+    {
         GpuTimImage image;
         uint32 rec_size = tim_decode_archive_image(rec, size, &image, 1);
 
         LoadImagePSX((PSX_RECT *)(image.clut_data - 8), (uint32 *)image.clut_data);
         DrawSync(0);
+        hd_texture_image(&image.pixels, image.mode);
         LoadImagePSX((PSX_RECT *)(image.pixel_data - 8), (uint32 *)image.pixel_data);
         DrawSync(0);
 
@@ -193,10 +192,12 @@ uint32 tim_upload_indexed_archive(const uint8 *archive, uint32 size)
     if (count > 0 && (uint32)count > (size - 4) / 8)
         abort();
     frame_clock_adjust_draw_hold(1);
-    if (count > 0) {
+    if (count > 0)
+    {
         directory_end = 4 + (uint32)count * 8;
         directory = archive + 4;
-        for (idx = 0; idx < count; ++idx) {
+        for (idx = 0; idx < count; ++idx)
+        {
             uint32 offset = tim_directory_word(directory);
             uint32 len = tim_directory_word(directory + 4);
             GpuTimImage image;
@@ -207,6 +208,7 @@ uint32 tim_upload_indexed_archive(const uint8 *archive, uint32 size)
                 abort();
             tim_decode_archive_image(archive + offset, len, &image, 1);
             directory += 8;
+            hd_texture_image(&image.pixels, image.mode);
             LoadImagePSX((PSX_RECT *)(image.pixel_data - 8), (uint32 *)image.pixel_data);
             DrawSync(0);
             LoadImagePSX((PSX_RECT *)(image.clut_data - 8), (uint32 *)image.clut_data);
@@ -258,7 +260,8 @@ void tim_upload(PSX_RECT *rect, TIM_PIXEL_SOURCE pix_src)
     uint32 bytes = width > 0 && height > 0 ? (uint32)width * (uint32)height * 2 : 0;
     const uint8 *data = pix_src.data;
 
-    if (data) {
+    if (data)
+    {
         if (bytes > pix_src.size)
             abort();
     }
@@ -313,13 +316,15 @@ void geometry_project_vertices(const GEOMETRY_VERTEX *vertices, uint32 *scr, uin
 {
     sint32 remaining;
     FUNCTION_MARKER(0x80036AF8, "SLUS_004.02");
-    if ((sint32)count < -2147483645) {
+    if ((sint32)count < -2147483645)
+    {
         xport_mips_overflow_exception(0x80036AF8);
         return;
     }
     remaining = (count - 3);
     xport_gte_write_data(0, vertices[0].words[0]);
-    if (remaining >= 0) {
+    if (remaining >= 0)
+    {
         xport_gte_write_data(1, vertices[0].words[1]);
         xport_gte_write_data(2, vertices[1].words[0]);
         xport_gte_write_data(3, vertices[1].words[1]);
@@ -328,7 +333,8 @@ void geometry_project_vertices(const GEOMETRY_VERTEX *vertices, uint32 *scr, uin
         vertices += 3;
         xport_gte_execute(0x4A280030);
         remaining -= 3;
-        for (;;) {
+        for (;;)
+        {
             uint32 first_depth;
             uint32 second_depth;
             uint32 third_depth;
@@ -380,7 +386,8 @@ void geometry_project_vertices(const GEOMETRY_VERTEX *vertices, uint32 *scr, uin
         return;
     xport_gte_write_data(0, vertices[0].words[0]);
     xport_gte_write_data(1, vertices[0].words[1]);
-    if (remaining) {
+    if (remaining)
+    {
         uint32 first_depth;
         uint32 second_depth;
         xport_gte_write_data(2, vertices[1].words[0]);
@@ -392,14 +399,16 @@ void geometry_project_vertices(const GEOMETRY_VERTEX *vertices, uint32 *scr, uin
         second_depth = xport_gte_read_data(18);
         depths[0] = (uint32)((sint32)first_depth >> 5);
         depths[1] = (uint32)((sint32)second_depth >> 5);
-    } else {
+    }
+    else
+    {
         xport_gte_execute(0x4A180001);
         scr[0] = xport_gte_read_data(14);
         depths[0] = (uint32)((sint32)xport_gte_read_data(19) >> 5);
     }
 }
 
-void *ui_packet_view(uint32 cursor, uint32 size)
+const void *ui_packet_read(uint32 cursor, uint32 size)
 {
     const UI_PACKET_BANK *bank = work_memory.ui_packet_bank;
     if (!bank || (cursor & 3) || cursor > bank->size || size > bank->size - cursor)
@@ -407,11 +416,18 @@ void *ui_packet_view(uint32 cursor, uint32 size)
     return bank->words + cursor / sizeof(*bank->words);
 }
 
+void *ui_packet_view(uint32 cursor, uint32 size)
+{
+    void *packet = (void *)ui_packet_read(cursor, size);
+
+    hd_ui_packet_write(packet, size);
+    return packet;
+}
+
 uint32 ui_packet_link(uint32 cursor, const void *packet)
 {
     const UI_PACKET_BANK *bank = work_memory.ui_packet_bank;
-    if (!bank || (cursor & 3) || cursor > bank->size || sizeof(uint32) > bank->size - cursor ||
-        packet != bank->words + cursor / sizeof(*bank->words))
+    if (!bank || (cursor & 3) || cursor > bank->size || sizeof(uint32) > bank->size - cursor || packet != bank->words + cursor / sizeof(*bank->words))
         abort();
     return gpu_packet_link((uintptr_t)packet);
 }
@@ -430,6 +446,10 @@ static uint32 graphics_build_three_word_packet(uint32 *ordering, uint32 packet, 
     words[0] = (tag & 0xFFFFFF) | 0x03000000;
     tag = *ordering;
     *ordering = ui_packet_link(packet, words) | (tag & 0xFF000000);
+    if ((first >> 29) == 3)
+        hd_capture_ui_rectangle(words, 16, first, second, third, 0, 0, 0);
+    else
+        hd_capture_ui_polygon(words, 16, 2, (uint32[]){first, first}, (uint32[]){second, third}, NULL, 0, 0);
     return packet + 16;
 }
 
@@ -482,6 +502,7 @@ static uint32 graphics_build_gouraud_quad(uint32 *ordering, uint32 packet, uint3
     words[0] = (tag & 0xFFFFFF) | 0x08000000;
     tag = *ordering;
     *ordering = ui_packet_link(packet, words) | (tag & 0xFF000000);
+    hd_capture_ui_polygon(words, 36, 4, (uint32[]){color0, color1, color2, color3}, (uint32[]){xy0, xy1, xy2, xy3}, NULL, 0, 0);
     return packet + 36;
 }
 
@@ -524,6 +545,12 @@ static uint32 graphics_build_four_word_packet(uint32 *ordering, uint32 packet, u
     words[3] = third;
     words[0] = (*ordering & 0xFFFFFF) | 0x04000000;
     *ordering = ui_packet_link(packet, words) | (*ordering & 0xFF000000);
+    if ((first >> 29) == 3)
+        hd_capture_ui_rectangle(words, 20, first, second, fourth, third, 0, 1);
+    else if ((first >> 28) == 5)
+        hd_capture_ui_polygon(words, 20, 2, (uint32[]){first, third}, (uint32[]){second, fourth}, NULL, 0, 0);
+    else
+        hd_capture_ui_polygon(words, 20, 3, (uint32[]){first, first, first}, (uint32[]){second, third, fourth}, NULL, 0, 0);
     return packet + 20;
 }
 
@@ -533,18 +560,22 @@ uint32 tim_decompress(const uint8 *native_data, uint32 native_size, uint8 *nativ
     uint32 produced = 0;
     uint32 control;
     FUNCTION_MARKER(0x80031BFC, "SLUS_004.02");
-    if (!native_data || !native_output) {
+    if (!native_data || !native_output)
+    {
         XASSERT(0 && "Cannot decode texture stream from DATA/TEKKEN3");
         return 0;
     }
-    for (;;) {
+    for (;;)
+    {
         if (src >= native_size)
             abort();
         control = native_data[src++];
         if (!control)
             break;
-        while (control >= 2) {
-            if (control & 1) {
+        while (control >= 2)
+        {
+            if (control & 1)
+            {
                 uint32 byte;
                 if (src >= native_size)
                     abort();
@@ -552,7 +583,9 @@ uint32 tim_decompress(const uint8 *native_data, uint32 native_size, uint8 *nativ
                 if (produced == TIM_DECOMPRESSED_LIMIT)
                     abort();
                 native_output[produced++] = byte;
-            } else {
+            }
+            else
+            {
                 uint32 pair;
                 uint32 distance;
                 uint32 len;
@@ -588,20 +621,18 @@ uint32 tim_load_compressed(const uint8 *native_data, uint32 native_size, uint8 *
 
     if (size > *initialized_bytes)
         *initialized_bytes = size;
-    if (*initialized_bytes < 8 || tim_directory_word(scratch) != 16 ||
-        !gpu_read_tim_body(scratch + 4, *initialized_bytes - 4, &decoded))
+    if (*initialized_bytes < 8 || tim_directory_word(scratch) != 16 || !gpu_read_tim_body(scratch + 4, *initialized_bytes - 4, &decoded))
         abort();
-    if (decoded.pixels.x || decoded.pixels.y) {
-        if (decoded.pixels.w > 0 && decoded.pixels.h > 0 &&
-            (uint32)decoded.pixels.w * (uint32)decoded.pixels.h * 2 >
-                *initialized_bytes - (uint32)(decoded.pixel_data - scratch))
+    if (decoded.pixels.x || decoded.pixels.y)
+    {
+        if (decoded.pixels.w > 0 && decoded.pixels.h > 0 && (uint32)decoded.pixels.w * (uint32)decoded.pixels.h * 2 > *initialized_bytes - (uint32)(decoded.pixel_data - scratch))
             abort();
+        hd_texture_image(&decoded.pixels, decoded.mode);
         LoadImagePSX(&decoded.pixels, (uint32 *)decoded.pixel_data);
     }
-    if (decoded.clut_data && (decoded.clut.x || decoded.clut.y)) {
-        if (decoded.clut.w > 0 && decoded.clut.h > 0 &&
-            (uint32)decoded.clut.w * (uint32)decoded.clut.h * 2 >
-                *initialized_bytes - (uint32)(decoded.clut_data - scratch))
+    if (decoded.clut_data && (decoded.clut.x || decoded.clut.y))
+    {
+        if (decoded.clut.w > 0 && decoded.clut.h > 0 && (uint32)decoded.clut.w * (uint32)decoded.clut.h * 2 > *initialized_bytes - (uint32)(decoded.clut_data - scratch))
             abort();
         LoadImagePSX(&decoded.clut, (uint32 *)decoded.clut_data);
     }
@@ -612,12 +643,14 @@ uint32 tim_load_compressed_at(uint32 clut_x, uint32 clut_y, uint32 image_x, uint
 {
     uint8 *output;
     FUNCTION_MARKER(0x8004C7E4, "SLUS_004.02");
-    if (!native_data) {
+    if (!native_data)
+    {
         XASSERT(0 && "Cannot read texture stream from DATA/TEKKEN3");
         return 0;
     }
     output = malloc(TIM_DECOMPRESSED_LIMIT);
-    if (!output) {
+    if (!output)
+    {
         XASSERT(0 && "Cannot allocate texture stream buffer");
         return 0;
     }
@@ -632,7 +665,10 @@ uint32 tim_load_compressed_at(uint32 clut_x, uint32 clut_y, uint32 image_x, uint
     decoded.clut.x = ((uint16)clut_x);
     decoded.clut.y = ((uint16)clut_y);
     if (decoded.pixels.x || decoded.pixels.y)
+    {
+        hd_texture_image(&decoded.pixels, decoded.mode);
         LoadImagePSX(&decoded.pixels, (uint32 *)decoded.pixel_data);
+    }
     if (decoded.clut.x || decoded.clut.y)
         LoadImagePSX(&decoded.clut, (uint32 *)decoded.clut_data);
     result = DrawSync(0);
@@ -646,12 +682,14 @@ uint32 tim_load_archive_entry(const uint8 *compressed, uint32 bytes)
     uint32 initialized_bytes = 0;
     FUNCTION_MARKER(0x8004C91C, "SLUS_004.02");
     frame_clock_adjust_draw_hold(1);
-    if (!compressed) {
+    if (!compressed)
+    {
         XASSERT(0 && "Cannot read score textures from DATA/TEKKEN3");
         return frame_clock_adjust_draw_hold(0);
     }
     scratch = malloc(TIM_DECOMPRESSED_LIMIT);
-    if (!scratch) {
+    if (!scratch)
+    {
         XASSERT(0 && "Cannot allocate score texture buffer");
         return frame_clock_adjust_draw_hold(0);
     }
@@ -669,25 +707,29 @@ uint32 tim_load_archive(const uint8 *native_data, uint32 native_size, uint8 *scr
     uint8 *output = scratch;
     FUNCTION_MARKER(0x8004CA40, "SLUS_004.02");
     frame_clock_adjust_draw_hold(1);
-    if (!native_data) {
+    if (!native_data)
+    {
         XASSERT(0 && "Cannot read texture archive from DATA/TEKKEN3");
         return frame_clock_adjust_draw_hold(0);
     }
     if (native_size < 4)
         abort();
     count = tim_directory_word(native_data);
-    if (count > 0) {
+    if (count > 0)
+    {
         if ((uint32)count > (native_size - 4) / 8)
             abort();
         directory_size = 4 + (uint32)count * 8;
         if (!output)
             output = malloc(TIM_DECOMPRESSED_LIMIT);
-        if (!output) {
+        if (!output)
+        {
             XASSERT(0 && "Cannot allocate texture archive buffer");
             return frame_clock_adjust_draw_hold(0);
         }
     }
-    for (idx = 0; (sint32)idx < count; ++idx) {
+    for (idx = 0; (sint32)idx < count; ++idx)
+    {
         const uint8 *rec = native_data + 4 + idx * 8;
         uint32 offset = tim_directory_word(rec);
         uint32 len = tim_directory_word(rec + 4);
@@ -715,6 +757,7 @@ static uint32 graphics_build_textured_quad(uint32 *ordering, uint32 packet, uint
     poly->p[3].uv_attr = split >> 16;
     poly->tag = (*ordering & 0xFFFFFF) | 0x09000000;
     *ordering = ui_packet_link(packet, poly) | (*ordering & 0xFF000000);
+    hd_capture_ui_polygon(poly, sizeof(*poly), 4, (uint32[]){first, first, first, first}, (uint32[]){second, fourth, sixth, eighth}, (uint32[]){third, fifth, split & 0xffff, split >> 16}, (uint16)(fifth >> 16), (uint16)(third >> 16));
     return packet + sizeof(*poly);
 }
 
@@ -757,6 +800,7 @@ uint32 graphics_append_gouraud_textured_quad(uint32 *ordering, uint32 packet, ui
     poly->tag = (tag & 0xFFFFFF) | 0x0C000000;
     tag = *head;
     *head = ui_packet_link(packet, poly) | (tag & 0xFF000000);
+    hd_capture_ui_polygon(poly, sizeof(*poly), 4, (uint32[]){color0, color1, color2, color3}, (uint32[]){xy0, xy1, xy2, xy3}, (uint32[]){uv0, uv1, uv23 & 0xffff, uv23 >> 16}, (uint16)(uv1 >> 16), (uint16)(uv0 >> 16));
     return packet + sizeof(*poly);
 }
 
@@ -778,6 +822,7 @@ uint32 graphics_append_flat_quad(uint32 *ordering, uint32 packet, uint32 color, 
     words[0] = (tag & 0xFFFFFF) | 0x05000000;
     tag = *head;
     *head = ui_packet_link(packet, words) | (tag & 0xFF000000);
+    hd_capture_ui_polygon(words, 24, 4, (uint32[]){color, color, color, color}, (uint32[]){xy0, xy1, xy2, xy3}, NULL, 0, 0);
     return packet + 24;
 }
 
@@ -860,36 +905,37 @@ uint32 tim_read_rec_word(ACTOR_RESOURCE_INPUT storage, uint32 origin, TIM_RECORD
     uint32 offset;
     const uint8 *data;
 
-    switch (field) {
-    case TIM_RECORD_MAGIC: address = origin; break;
-    case TIM_RECORD_CLUT_SIZE: address = origin + 8; break;
-    case TIM_RECORD_IMAGE_SIZE: address = origin + 8 + clut_size; break;
-    default: abort();
+    switch (field)
+    {
+        case TIM_RECORD_MAGIC:
+            address = origin;
+            break;
+        case TIM_RECORD_CLUT_SIZE:
+            address = origin + 8;
+            break;
+        case TIM_RECORD_IMAGE_SIZE:
+            address = origin + 8 + clut_size;
+            break;
+        default:
+            abort();
     }
     offset = address - storage.address;
-    XASSERT(storage.data != NULL && offset <= storage.size &&
-        sizeof(uint32) <= storage.size - offset);
+    XASSERT(storage.data != NULL && offset <= storage.size && sizeof(uint32) <= storage.size - offset);
     data = storage.data + offset;
-    return (uint32)data[0] | ((uint32)data[1] << 8) |
-        ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
+    return (uint32)data[0] | ((uint32)data[1] << 8) | ((uint32)data[2] << 16) | ((uint32)data[3] << 24);
 }
 
 uint32 *graphics_ordering_tag(ACTOR_RESOURCE_INPUT tags, uint32 byte_offset)
 {
-    XASSERT(tags.data != NULL && byte_offset <= tags.size &&
-        sizeof(uint32) <= tags.size - byte_offset);
+    XASSERT(tags.data != NULL && byte_offset <= tags.size && sizeof(uint32) <= tags.size - byte_offset);
     return (uint32 *)(tags.data + byte_offset);
 }
 
 void graphics_initialize_ordering_packets(void)
 {
-    static const uint32 initial_packets[2][5] = {
-        {0x04FFFFFFu, 0, 0, 0, 0},
-        {0, 0x80000000u, 0, 0, 2}
-    };
+    static const uint32 initial_packets[2][5] = {{0x04FFFFFFu, 0, 0, 0, 0}, {0, 0x80000000u, 0, 0, 2}};
 
     memcpy(graphics_ordering_packets, initial_packets, sizeof(graphics_ordering_packets));
-    if (!gpu_register_packet_range_at(graphics_ordering_packets,
-        (uint32)sizeof(graphics_ordering_packets), 0x00098C64u))
+    if (!gpu_register_packet_range_at(graphics_ordering_packets, (uint32)sizeof(graphics_ordering_packets), 0x00098C64u))
         abort();
 }

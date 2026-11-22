@@ -1,13 +1,16 @@
+#include <math.h>
 #include <string.h>
 
 #include "actor_pose.h"
 #include "game_functions.h"
+#include "hd.h"
 #include "render_scratch.h"
 
 static const uint32 *actor_pose_transform_target(const uint16 *point, const uint32 *origin, const uint32 *translation, uint32 *output);
 static ACTOR_POSE_MATRIX *actor_pose_compose_joint(const ACTOR_POSE_MATRIX *left, const MATRIX *right, ACTOR_POSE_MATRIX *output, const uint32 *translation_point);
 static uint32 actor_pose_solve_limb(const uint32 *point, uint32 angle, MATRIX *output, uint32 mode);
 static MATRIX *actor_pose_build_rotation(sint32 x, sint32 y, sint32 z, MATRIX *output);
+static void actor_pose_rotation_float(sint32 x, sint32 y, sint32 z, MATRIXF *output);
 static uint32 actor_pose_rotate_limb_plane(MATRIX *matrix, uint32 sine, uint32 cosine);
 static uint32 actor_pose_normalize_vector(const uint32 *input, uint32 *output);
 static uint32 actor_pose_normalize_components(uint32 x, uint32 y, uint32 z, uint32 *normalized);
@@ -15,6 +18,37 @@ static void actor_pose_cross_vectors(const uint32 *left, const uint32 *right, ui
 static MATRIX *actor_pose_build_packed_rotation(const SVECTOR *angles, MATRIX *output);
 static uint32 actor_pose_transform_look_target(const uint32 *basis, uint32 *first_output, const SVECTOR *vector, uint32 *output);
 static MATRIX *actor_pose_build_root_rotation(const uint16 *angles, MATRIX *output);
+
+typedef struct ACTOR_RENDER_POSE
+{
+    MATRIXF current[22], previous[22], delta[18];
+} ACTOR_RENDER_POSE;
+
+static ACTOR_RENDER_POSE actor_render_pose[3];
+static void actor_pose_render_blend(const ACTOR_IDENTITY *actor, const ACTOR_POSE_CHANNELS *source, const ACTOR_POSE_CHANNELS *target);
+
+void actor_pose_reset_render(void)
+{
+    memset(actor_render_pose, 0, sizeof(actor_render_pose));
+}
+
+void actor_pose_clone_render(uint32 destination, uint32 source)
+{
+    actor_render_pose[destination] = actor_render_pose[source];
+}
+
+void actor_pose_bind_render(uint32 actor, uint32 bone, sint32 x, sint32 y, sint32 z)
+{
+    actor_render_pose[actor].current[bone].t[0] = (float)x;
+    actor_render_pose[actor].current[bone].t[1] = (float)y;
+    actor_render_pose[actor].current[bone].t[2] = (float)z;
+}
+
+static void actor_pose_render_rotation(uint32 actor, uint32 bone, uint32 storage, const MATRIXF *rotation)
+{
+    memcpy(actor_render_pose[actor].current[storage].m, rotation->m, sizeof(rotation->m));
+    hd_capture_actor_rotation(actor, bone, rotation);
+}
 
 ACTOR_POSE_WORKSPACE actor_pose_workspace;
 ACTOR_POSE_BLEND actor_pose_blend[3];
@@ -29,183 +63,41 @@ ACTOR_POSE_LOOK_STATE actor_pose_look;
 
 static const uint32 pose_look_basis[6] = {0x00001000, 0x00000000, 0x10000000, 0x00000000, 0x00000000, 0x00001000};
 
-static const SVECTOR pose_look_vectors[3] = {
-    {16384, 0, 16384, 0},
-    {4096, 0, 0, 0},
-    {0, 0, 4096, 0}
-};
+static const SVECTOR pose_look_vectors[3] = {{16384, 0, 16384, 0}, {4096, 0, 0, 0}, {0, 0, 4096, 0}};
 
-static const uint16 pose_normalization_lookup[384] = {
-    0x3308, 0x8003, 0x33A4, 0x8003, 0x329C, 0x8003, 0x334C, 0x8003, 0x0000, 0x0000, 0x3428, 0x8003,
-    0x3520, 0x8003, 0x33F4, 0x8003, 0x3498, 0x8003, 0x3520, 0x8003, 0x3428, 0x8003, 0x34D4, 0x8003,
-    0x0100, 0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0100, 0x0000, 0x0000, 0x0000,
-    0x0100, 0x0503, 0x0706, 0x0908, 0x0B0A, 0x0D0C, 0x0F0E, 0x1110, 0x1312, 0x1615, 0x1817, 0x1A19,
-    0x0100, 0x0C0B, 0x0E0D, 0x100F, 0x0311, 0x0504, 0x0706, 0x0908, 0x020A, 0x1312, 0x1514, 0x1716,
-    0xFFFF, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0000, 0x0001, 0x0001,
-    0x0001, 0x0000, 0x0001, 0x0001, 0x0001, 0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
-    0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000,
-    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
-    0x0000, 0x0000, 0x0000, 0x0000, 0x4000, 0x0000, 0x4000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000,
-    0x0000, 0x0000, 0x1000, 0x0000, 0x00FF, 0x0000, 0xFF00, 0x0000, 0xFCB8, 0x00F0, 0xF8B0, 0x00E0,
-    0xF4A8, 0x00D0, 0xF0A0, 0x00C0, 0xEC98, 0x00B0, 0xE890, 0x00A0, 0xE488, 0x0090, 0xE080, 0x0080,
-    0xDC78, 0x0070, 0xD870, 0x0060, 0xD468, 0x0050, 0xD060, 0x0040, 0xCC58, 0x0030, 0xC850, 0x0020,
-    0xC448, 0x0010, 0xC040, 0x0000, 0xC040, 0x0000, 0xC448, 0x0010, 0xC850, 0x0020, 0xCC58, 0x0030,
-    0xD060, 0x0040, 0xD468, 0x0050, 0xD870, 0x0060, 0xDC78, 0x0070, 0xE080, 0x0080, 0xE488, 0x0090,
-    0xE890, 0x00A0, 0xEC98, 0x00B0, 0xF0A0, 0x00C0, 0xF4A8, 0x00D0, 0xF8B0, 0x00E0, 0xFCB8, 0x00F0,
-    0x1000, 0x0FE0, 0x0FC1, 0x0FA3, 0x0F85, 0x0F68, 0x0F4C, 0x0F30, 0x0F15, 0x0EFB, 0x0EE1, 0x0EC7,
-    0x0EAE, 0x0E96, 0x0E7E, 0x0E66, 0x0E4F, 0x0E38, 0x0E22, 0x0E0C, 0x0DF7, 0x0DE2, 0x0DCD, 0x0DB9,
-    0x0DA5, 0x0D91, 0x0D7E, 0x0D6B, 0x0D58, 0x0D45, 0x0D33, 0x0D21, 0x0D10, 0x0CFF, 0x0CEE, 0x0CDD,
-    0x0CCC, 0x0CBC, 0x0CAC, 0x0C9C, 0x0C8D, 0x0C7D, 0x0C6E, 0x0C5F, 0x0C51, 0x0C42, 0x0C34, 0x0C26,
-    0x0C18, 0x0C0A, 0x0BFD, 0x0BEF, 0x0BE2, 0x0BD5, 0x0BC8, 0x0BBB, 0x0BAF, 0x0BA2, 0x0B96, 0x0B8A,
-    0x0B7E, 0x0B72, 0x0B67, 0x0B5B, 0x0B50, 0x0B45, 0x0B39, 0x0B2E, 0x0B24, 0x0B19, 0x0B0E, 0x0B04,
-    0x0AF9, 0x0AEF, 0x0AE5, 0x0ADB, 0x0AD1, 0x0AC7, 0x0ABD, 0x0AB4, 0x0AAA, 0x0AA1, 0x0A97, 0x0A8E,
-    0x0A85, 0x0A7C, 0x0A73, 0x0A6A, 0x0A61, 0x0A59, 0x0A50, 0x0A47, 0x0A3F, 0x0A37, 0x0A2E, 0x0A26,
-    0x0A1E, 0x0A16, 0x0A0E, 0x0A06, 0x09FE, 0x09F6, 0x09EF, 0x09E7, 0x09E0, 0x09D8, 0x09D1, 0x09C9,
-    0x09C2, 0x09BB, 0x09B4, 0x09AD, 0x09A5, 0x099E, 0x0998, 0x0991, 0x098A, 0x0983, 0x097C, 0x0976,
-    0x096F, 0x0969, 0x0962, 0x095C, 0x0955, 0x094F, 0x0949, 0x0943, 0x093C, 0x0936, 0x0930, 0x092A,
-    0x0924, 0x091E, 0x0918, 0x0912, 0x090D, 0x0907, 0x0901, 0x08FB, 0x08F6, 0x08F0, 0x08EB, 0x08E5,
-    0x08E0, 0x08DA, 0x08D5, 0x08CF, 0x08CA, 0x08C5, 0x08BF, 0x08BA, 0x08B5, 0x08B0, 0x08AB, 0x08A6,
-    0x08A1, 0x089C, 0x0897, 0x0892, 0x088D, 0x0888, 0x0883, 0x087E, 0x087A, 0x0875, 0x0870, 0x086B,
-    0x0867, 0x0862, 0x085E, 0x0859, 0x0855, 0x0850, 0x084C, 0x0847, 0x0843, 0x083E, 0x083A, 0x0836,
-    0x0831, 0x082D, 0x0829, 0x0824, 0x0820, 0x081C, 0x0818, 0x0814, 0x0810, 0x080C, 0x0808, 0x0804
-};
+static const uint16 pose_normalization_lookup[384] = {0x3308, 0x8003, 0x33A4, 0x8003, 0x329C, 0x8003, 0x334C, 0x8003, 0x0000, 0x0000, 0x3428, 0x8003, 0x3520, 0x8003, 0x33F4, 0x8003, 0x3498, 0x8003, 0x3520, 0x8003, 0x3428, 0x8003, 0x34D4, 0x8003, 0x0100, 0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0100, 0x0000, 0x0000, 0x0000, 0x0100, 0x0503, 0x0706, 0x0908, 0x0B0A, 0x0D0C, 0x0F0E, 0x1110, 0x1312, 0x1615, 0x1817, 0x1A19, 0x0100, 0x0C0B, 0x0E0D, 0x100F, 0x0311, 0x0504, 0x0706, 0x0908, 0x020A, 0x1312, 0x1514, 0x1716, 0xFFFF, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0000, 0x0001, 0x0001, 0x0001, 0x0000, 0x0001, 0x0001, 0x0001, 0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000,
+                                                      0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x4000, 0x0000, 0x4000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x00FF, 0x0000, 0xFF00, 0x0000, 0xFCB8, 0x00F0, 0xF8B0, 0x00E0, 0xF4A8, 0x00D0, 0xF0A0, 0x00C0, 0xEC98, 0x00B0, 0xE890, 0x00A0, 0xE488, 0x0090, 0xE080, 0x0080, 0xDC78, 0x0070, 0xD870, 0x0060, 0xD468, 0x0050, 0xD060, 0x0040, 0xCC58, 0x0030, 0xC850, 0x0020, 0xC448, 0x0010, 0xC040, 0x0000, 0xC040, 0x0000, 0xC448, 0x0010, 0xC850, 0x0020, 0xCC58, 0x0030, 0xD060, 0x0040, 0xD468, 0x0050, 0xD870, 0x0060, 0xDC78, 0x0070, 0xE080, 0x0080, 0xE488, 0x0090, 0xE890, 0x00A0, 0xEC98, 0x00B0, 0xF0A0, 0x00C0, 0xF4A8, 0x00D0, 0xF8B0, 0x00E0, 0xFCB8, 0x00F0,
+                                                      0x1000, 0x0FE0, 0x0FC1, 0x0FA3, 0x0F85, 0x0F68, 0x0F4C, 0x0F30, 0x0F15, 0x0EFB, 0x0EE1, 0x0EC7, 0x0EAE, 0x0E96, 0x0E7E, 0x0E66, 0x0E4F, 0x0E38, 0x0E22, 0x0E0C, 0x0DF7, 0x0DE2, 0x0DCD, 0x0DB9, 0x0DA5, 0x0D91, 0x0D7E, 0x0D6B, 0x0D58, 0x0D45, 0x0D33, 0x0D21, 0x0D10, 0x0CFF, 0x0CEE, 0x0CDD, 0x0CCC, 0x0CBC, 0x0CAC, 0x0C9C, 0x0C8D, 0x0C7D, 0x0C6E, 0x0C5F, 0x0C51, 0x0C42, 0x0C34, 0x0C26, 0x0C18, 0x0C0A, 0x0BFD, 0x0BEF, 0x0BE2, 0x0BD5, 0x0BC8, 0x0BBB, 0x0BAF, 0x0BA2, 0x0B96, 0x0B8A, 0x0B7E, 0x0B72, 0x0B67, 0x0B5B, 0x0B50, 0x0B45, 0x0B39, 0x0B2E, 0x0B24, 0x0B19, 0x0B0E, 0x0B04, 0x0AF9, 0x0AEF, 0x0AE5, 0x0ADB, 0x0AD1, 0x0AC7, 0x0ABD, 0x0AB4, 0x0AAA, 0x0AA1, 0x0A97, 0x0A8E, 0x0A85, 0x0A7C, 0x0A73, 0x0A6A, 0x0A61, 0x0A59, 0x0A50, 0x0A47, 0x0A3F, 0x0A37, 0x0A2E, 0x0A26,
+                                                      0x0A1E, 0x0A16, 0x0A0E, 0x0A06, 0x09FE, 0x09F6, 0x09EF, 0x09E7, 0x09E0, 0x09D8, 0x09D1, 0x09C9, 0x09C2, 0x09BB, 0x09B4, 0x09AD, 0x09A5, 0x099E, 0x0998, 0x0991, 0x098A, 0x0983, 0x097C, 0x0976, 0x096F, 0x0969, 0x0962, 0x095C, 0x0955, 0x094F, 0x0949, 0x0943, 0x093C, 0x0936, 0x0930, 0x092A, 0x0924, 0x091E, 0x0918, 0x0912, 0x090D, 0x0907, 0x0901, 0x08FB, 0x08F6, 0x08F0, 0x08EB, 0x08E5, 0x08E0, 0x08DA, 0x08D5, 0x08CF, 0x08CA, 0x08C5, 0x08BF, 0x08BA, 0x08B5, 0x08B0, 0x08AB, 0x08A6, 0x08A1, 0x089C, 0x0897, 0x0892, 0x088D, 0x0888, 0x0883, 0x087E, 0x087A, 0x0875, 0x0870, 0x086B, 0x0867, 0x0862, 0x085E, 0x0859, 0x0855, 0x0850, 0x084C, 0x0847, 0x0843, 0x083E, 0x083A, 0x0836, 0x0831, 0x082D, 0x0829, 0x0824, 0x0820, 0x081C, 0x0818, 0x0814, 0x0810, 0x080C, 0x0808, 0x0804};
 
 static const uint8 pose_rotation_bones[ACTOR_POSE_ROTATION_COUNT] = {0, 1, 11, 2, 3, 7, 6, 10, 14, 17};
 
 static const uint32 pose_solver_basis[ACTOR_POSE_BASIS_WORD_COUNT] = {0x00000000, 0x0000F000, 0x00001000, 0x00001000, 0x00000000};
 
-static const uint32 pose_solver_link_offsets[ACTOR_POSE_LINK_COUNT][3] = {
-    {0x00000000, 0x00000000, 0x00000000},
-    {0x0000015E, 0x00000000, 0xFFFFFF9C},
-    {0x0000015E, 0x00000000, 0x00000064},
-    {0x00000000, 0x00000000, 0x00000000}
-};
+static const uint32 pose_solver_link_offsets[ACTOR_POSE_LINK_COUNT][3] = {{0x00000000, 0x00000000, 0x00000000}, {0x0000015E, 0x00000000, 0xFFFFFF9C}, {0x0000015E, 0x00000000, 0x00000064}, {0x00000000, 0x00000000, 0x00000000}};
 
-static const uint32 pose_solver_target_offsets[ACTOR_POSE_TARGET_COUNT][3] = {
-    {0xFFFFFF74, 0x00000000, 0x00000000},
-    {0xFFFFFF74, 0x00000000, 0x00000000},
-    {0xFFFFFF60, 0x00000000, 0x00000064},
-    {0xFFFFFF60, 0x00000000, 0xFFFFFF9C}
-};
+static const uint32 pose_solver_target_offsets[ACTOR_POSE_TARGET_COUNT][3] = {{0xFFFFFF74, 0x00000000, 0x00000000}, {0xFFFFFF74, 0x00000000, 0x00000000}, {0xFFFFFF60, 0x00000000, 0x00000064}, {0xFFFFFF60, 0x00000000, 0xFFFFFF9C}};
 
-typedef struct {
+typedef struct
+{
     uint32 yaw_z, yaw_x, pitch_y, pitch_len, yaw_scale, pitch_scale;
 } ACTOR_ATTACHMENT_AXES;
 
-static const ACTOR_ATTACHMENT_PROFILE attachment_profiles[39] = {
-    {0, 0, 1, 2, 192, 32, 256, 128, 0, 0, 1, 1},
-    {1, 2, 192, 32, 256, 128, 0, 0, 1, 1, 128, 64},
-    {1, 1, 128, 64, 128, 192, 0, 0, 1, 1, 128, 64},
-    {1, 1, 128, 64, 128, 192, 0, 0, 1, 2, 128, 64},
-    {1, 2, 128, 64, 144, 128, 0, 0, 1, 2, 128, 64},
-    {1, 2, 128, 64, 144, 128, 0, 0, 1, 2, 128, 64},
-    {1, 2, 128, 64, 144, 128, 0, 0, 5, 1, 160, 64},
-    {5, 1, 160, 64, 128, 192, 0, 0, 1, 1, 128, 24},
-    {5, 2, 160, 48, 128, 192, 0, 0, 5, 2, 112, 128},
-    {5, 2, 112, 128, 256, 96, 0, 0, 5, 1, 128, 16},
-    {5, 1, 128, 16, 128, 192, 0, 0, 5, 1, 160, 64},
-    {5, 1, 160, 64, 64, 192, 0, 0, 1, 2, 208, 32},
-    {1, 2, 208, 32, 128, 192, 0, 0, 5, 1, 160, 32},
-    {5, 2, 128, 64, 128, 192, 0, 0, 5, 2, 128, 64},
-    {5, 2, 128, 64, 128, 192, 0, 0, 5, 2, 144, 48},
-    {5, 2, 144, 48, 96, 192, 1, 12, 320, -48, 0, 9},
-    {5, 2, 144, 48, 96, 192, 1, 15, 352, -96, 0, 0},
-    {5, 1, 144, 32, 128, 192, 0, 12, 400, 128, 0, 1},
-    {5, 2, 160, 48, 128, 192, 0, 0, 5, 2, 144, 48},
-    {5, 2, 144, 48, 128, 192, 0, 0, 5, 2, 144, 48},
-    {5, 2, 144, 48, 128, 192, 0, 0, 5, 1, 128, 96},
-    {5, 1, 128, 96, 112, 192, 0, 0, 5, 1, 128, 96},
-    {5, 1, 128, 96, 112, 192, 0, 0, 5, 1, 128, 32},
-    {5, 1, 128, 32, 384, 192, 0, 0, 5, 1, 128, 32},
-    {5, 1, 128, 32, 384, 192, 0, 0, 5, 2, 96, 40},
-    {5, 2, 96, 40, 256, 192, 1, 12, 400, -150, 0, 9},
-    {5, 2, 96, 40, 256, 192, 1, 15, 400, -150, 0, 0},
-    {5, 2, 160, 40, 256, 192, 0, 0, 5, 2, 160, 40},
-    {5, 2, 160, 40, 224, 160, 0, 0, 5, 2, 160, 40},
-    {5, 2, 160, 40, 320, 160, 0, 0, 5, 1, 160, 128},
-    {5, 1, 160, 128, 256, 192, 0, 0, 5, 1, 64, 192},
-    {5, 1, 64, 192, 256, 192, 0, 0, 5, 1, 96, 0},
-    {5, 1, 96, 0, 128, 192, 0, 0, 5, 2, 64, 96},
-    {5, 2, 64, 96, 128, 128, 0, 0, 5, 2, 96, 96},
-    {5, 2, 96, 96, 160, 128, 0, 0, 5, 2, 96, 32},
-    {5, 2, 96, 32, 160, 192, 0, 0, 5, 1, 128, 48},
-    {5, 1, 128, 48, 256, 192, 0, 0, 5, 1, 96, 48},
-    {5, 1, 96, 48, 256, 192, 0, 0, 0, 0, 0, 0},
-    {0, 0, 0, 0, 0, 0, 0, 0, 24392, -32759, 24392, -32759}
-};
+static const ACTOR_ATTACHMENT_PROFILE attachment_profiles[39] = {{0, 0, 1, 2, 192, 32, 256, 128, 0, 0, 1, 1},      {1, 2, 192, 32, 256, 128, 0, 0, 1, 1, 128, 64}, {1, 1, 128, 64, 128, 192, 0, 0, 1, 1, 128, 64},  {1, 1, 128, 64, 128, 192, 0, 0, 1, 2, 128, 64},  {1, 2, 128, 64, 144, 128, 0, 0, 1, 2, 128, 64},   {1, 2, 128, 64, 144, 128, 0, 0, 1, 2, 128, 64}, {1, 2, 128, 64, 144, 128, 0, 0, 5, 1, 160, 64}, {5, 1, 160, 64, 128, 192, 0, 0, 1, 1, 128, 24}, {5, 2, 160, 48, 128, 192, 0, 0, 5, 2, 112, 128}, {5, 2, 112, 128, 256, 96, 0, 0, 5, 1, 128, 16}, {5, 1, 128, 16, 128, 192, 0, 0, 5, 1, 160, 64}, {5, 1, 160, 64, 64, 192, 0, 0, 1, 2, 208, 32}, {1, 2, 208, 32, 128, 192, 0, 0, 5, 1, 160, 32},
+                                                                 {5, 2, 128, 64, 128, 192, 0, 0, 5, 2, 128, 64},   {5, 2, 128, 64, 128, 192, 0, 0, 5, 2, 144, 48}, {5, 2, 144, 48, 96, 192, 1, 12, 320, -48, 0, 9}, {5, 2, 144, 48, 96, 192, 1, 15, 352, -96, 0, 0}, {5, 1, 144, 32, 128, 192, 0, 12, 400, 128, 0, 1}, {5, 2, 160, 48, 128, 192, 0, 0, 5, 2, 144, 48}, {5, 2, 144, 48, 128, 192, 0, 0, 5, 2, 144, 48}, {5, 2, 144, 48, 128, 192, 0, 0, 5, 1, 128, 96}, {5, 1, 128, 96, 112, 192, 0, 0, 5, 1, 128, 96},  {5, 1, 128, 96, 112, 192, 0, 0, 5, 1, 128, 32}, {5, 1, 128, 32, 384, 192, 0, 0, 5, 1, 128, 32}, {5, 1, 128, 32, 384, 192, 0, 0, 5, 2, 96, 40}, {5, 2, 96, 40, 256, 192, 1, 12, 400, -150, 0, 9},
+                                                                 {5, 2, 96, 40, 256, 192, 1, 15, 400, -150, 0, 0}, {5, 2, 160, 40, 256, 192, 0, 0, 5, 2, 160, 40}, {5, 2, 160, 40, 224, 160, 0, 0, 5, 2, 160, 40},  {5, 2, 160, 40, 320, 160, 0, 0, 5, 1, 160, 128}, {5, 1, 160, 128, 256, 192, 0, 0, 5, 1, 64, 192},  {5, 1, 64, 192, 256, 192, 0, 0, 5, 1, 96, 0},   {5, 1, 96, 0, 128, 192, 0, 0, 5, 2, 64, 96},    {5, 2, 64, 96, 128, 128, 0, 0, 5, 2, 96, 96},   {5, 2, 96, 96, 160, 128, 0, 0, 5, 2, 96, 32},    {5, 2, 96, 32, 160, 192, 0, 0, 5, 1, 128, 48},  {5, 1, 128, 48, 256, 192, 0, 0, 5, 1, 96, 48},  {5, 1, 96, 48, 256, 192, 0, 0, 0, 0, 0, 0},    {0, 0, 0, 0, 0, 0, 0, 0, 24392, -32759, 24392, -32759}};
 
-static const ACTOR_ATTACHMENT_PROFILE *const attachment_profile_map[52][4] = {
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[1], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[2], &attachment_profiles[3], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[2], &attachment_profiles[3], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[4], &attachment_profiles[5], &attachment_profiles[6], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[7], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[7], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[8], &attachment_profiles[9], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[10], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[11], &attachment_profiles[12], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[13], &attachment_profiles[14], &attachment_profiles[11], &attachment_profiles[0]},
-    {&attachment_profiles[18], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[18], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[19], &attachment_profiles[20], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[21], &attachment_profiles[22], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[23], &attachment_profiles[24], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[25], &attachment_profiles[26], &attachment_profiles[27], &attachment_profiles[0]},
-    {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[38], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[38], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0]},
-    {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[17], &attachment_profiles[16], &attachment_profiles[15], &attachment_profiles[11]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0]},
-    {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]}
-};
+static const ACTOR_ATTACHMENT_PROFILE *const attachment_profile_map[52][4] = {{&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[1], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[2], &attachment_profiles[3], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[2], &attachment_profiles[3], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[4], &attachment_profiles[5], &attachment_profiles[6], &attachment_profiles[0]},     {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
+                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[7], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[7], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[8], &attachment_profiles[9], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[10], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[11], &attachment_profiles[12], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[13], &attachment_profiles[14], &attachment_profiles[11], &attachment_profiles[0]},
+                                                                              {&attachment_profiles[18], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[18], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[19], &attachment_profiles[20], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[21], &attachment_profiles[22], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},     {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
+                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[23], &attachment_profiles[24], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[25], &attachment_profiles[26], &attachment_profiles[27], &attachment_profiles[0]}, {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[38], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[38], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
+                                                                              {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0]}, {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[17], &attachment_profiles[16], &attachment_profiles[15], &attachment_profiles[11]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
+                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0]}, {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},     {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
+                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]}};
 
-static const ACTOR_ATTACHMENT_AXES attachment_axes[10] = {
-    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001},
-    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0x00000001},
-    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF},
-    {0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF},
-    {0x00000001, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0x00000001},
-    {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001},
-    {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF},
-    {0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001},
-    {0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001},
-    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF}
-};
+static const ACTOR_ATTACHMENT_AXES attachment_axes[10] = {{0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001}, {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0x00000001}, {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF}, {0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF}, {0x00000001, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0x00000001}, {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001}, {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF}, {0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001}, {0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001}, {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF}};
 
-static const sint16 attachment_limits[2][2] = {
-    {4096, -4096},
-    {8192, -8192}
-};
+static const sint16 attachment_limits[2][2] = {{4096, -4096}, {8192, -8192}};
 
 static uint32 actor_pose_bias_attachment(const ACTOR_IDENTITY *actor, MATRIX *matrix, uint32 *point)
 {
@@ -227,14 +119,16 @@ static uint32 actor_pose_bias_attachment(const ACTOR_IDENTITY *actor, MATRIX *ma
     len = geometry_gte_sq_root(sq);
     if (!len)
         len = 1;
-    for (row = 3; row-- > 0;) {
+    for (row = 3; row-- > 0;)
+    {
         numerator = delta[row] << 7;
         first = ((sint64)(sint32)numerator / (sint32)len);
         second = actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[13].world.word[5 + row];
         local[row] = first + second;
     }
     local[2] += 64;
-    for (row = 3; row-- > 0;) {
+    for (row = 3; row-- > 0;)
+    {
         first = actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[18].world.word[5 + row];
         local[row] -= first;
     }
@@ -279,9 +173,11 @@ static uint32 actor_pose_target_attachment(const ACTOR_IDENTITY *actor, uint32 b
     ApplyMatrixLV(matrix, &pos, &pos);
     val = (sint16)identity_actor->model;
     row = shape->angle_row;
-    if (val == 38) {
+    if (val == 38)
+    {
         *changed = 0;
-        if (pos.vx < 0) {
+        if (pos.vx < 0)
+        {
             row = 8;
             *changed = 1;
         }
@@ -319,17 +215,25 @@ ACTOR_POSE_MATRIX *actor_pose_update_sway(const ACTOR_IDENTITY *actor, uint32 bo
     ACTOR_POSE_MATRIX *output;
     uint32 first_scale, other_scale, row, first, second, third;
     FUNCTION_MARKER(0x80033A00, "SLUS_004.02");
-    if (bone == 6) {
+    if (bone == 6)
+    {
         phase = 1;
         sel = 5;
-    } else if (bone == 18) {
+    }
+    else if (bone == 18)
+    {
         phase = 2;
         sel = 19;
-    } else if (bone == 19) {
+    }
+    else if (bone == 19)
+    {
         phase = 3;
         sel = 6;
-    } else if (bone == 5) {
-        if (!round_state.pause.owner && !round_state.simulation_hold) {
+    }
+    else if (bone == 5)
+    {
+        if (!round_state.pause.owner && !round_state.simulation_hold)
+        {
             val = render_actor->sway_ticks;
             render_actor->sway_ticks = ((uint16)(val + 1));
         }
@@ -371,13 +275,22 @@ ACTOR_POSE_MATRIX *actor_pose_update_sway(const ACTOR_IDENTITY *actor, uint32 bo
     other_scale = (uint32)((sint32)progress / 8) + 256;
     if (bone == 19)
         first_scale = 512 - first_scale;
-    for (row = 0; row < 3; ++row) {
+    for (row = 0; row < 3; ++row)
+    {
         first = (uint32)(sint16)output->half[row * 3] * first_scale;
         second = (uint32)(sint16)output->half[row * 3 + 1] * other_scale;
         output->half[row * 3] = (uint16)((sint32)first / 256);
         third = (uint32)(sint16)output->half[row * 3 + 2] * other_scale;
         output->half[row * 3 + 1] = (uint16)((sint32)second / 256);
         output->half[row * 3 + 2] = (uint16)((sint32)third / 256);
+    }
+    {
+        MATRIXF precise;
+        VECTORF scale = {(float)first_scale / 256.0f, (float)other_scale / 256.0f, (float)other_scale / 256.0f};
+
+        actor_pose_rotation_float(actor_pose_workspace.angles.vx, actor_pose_workspace.angles.vy, actor_pose_workspace.angles.vz, &precise);
+        ScaleMatrixf(&precise, &scale);
+        actor_pose_render_rotation((uint32)(actor - actor_identity), bone, sel, &precise);
     }
     return output;
 }
@@ -415,45 +328,57 @@ uint32 actor_pose_update_blend(const ACTOR_IDENTITY *actor)
     if (round_state.simulation_hold || round_state.pause.sim_owner)
         goto finish;
     val = actor_pose_workspace.blend_hold_updates;
-    if (val) {
+    if (val)
+    {
         actor_pose_workspace.blend_hold_updates = (val - 1);
         blend_actor->mode = (0);
         goto age_if_unchanged;
     }
-    if (!round_state.replay_state) {
+    if (!round_state.replay_state)
+    {
         combat_actor->pose_blending = (uint8)0;
-        if (actor_motion_should_blend_pose(actor)) {
+        if (actor_motion_should_blend_pose(actor))
+        {
             if (blend_actor->mode != 1)
                 goto select_other_type;
             blend_actor->mode = (0);
-        } else {
+        }
+        else
+        {
             if (actor_pose_blend_finished(actor))
                 blend_actor->mode = (0);
             duration = actor_motion_blend_window(actor);
-            if (duration) {
+            if (duration)
+            {
                 combat_actor->pose_blending = (uint8)1;
                 blend_actor->mode = (1);
             }
         }
         if (blend_actor->mode == 1)
             goto dispatch;
-select_other_type:
-        if (actor_motion_should_hold_pose(actor)) {
+    select_other_type:
+        if (actor_motion_should_hold_pose(actor))
+        {
             if (blend_actor->mode - 2 < 2)
                 blend_actor->mode = (0);
-        } else {
+        }
+        else
+        {
             if (actor_pose_transition_finished(actor))
                 blend_actor->mode = (0);
             if (actor_pose_cycle_finished(actor))
                 blend_actor->mode = (0);
-            if (!blend_actor->mode) {
+            if (!blend_actor->mode)
+            {
                 duration = actor_motion_frames_until_transition(actor);
                 val = 2;
-                if (!duration) {
+                if (!duration)
+                {
                     duration = actor_motion_frames_until_end(actor);
                     val = 3;
                 }
-                if (duration) {
+                if (duration)
+                {
                     blend_actor->mode = (val);
                     combat_actor->pose_blending = (uint8)1;
                 }
@@ -464,10 +389,14 @@ dispatch:
     if (!combat_actor->pose_blending)
         goto age;
     mode = blend_actor->mode;
-    if (mode == 1) {
-        if (round_state.replay_state) {
+    if (mode == 1)
+    {
+        if (round_state.replay_state)
+        {
             blend_actor->progress = (blend_actor->duration - 1);
-        } else {
+        }
+        else
+        {
             prev = blend_actor->prev_animation_identity;
             blend_actor->progress = (duration - 1);
             frame = (uint8)motion_playback_actor->prev_frame;
@@ -479,8 +408,11 @@ dispatch:
             blend_actor->target_animation = animation;
             blend_actor->target_frame = (uint8)(val - 1);
         }
-    } else if (mode == 2) {
-        if (!round_state.replay_state) {
+    }
+    else if (mode == 2)
+    {
+        if (!round_state.replay_state)
+        {
             val = (sint16)transition_actor->animation_id;
             animation = motion_playback_actor->animation;
             frame = (uint8)transition_actor->start_frame;
@@ -494,8 +426,11 @@ dispatch:
             blend_actor->duration = (duration);
         }
         blend_actor->progress = (0);
-    } else if (mode == 3) {
-        if (!round_state.replay_state) {
+    }
+    else if (mode == 3)
+    {
+        if (!round_state.replay_state)
+        {
             animation = motion_playback_actor->animation;
             val = (sint16)motion_playback_actor->frame_step;
             frame = animation_record_field(actor_motion_animation_view(&animation), pose_frames);
@@ -512,13 +447,15 @@ dispatch:
         blend_actor->progress = (0);
     }
     mode = blend_actor->mode;
-    if (mode == 1) {
+    if (mode == 1)
+    {
         animation = blend_actor->target_animation;
         frame = blend_actor->target_frame;
         data = animation_record_field(actor_motion_animation_view(&animation), pose);
         actor_pose_decode_root(actor_pose_stream_src(animation_resource_payload_input(&animation, data)), target_channels->channel, frame);
         actor_motion_scale_vector(&target_channels->channel[0], &target_channels->channel[1], &target_channels->channel[2], actor);
-        for (idx = 0; idx < 3; ++idx) {
+        for (idx = 0; idx < 3; ++idx)
+        {
             right = target_channels->channel[idx];
             left = blend_actor->root_cache[idx];
             blend_actor->root_delta[idx] = (uint16)(left - right);
@@ -528,15 +465,19 @@ dispatch:
         data = animation_record_field(actor_motion_animation_view(&animation), pose);
         actor_pose_decode_channels(actor_pose_stream_src(animation_resource_payload_input(&animation, data)), target_channels, frame);
         actor_pose_build_matrices(target_channels, target, &target_written);
-        for (bone = 1; bone < 18; ++bone) {
-            for (idx = 0; idx < 9; ++idx) {
+        actor_pose_render_blend(actor, NULL, target_channels);
+        for (bone = 1; bone < 18; ++bone)
+        {
+            for (idx = 0; idx < 9; ++idx)
+            {
                 left = actor_pose_frame_cache[(uint32)(identity_actor - actor_identity)].prev[bone].half[idx];
-                right = (target_written & ((uint32)1 << bone)) != 0
-                    ? (uint16)target[bone].m[idx / 3][idx % 3] : left;
+                right = (target_written & ((uint32)1 << bone)) != 0 ? (uint16)target[bone].m[idx / 3][idx % 3] : left;
                 actor_pose_frame_cache[(uint32)(identity_actor - actor_identity)].delta[bone].half[idx] = (uint16)(left - right);
             }
         }
-    } else if ((sint32)mode > 0 && (sint32)mode < 4) {
+    }
+    else if ((sint32)mode > 0 && (sint32)mode < 4)
+    {
         animation = blend_actor->src_animation;
         frame = blend_actor->src_frame;
         data = animation_record_field(actor_motion_animation_view(&animation), pose);
@@ -547,7 +488,8 @@ dispatch:
         data = animation_record_field(actor_motion_animation_view(&animation), pose);
         actor_pose_decode_root(actor_pose_stream_src(animation_resource_payload_input(&animation, data)), target_channels->channel, frame);
         actor_motion_scale_vector(&target_channels->channel[0], &target_channels->channel[1], &target_channels->channel[2], actor);
-        for (idx = 0; idx < 3; ++idx) {
+        for (idx = 0; idx < 3; ++idx)
+        {
             left = src_channels->channel[idx];
             right = target_channels->channel[idx];
             blend_actor->root_delta[idx] = (uint16)(right - left);
@@ -562,12 +504,18 @@ dispatch:
         actor_pose_decode_channels(actor_pose_stream_src(animation_resource_payload_input(&animation, data)), target_channels, frame);
         actor_pose_build_matrices(src_channels, first, &first_written);
         actor_pose_build_matrices(target_channels, second, &second_written);
-        for (bone = 1; bone < 18; ++bone) {
-            for (idx = 0; idx < 9; ++idx) {
-                if ((first_written & second_written & ((uint32)1 << bone)) != 0) {
+        actor_pose_render_blend(actor, src_channels, target_channels);
+        for (bone = 1; bone < 18; ++bone)
+        {
+            for (idx = 0; idx < 9; ++idx)
+            {
+                if ((first_written & second_written & ((uint32)1 << bone)) != 0)
+                {
                     left = second[bone].m[idx / 3][idx % 3];
                     right = first[bone].m[idx / 3][idx % 3];
-                } else {
+                }
+                else
+                {
                     left = 0;
                     right = 0;
                 }
@@ -580,20 +528,25 @@ age_if_unchanged:
         goto finish;
 age:
     mode = blend_actor->mode;
-    if (mode == 1) {
+    if (mode == 1)
+    {
         cur = blend_actor->progress;
         if ((sint32)cur > 0)
             blend_actor->progress = (cur - 1);
         else if ((sint32)cur < 0)
             blend_actor->progress = (0);
-    } else if ((sint32)mode >= 2 && (sint32)mode < 4) {
+    }
+    else if ((sint32)mode >= 2 && (sint32)mode < 4)
+    {
         cur = blend_actor->progress;
         limit = blend_actor->duration;
         if ((sint32)cur < (sint32)limit)
             blend_actor->progress = (cur + 1);
         else if ((sint32)limit < (sint32)cur)
             blend_actor->progress = (limit);
-    } else if (!mode) {
+    }
+    else if (!mode)
+    {
         blend_actor->progress = (0);
         blend_actor->duration = (0);
     }
@@ -618,7 +571,8 @@ static uint32 actor_pose_transition_finished(const ACTOR_IDENTITY *object)
 {
     FUNCTION_MARKER(0x8003CA30, "SLUS_004.02");
     const ACTOR_POSE_BLEND *blend_object = &actor_pose_blend[(uint32)(object - actor_identity)];
-    if (blend_object->mode == 2) {
+    if (blend_object->mode == 2)
+    {
         uint32 first = blend_object->progress;
         uint32 second = blend_object->duration;
         return first == second;
@@ -631,7 +585,8 @@ static uint32 actor_pose_cycle_finished(const ACTOR_IDENTITY *object)
     FUNCTION_MARKER(0x8003CA5C, "SLUS_004.02");
     const ACTOR_POSE_BLEND *blend_object = &actor_pose_blend[(uint32)(object - actor_identity)];
     const ACTOR_COMBAT_STATE *combat_object = &actor_combat[(uint32)(object - actor_identity)];
-    if (blend_object->mode == 3) {
+    if (blend_object->mode == 3)
+    {
         uint32 first = blend_object->progress;
         uint32 second = blend_object->duration;
         if (first == second || combat_object->animation_committed)
@@ -646,7 +601,8 @@ uint32 actor_pose_clear_blend_progress(void)
     uint32 idx;
     FUNCTION_MARKER(0x8002BFE8, "SLUS_004.02");
     count = match_control.session.mode == 8 ? 3 : 2;
-    for (idx = 0; idx < count; ++idx) {
+    for (idx = 0; idx < count; ++idx)
+    {
         actor_pose_blend[idx].duration = (0);
         actor_pose_blend[idx].progress = (0);
         actor_pose_blend[idx].fraction = (uint16)0;
@@ -694,13 +650,16 @@ uint32 actor_pose_update_root_transform(const ACTOR_IDENTITY *actor, REPLAY_ACTO
     lateral = transform_actor->root_offset[0];
     enabled = blend_actor->mode;
     longitudinal = transform_actor->root_offset[2];
-    if (enabled && (divisor = blend_actor->duration) != 0) {
+    if (enabled && (divisor = blend_actor->duration) != 0)
+    {
         numerator = blend_actor->progress << 12;
         val = ((sint64)(sint32)numerator / (sint32)divisor);
         blend_actor->fraction = ((uint16)val);
         vertical = actor_pose_blend_root_y(actor, ((sint32)(sint16)vertical));
         blend_actor->root_cache[1] = ((uint16)vertical);
-    } else {
+    }
+    else
+    {
         blend_actor->fraction = (uint16)4096;
         blend_actor->root_cache[1] = ((uint16)vertical);
     }
@@ -713,7 +672,8 @@ uint32 actor_pose_update_root_transform(const ACTOR_IDENTITY *actor, REPLAY_ACTO
     matrix->word[7] = (val);
     heading = ((sint32)(0x8000 - heading) >> 4);
     mode = motion_control_actor->pos_change_kind;
-    if (!mode) {
+    if (!mode)
+    {
         offset = (heading & 0xFFF) * 2;
         c = rcos((offset) >> 1);
         s = rsin((offset) >> 1);
@@ -732,11 +692,15 @@ uint32 actor_pose_update_root_transform(const ACTOR_IDENTITY *actor, REPLAY_ACTO
         origin = matrix->word[7];
         val = ((sint32)product / 4096);
         matrix->word[7] = (origin + val);
-    } else if (mode == 2) {
+    }
+    else if (mode == 2)
+    {
         origin = matrix->word[6];
         matrix->word[6] = (origin + (uint32)(sint32)(sint16)vertical);
     }
-    return replay_update_pos(actor, track);
+    val = replay_update_pos(actor, track);
+    hd_capture_actor_root((uint32)(actor - actor_identity), angles, &matrix->sdk);
+    return val;
 }
 
 uint32 actor_pose_init_attachment(uint32 idx, const ACTOR_IDENTITY *object, uint16 rotation_x, uint16 rotation_y, uint16 rotation_z)
@@ -803,9 +767,16 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     if (val && result)
         return;
     result = (sint16)secondary_actor->part[part].initialized;
-    if (!result) {
+    if (!result)
+    {
         secondary_actor->part[part].initialized = 1;
         actor_pose_build_rotation((sint16)angles0, (sint16)(angles0 >> 16), (sint16)angles1, &actor_pose_frame_cache[(uint32)(actor - actor_identity)].cur.sdk[bone]);
+        {
+            MATRIXF rotation;
+
+            actor_pose_rotation_float((sint16)angles0, (sint16)(angles0 >> 16), (sint16)angles1, &rotation);
+            actor_pose_render_rotation((uint32)(actor - actor_identity), bone, bone, &rotation);
+        }
         return;
     }
     actor_pose_build_rotation((sint16)angles0, (sint16)(angles0 >> 16), (sint16)angles1, rest);
@@ -821,7 +792,8 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     relative[0] = (t.vx);
     relative[1] = (t.vy);
     relative[2] = (t.vz);
-    for (row = 3; row-- > 0;) {
+    for (row = 3; row-- > 0;)
+    {
         first = matrix->word[5 + row];
         second = relative[row];
         relative[row] = (second + first);
@@ -838,16 +810,19 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     parent_point[1] = (t.vy);
     parent_point[2] = (t.vz);
     parent = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].parent->world;
-    for (row = 3; row-- > 0;) {
+    for (row = 3; row-- > 0;)
+    {
         first = parent->word[5 + row];
         second = parent_point[row];
         parent_point[row] = (second + first);
     }
-    if ((sint32)relative[1] >= 0) {
+    if ((sint32)relative[1] >= 0)
+    {
         negative = 0;
         relative[1] = 0;
     }
-    for (row = 3; row-- > 0;) {
+    for (row = 3; row-- > 0;)
+    {
         first = parent_point[row];
         second = relative[row];
         relative[row] = (second - first);
@@ -864,7 +839,8 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     relative[2] = 0;
     relative[1] = 0;
     relative[0] = 0;
-    if (negative) {
+    if (negative)
+    {
         val = shape->rotation_bias;
         bias->vy = ((uint16)((256 - val) << 4));
         bias->vx = ((uint16)((sint32)val >> 4));
@@ -873,7 +849,8 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
         for (axis = 0; axis < 3; ++axis)
             relative[axis] = xport_gte_read_data(9 + axis);
     }
-    for (row = 3; row-- > 0;) {
+    for (row = 3; row-- > 0;)
+    {
         first = shape->pos_weight;
         second = n[row];
         product = first * second;
@@ -891,10 +868,13 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     val = point->word[0];
     point->word[0] = (val + ((256 - first - second) << 4));
     mode = shape->mode;
-    if (mode == 1) {
+    if (mode == 1)
+    {
         val = shape->target_bone;
         actor_pose_target_attachment(actor, bone, inverse, parent_point, val, &changed);
-    } else if ((character == 36 || character == 41) && !part) {
+    }
+    else if ((character == 36 || character == 41) && !part)
+    {
         actor_pose_bias_attachment(actor, inverse, point->word);
     }
     val = shape->angle_row;
@@ -916,15 +896,16 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     pitch = ratan2((sint32)(first * second), (sint32)(val * result));
     yaw *= axes->yaw_scale;
     pitch *= axes->pitch_scale;
-    if (mode == 1) {
+    if (mode == 1)
+    {
         identity = shape->target_row;
         axes = &attachment_axes[(sint16)identity];
         coefficient_yaw = (sint16)axes->pitch_scale;
         coefficient_pitch = (sint16)axes->yaw_scale;
         prev_yaw = secondary_actor->target_yaw;
         prev_pitch = secondary_actor->target_pitch;
-        if ((sint32)(coefficient_yaw * prev_yaw + coefficient_pitch * prev_pitch) <
-            (sint32)(coefficient_yaw * yaw + coefficient_pitch * pitch)) {
+        if ((sint32)(coefficient_yaw * prev_yaw + coefficient_pitch * prev_pitch) < (sint32)(coefficient_yaw * yaw + coefficient_pitch * pitch))
+        {
             yaw = prev_yaw;
             pitch = prev_pitch;
         }
@@ -933,7 +914,8 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     pitch <<= 4;
     if ((character == 14 && !part) || (character == 15 && part - 1 < 2) || (character == 27 && part == 2))
         yaw = 0;
-    if (character == 38) {
+    if (character == 38)
+    {
         if (!part && (sint32)pitch < 2048)
             pitch = 2048;
         else if (part == 3)
@@ -943,11 +925,13 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
         limits = attachment_limits[0];
     else if ((character == 36 || character == 41) && (sint32)part < 4)
         limits = attachment_limits[1];
-    if (limits) {
+    if (limits)
+    {
         bound = limits[0];
         if (bound < (sint16)yaw)
             yaw = bound;
-        else {
+        else
+        {
             bound = limits[1];
             if ((sint16)yaw < bound)
                 yaw = bound;
@@ -955,7 +939,8 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
         bound = limits[0];
         if (bound < (sint16)pitch)
             pitch = bound;
-        else {
+        else
+        {
             bound = limits[1];
             if ((sint16)pitch < bound)
                 pitch = bound;
@@ -964,6 +949,14 @@ void actor_pose_update_attachment(const ACTOR_IDENTITY *actor, uint32 bone)
     actor_pose_build_rotation(0, (sint16)yaw, (sint16)pitch, composed);
     output = &actor_pose_frame_cache[(uint32)(actor - actor_identity)].cur.sdk[bone];
     MulMatrix0(rest, composed, output);
+    {
+        MATRIXF precise_rest, precise_rotation;
+
+        actor_pose_rotation_float((sint16)angles0, (sint16)(angles0 >> 16), (sint16)angles1, &precise_rest);
+        actor_pose_rotation_float(0, (sint16)yaw, (sint16)pitch, &precise_rotation);
+        MulMatrix0f(&precise_rest, &precise_rotation, &precise_rotation);
+        actor_pose_render_rotation((uint32)(actor - actor_identity), bone, bone, &precise_rotation);
+    }
     return;
 }
 
@@ -1044,9 +1037,11 @@ ACTOR_POSE_MATRIX *actor_pose_compose_short(const ACTOR_POSE_MATRIX *left, const
     origin[0] = left->word[5];
     origin[1] = left->word[6];
     origin[2] = left->word[7];
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         sum = (sint64)(sint32)translation[idx] + (sint32)origin[idx];
-        if (sum > 0x7FFFFFFF || sum < -2147483648LL) {
+        if (sum > 0x7FFFFFFF || sum < -2147483648LL)
+        {
             xport_mips_overflow_exception(0x8003B6FC + idx * 4);
             return output;
         }
@@ -1088,9 +1083,11 @@ uint32 actor_pose_blend_rotation(const ACTOR_POSE_MATRIX *delta, const ACTOR_POS
     result[0] = xport_gte_read_data(9);
     result[1] = xport_gte_read_data(10);
     result[2] = xport_gte_read_data(11);
-    for (row = 0; row < 3; ++row) {
+    for (row = 0; row < 3; ++row)
+    {
         sum = (sint64)(sint32)result[row] + (sint32)reference[row];
-        if (sum > 0x7FFFFFFF || sum < -2147483648LL) {
+        if (sum > 0x7FFFFFFF || sum < -2147483648LL)
+        {
             xport_mips_overflow_exception(0x8003A770 + row * 4);
             return val;
         }
@@ -1113,15 +1110,18 @@ uint32 actor_pose_blend_rotation(const ACTOR_POSE_MATRIX *delta, const ACTOR_POS
     xport_gte_write_data(10, third_xy >> 16);
     xport_gte_write_data(11, third_z);
     sum = (sint64)(sint32)result[3] + (sint32)reference[0];
-    if (sum > 0x7FFFFFFF || sum < -2147483648LL) {
+    if (sum > 0x7FFFFFFF || sum < -2147483648LL)
+    {
         xport_mips_overflow_exception(0x8003A7BC);
         return val;
     }
     result[3] = sum;
     xport_gte_execute(0x4B98003D);
-    for (row = 1; row < 3; ++row) {
+    for (row = 1; row < 3; ++row)
+    {
         sum = (sint64)(sint32)result[3 + row] + (sint32)reference[row];
-        if (sum > 0x7FFFFFFF || sum < -2147483648LL) {
+        if (sum > 0x7FFFFFFF || sum < -2147483648LL)
+        {
             xport_mips_overflow_exception(0x8003A7C0 + row * 4);
             return val;
         }
@@ -1134,9 +1134,11 @@ uint32 actor_pose_blend_rotation(const ACTOR_POSE_MATRIX *delta, const ACTOR_POS
     result[6] = xport_gte_read_data(9);
     result[7] = xport_gte_read_data(10);
     result[8] = xport_gte_read_data(11);
-    for (row = 0; row < 3; ++row) {
+    for (row = 0; row < 3; ++row)
+    {
         sum = (sint64)(sint32)result[6 + row] + (sint32)reference[row];
-        if (sum > 0x7FFFFFFF || sum < -2147483648LL) {
+        if (sum > 0x7FFFFFFF || sum < -2147483648LL)
+        {
             xport_mips_overflow_exception(0x8003A7E4 + row * 4);
             return val;
         }
@@ -1205,12 +1207,16 @@ ACTOR_POSE_MATRIX *actor_pose_compose_long(const ACTOR_POSE_MATRIX *left, const 
     translation[0] = right->word[5];
     translation[1] = right->word[6];
     translation[2] = right->word[7];
-    for (idx = 0; idx < 3; ++idx) {
-        if ((sint32)translation[idx] < 0) {
+    for (idx = 0; idx < 3; ++idx)
+    {
+        if ((sint32)translation[idx] < 0)
+        {
             mag = 0 - translation[idx];
             high[idx] = 0 - (uint32)((sint32)mag >> 15);
             low[idx] = 0 - (mag & 0x7FFF);
-        } else {
+        }
+        else
+        {
             high[idx] = ((sint32)translation[idx] >> 15);
             low[idx] = translation[idx] & 0x7FFF;
         }
@@ -1310,6 +1316,220 @@ void actor_pose_set_parent(ACTOR_POSE_NODE *parent, ACTOR_POSE_NODE *object)
     object->parent = parent;
 }
 
+static void actor_pose_rotation_float(sint32 x, sint32 y, sint32 z, MATRIXF *output)
+{
+    MATRIXF rotation;
+
+    IdentityMatrixf(&rotation);
+    RotMatrixXf(RAD12 * ((float)x / 16.0f), &rotation);
+    RotMatrixYf(RAD12 * ((float)y / 16.0f), &rotation);
+    RotMatrixZf(RAD12 * ((float)z / 16.0f), &rotation);
+    memcpy(output->m, rotation.m, sizeof(rotation.m));
+}
+
+static sint32 actor_pose_solve_limb_float(const VECTORF *point, uint16 angle, MATRIXF output[2], uint32 mode)
+{
+    float length = sqrtf(point->vx * point->vx + point->vy * point->vy + point->vz * point->vz);
+    VECTORF direction;
+    MATRIXF basis, twist, bend;
+
+    if (length == 0.0f)
+        return -1;
+    NormalizeVectorf(point, &direction);
+    IdentityMatrixf(&basis);
+    basis.m[0][0] = direction.vx;
+    basis.m[1][0] = direction.vy;
+    basis.m[2][0] = direction.vz;
+    float pole = 1.0f + direction.vx;
+
+    if (pole <= 0.0f)
+    {
+        basis.m[0][1] = basis.m[0][2] = basis.m[1][2] = basis.m[2][1] = 0.0f;
+        basis.m[1][1] = -1.0f;
+        basis.m[2][2] = 1.0f;
+    }
+    else
+    {
+        basis.m[0][1] = -direction.vy;
+        basis.m[0][2] = -direction.vz;
+        basis.m[1][1] = 1.0f - direction.vy * direction.vy / pole;
+        basis.m[2][1] = basis.m[1][2] = -direction.vy * direction.vz / pole;
+        basis.m[2][2] = 1.0f - direction.vz * direction.vz / pole;
+    }
+    IdentityMatrixf(&twist);
+    RotMatrixXf(RAD12 * ((float)(sint16)angle / 16.0f), &twist);
+    MulMatrix0f(&basis, &twist, &output[0]);
+    if (length >= (mode ? 534.0f : 892.0f))
+    {
+        IdentityMatrixf(&basis);
+        memcpy(output[1].m, basis.m, sizeof(basis.m));
+        return 0;
+    }
+    if (length < (mode ? 71.0f : 3.0f))
+        return 1;
+    float correction = (mode ? 37380.0f : 1784.0f) / length;
+    float first = (length + correction) * (mode ? 217.0f : 146.0f) / 131072.0f;
+    float second = (length - correction) * (mode ? 282.0f : 147.0f) / 131072.0f;
+
+    first = fmaxf(-1.0f, fminf(1.0f, first));
+    second = fmaxf(-1.0f, fminf(1.0f, second));
+    float sine = sqrtf(fmaxf(0.0f, 1.0f - first * first)) * (mode ? 1.0f : -1.0f);
+    float other = -sine * (mode ? 5332.0f : 4114.0f) / ONE;
+
+    IdentityMatrixf(&bend);
+    bend.m[0][0] = bend.m[1][1] = first;
+    bend.m[0][1] = -sine;
+    bend.m[1][0] = sine;
+    MulMatrix0f(&output[0], &bend, &output[0]);
+    IdentityMatrixf(&bend);
+    bend.m[0][0] = bend.m[1][1] = first * second + sine * other;
+    bend.m[1][0] = -sine * second + first * other;
+    bend.m[0][1] = -bend.m[1][0];
+    memcpy(output[1].m, bend.m, sizeof(bend.m));
+    return 0;
+}
+
+uint32 actor_pose_build_matrices_float(const ACTOR_POSE_CHANNELS *pose, const MATRIXF rest[22], MATRIXF matrices[22])
+{
+    MATRIXF root, basis, link[4];
+    const uint8 parents[4] = {0, 1, 1, 0};
+    const uint8 bones[4] = {1, 3, 7, 11};
+    const uint8 solved[4] = {4, 8, 12, 15};
+
+    uint32 written = 0;
+
+    if (rest != matrices)
+        memcpy(matrices, rest, sizeof(MATRIXF) * 22);
+    for (uint32 row = 0; row < ACTOR_POSE_ROTATION_COUNT; ++row)
+    {
+        MATRIXF rotation;
+        float x = RAD12 * ((float)(sint16)pose->parts.rotation[row][0] / 16.0f);
+        float y = RAD12 * ((float)(sint16)pose->parts.rotation[row][1] / 16.0f);
+        float z = RAD12 * ((float)(sint16)pose->parts.rotation[row][2] / 16.0f);
+
+        IdentityMatrixf(&rotation);
+        RotMatrixXf(x, &rotation);
+        RotMatrixYf(y, &rotation);
+        RotMatrixZf(z, &rotation);
+        memcpy(matrices[pose_rotation_bones[row]].m, rotation.m, sizeof(rotation.m));
+        written |= (uint32)1 << pose_rotation_bones[row];
+    }
+    IdentityMatrixf(&basis);
+    const sint16 *encoded = (const sint16 *)pose_solver_basis;
+
+    for (uint32 row = 0; row < 3; ++row)
+        for (uint32 column = 0; column < 3; ++column)
+            basis.m[row][column] = (float)encoded[row * 3 + column] / ONE;
+    MulMatrix0f(&matrices[2], &basis, &matrices[2]);
+    MulMatrix0f(&matrices[3], &basis, &matrices[3]);
+    MulMatrix0f(&matrices[7], &basis, &matrices[7]);
+    root = matrices[0];
+    for (uint32 axis = 0; axis < 3; ++axis)
+        root.t[axis] = (float)(sint16)pose->parts.root_translation[axis];
+    for (uint32 index = 0; index < 4; ++index)
+    {
+        const MATRIXF *parent = parents[index] ? &link[parents[index] - 1] : &root;
+        MATRIXF local = matrices[bones[index]];
+        VECTORF offset = {(float)(sint32)pose_solver_link_offsets[index][0], (float)(sint32)pose_solver_link_offsets[index][1], (float)(sint32)pose_solver_link_offsets[index][2]};
+
+        TransMatrixf(&local, &offset);
+        CompMatrixf(parent, &local, &link[index]);
+    }
+    for (uint32 index = 0; index < 4; ++index)
+    {
+        const MATRIXF *frame = &link[index < 2 ? index + 1 : 3];
+        MATRIXF inverse;
+        VECTORF delta, target;
+
+        for (uint32 axis = 0; axis < 3; ++axis)
+            ((float *)&delta)[axis] = (float)(sint16)pose->parts.target[index][axis] - frame->t[axis];
+        TransposeMatrixf(frame, &inverse);
+        ApplyMatrixf(&inverse, &delta, &target);
+        for (uint32 axis = 0; axis < 3; ++axis)
+            ((float *)&target)[axis] += (float)(sint32)pose_solver_target_offsets[index][axis];
+        sint32 result = actor_pose_solve_limb_float(&target, pose->parts.solver_parameter[index], &matrices[solved[index]], index < 2);
+
+        if (result >= 0)
+            written |= (uint32)1 << solved[index];
+        if (!result)
+            written |= (uint32)1 << (solved[index] + 1);
+    }
+    return written;
+}
+
+static void actor_pose_render_blend(const ACTOR_IDENTITY *actor, const ACTOR_POSE_CHANNELS *source, const ACTOR_POSE_CHANNELS *target)
+{
+    ACTOR_RENDER_POSE *state = &actor_render_pose[(uint32)(actor - actor_identity)];
+    MATRIXF first[22], second[22];
+    uint32 first_written = source ? actor_pose_build_matrices_float(source, state->current, first) : UINT32_MAX;
+    uint32 second_written = actor_pose_build_matrices_float(target, state->current, second);
+
+    if (!source)
+        memcpy(first, state->previous, sizeof(first));
+    for (uint32 bone = 1; bone < 18; ++bone)
+        for (uint32 row = 0; row < 3; ++row)
+            for (uint32 column = 0; column < 3; ++column)
+            {
+                float difference = (first_written & second_written & ((uint32)1 << bone)) ? second[bone].m[row][column] - first[bone].m[row][column] : 0.0f;
+
+                state->delta[bone].m[row][column] = source ? difference : -difference;
+            }
+}
+
+void actor_pose_render_matrices_float(const ACTOR_IDENTITY *actor, const ACTOR_POSE_CHANNELS *pose, MATRIXF matrices[22])
+{
+    uint32 index = (uint32)(actor - actor_identity);
+    const ACTOR_POSE_BLEND *blend = &actor_pose_blend[index];
+
+    ACTOR_RENDER_POSE *state = &actor_render_pose[index];
+
+    if (round_state.pause.owner || round_state.simulation_hold)
+    {
+        memcpy(matrices, state->current, sizeof(state->current));
+        return;
+    }
+    actor_pose_build_matrices_float(pose, state->current, matrices);
+    if (blend->mode)
+        for (uint32 bone = 1; bone < 18; ++bone)
+        {
+            const MATRIXF *delta = &state->delta[bone];
+            float phase = (float)(sint16)blend->fraction / ONE;
+            VECTORF first, second, third;
+
+            for (uint32 row = 0; row < 3; ++row)
+                for (uint32 column = 0; column < 3; ++column)
+                    matrices[bone].m[row][column] += delta->m[row][column] * phase;
+            first = (VECTORF){matrices[bone].m[0][0], matrices[bone].m[1][0], matrices[bone].m[2][0]};
+            second = (VECTORF){matrices[bone].m[0][1], matrices[bone].m[1][1], matrices[bone].m[2][1]};
+            NormalizeVectorf(&first, &first);
+            float dot = first.vx * second.vx + first.vy * second.vy + first.vz * second.vz;
+
+            second.vx -= first.vx * dot;
+            second.vy -= first.vy * dot;
+            second.vz -= first.vz * dot;
+            NormalizeVectorf(&second, &second);
+            OuterProductf(&first, &second, &third);
+            for (uint32 row = 0; row < 3; ++row)
+            {
+                matrices[bone].m[row][0] = ((float *)&first)[row];
+                matrices[bone].m[row][1] = ((float *)&second)[row];
+                matrices[bone].m[row][2] = ((float *)&third)[row];
+            }
+        }
+    memcpy(state->previous, matrices, sizeof(state->previous));
+    const ACTOR_POSE_LOOK_RECORD *look = &actor_pose_look.side[actor->side];
+
+    if (!actor_combat[index].force_ai_active && look->enabled)
+    {
+        MATRIXF basis, rotation;
+
+        actor_pose_rotation_float(pose_look_vectors[0].vx, pose_look_vectors[0].vy, pose_look_vectors[0].vz, &basis);
+        actor_pose_rotation_float((sint16)look->cur.half[0], (sint16)look->cur.half[1], (sint16)look->cur.half[2], &rotation);
+        MulMatrix0f(&basis, &rotation, &matrices[2]);
+    }
+    memcpy(state->current, matrices, sizeof(state->current));
+}
+
 uint32 actor_pose_build_matrices(const ACTOR_POSE_CHANNELS *pose, MATRIX *matrices, uint32 *written_mask)
 {
     uint32 row, idx, bone;
@@ -1319,20 +1539,11 @@ uint32 actor_pose_build_matrices(const ACTOR_POSE_CHANNELS *pose, MATRIX *matric
     sint32 x, y, z;
     ACTOR_POSE_BUILD_SCRATCH *scratch = &render_workspace.pose_build.val;
     ACTOR_POSE_MATRIX *root_frame = &scratch->root;
-    ACTOR_POSE_MATRIX *link_frame[ACTOR_POSE_LINK_COUNT] = {
-        &scratch->link[0],
-        &scratch->link[1],
-        &scratch->link[2],
-        &scratch->link[3]
-    };
-    uint32 *target[ACTOR_POSE_TARGET_COUNT] = {
-        scratch->target[0].point,
-        scratch->target[1].point,
-        scratch->target[2].point,
-        scratch->target[3].point
-    };
+    ACTOR_POSE_MATRIX *link_frame[ACTOR_POSE_LINK_COUNT] = {&scratch->link[0], &scratch->link[1], &scratch->link[2], &scratch->link[3]};
+    uint32 *target[ACTOR_POSE_TARGET_COUNT] = {scratch->target[0].point, scratch->target[1].point, scratch->target[2].point, scratch->target[3].point};
     FUNCTION_MARKER(0x8003AD10, "SLUS_004.02");
-    for (row = 0; row < ACTOR_POSE_ROTATION_COUNT; ++row) {
+    for (row = 0; row < ACTOR_POSE_ROTATION_COUNT; ++row)
+    {
         x = (sint16)pose->parts.rotation[row][0];
         y = (sint16)pose->parts.rotation[row][1];
         z = (sint16)pose->parts.rotation[row][2];
@@ -1421,12 +1632,16 @@ void actor_pose_update_look(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *o
     const ACTOR_MOTION_PLAYBACK *motion_playback_actor = &actor_motion.playback[(uint32)(actor - actor_identity)];
     rec = &actor_pose_look.side[(uint32)identity_actor->side];
     animation = motion_playback_actor->animation;
-    if ((((animation_record_field(actor_motion_animation_view(&animation), flags)) >> 30) & 1) && round_is_active_presentation()) {
+    if ((((animation_record_field(actor_motion_animation_view(&animation), flags)) >> 30) & 1) && round_is_active_presentation())
+    {
         animation = motion_playback_actor->animation;
-        if (!(animation_record_field(actor_motion_animation_view(&animation), attack_first_frame))) {
+        if (!(animation_record_field(actor_motion_animation_view(&animation), attack_first_frame)))
+        {
             enabled = 1;
-        } else {
-            threshold = (sint32)(animation_record_field(actor_motion_animation_view(&animation), pose_frames)) - 17;
+        }
+        else
+        {
+            threshold = (sint32)(animation_record_field(actor_motion_animation_view(&animation), pose_frames))-17;
             if ((sint32)(animation_record_field(actor_motion_animation_view(&animation), attack_last_frame)) >= threshold)
                 threshold = (animation_record_field(actor_motion_animation_view(&animation), attack_last_frame));
             enabled = (sint16)motion_playback_actor->frame >= threshold;
@@ -1437,11 +1652,13 @@ void actor_pose_update_look(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *o
     rec->enabled = (uint8)enabled;
     if (!enabled)
         return;
-    if (!actor_pose_look.basis_ready) {
+    if (!actor_pose_look.basis_ready)
+    {
         actor_pose_build_packed_rotation(&pose_look_vectors[0], &actor_pose_look.basis);
         actor_pose_look.basis_ready = 1;
     }
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         offset = idx * 4;
         middle = actor_pose_hierarchy[(uint32)(opponent - actor_identity)].node[1].world.word[5 + offset / 4];
         difference = actor_pose_hierarchy[(uint32)(opponent - actor_identity)].node[2].world.word[5 + offset / 4] - middle;
@@ -1476,27 +1693,33 @@ void actor_pose_update_look(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *o
         yaw = limit;
     if (yaw < -limit)
         yaw = -limit;
-    if (changed || ((sint32)t[1] < 0 ? (sint32)(0 - t[1]) >= 400 : (sint32)t[1] >= 400) ||
-        ((sint32)t[2] < 0 ? (sint32)(0 - t[2]) >= 300 : (sint32)t[2] >= 300)) {
+    if (changed || ((sint32)t[1] < 0 ? (sint32)(0 - t[1]) >= 400 : (sint32)t[1] >= 400) || ((sint32)t[2] < 0 ? (sint32)(0 - t[2]) >= 300 : (sint32)t[2] >= 300))
+    {
         rec->ticks = (uint8)0;
         rec->target.word[0] = ((uint32)(uint16)pitch << 16);
         rec->target.half[2] = (yaw);
-    } else {
+    }
+    else
+    {
         counter = (uint8)(rec->ticks + 1);
         rec->ticks = (uint8)counter;
-        if (counter >= 60) {
+        if (counter >= 60)
+        {
             rec->ticks = (uint8)0;
             rec->target.word[0] = ((uint32)(uint16)pitch << 16);
             rec->target.half[2] = (yaw);
         }
     }
-    if (rec->restart) {
+    if (rec->restart)
+    {
         rec->target.word[0] = ((uint32)(uint16)pitch << 16);
         rec->target.half[2] = (yaw);
         rec->cur.word[0] = (rec->target.word[0]);
         rec->cur.half[2] = (rec->target.half[2]);
         rec->restart = (uint8)0;
-    } else if (changed) {
+    }
+    else if (changed)
+    {
         SetRotMatrix(&actor_pose_frame_cache[(uint32)(actor - actor_identity)].cur.sdk[2]);
         ApplyRotMatrix((SVECTOR *)&pose_look_vectors[1], &first_axis);
         ApplyRotMatrix((SVECTOR *)&pose_look_vectors[2], &second_axis);
@@ -1530,7 +1753,9 @@ void actor_pose_update_look(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *o
         rec->cur.half[0] = (initial_pitch);
         rec->cur.half[1] = (initial_roll);
         rec->cur.half[2] = (initial_yaw);
-    } else {
+    }
+    else
+    {
         difference = (uint32)(sint16)rec->target.half[1] - (uint32)(sint16)rec->cur.half[1];
         step = (sint32)difference - (sint32)difference / 2;
         if (step > 1820)
@@ -1581,12 +1806,16 @@ static const uint32 *actor_pose_transform_target(const uint16 *point, const uint
     delta[0] -= ox;
     delta[1] -= oy;
     delta[2] -= oz;
-    for (idx = 0; idx < 3; ++idx) {
-        if ((sint32)delta[idx] < 0) {
+    for (idx = 0; idx < 3; ++idx)
+    {
+        if ((sint32)delta[idx] < 0)
+        {
             mag = 0 - delta[idx];
             high[idx] = 0 - (uint32)((sint32)mag >> 15);
             low[idx] = 0 - (mag & 0x7FFF);
-        } else {
+        }
+        else
+        {
             high[idx] = ((sint32)delta[idx] >> 15);
             low[idx] = delta[idx] & 0x7FFF;
         }
@@ -1686,9 +1915,11 @@ static ACTOR_POSE_MATRIX *actor_pose_compose_joint(const ACTOR_POSE_MATRIX *left
     origin[0] = left->word[5];
     origin[1] = left->word[6];
     origin[2] = left->word[7];
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         sum = (sint64)(sint32)translation[idx] + (sint32)origin[idx];
-        if (sum > 0x7FFFFFFF || sum < -2147483648LL) {
+        if (sum > 0x7FFFFFFF || sum < -2147483648LL)
+        {
             xport_mips_overflow_exception(0x8003B6FC + idx * 4);
             return output;
         }
@@ -1748,15 +1979,21 @@ static uint32 actor_pose_solve_limb(const uint32 *point, uint32 angle, MATRIX *o
     n_y = ((sint32)product_y >> 10);
     n_z = ((sint32)(z * scale) >> 10);
     pole = n_x + 4096;
-    if (!pole) {
+    if (!pole)
+    {
         factor = -2048;
         tangent = ((sint32)product_y >> 11);
         bias = -4096;
-    } else {
-        if ((sint32)pole < 8192) {
+    }
+    else
+    {
+        if ((sint32)pole < 8192)
+        {
             factor = (-16777216 / (sint32)pole);
             tangent = ((sint32)(factor * n_y) >> 12);
-        } else {
+        }
+        else
+        {
             factor = -2048;
             tangent = ((sint32)(0 - n_y) >> 1);
         }
@@ -1794,7 +2031,8 @@ static uint32 actor_pose_solve_limb(const uint32 *point, uint32 angle, MATRIX *o
     output->m[1][2] = (sint16)((sint32)val >> 12);
     val = negative_s * third_y + c * basis_z;
     output->m[2][2] = (sint16)((sint32)val >> 12);
-    if ((sint32)len >= (mode ? 534 : 892)) {
+    if ((sint32)len >= (mode ? 534 : 892))
+    {
         auxiliary->m[2][2] = 4096;
         auxiliary->m[1][1] = 4096;
         auxiliary->m[0][0] = 4096;
@@ -1817,7 +2055,8 @@ static uint32 actor_pose_solve_limb(const uint32 *point, uint32 angle, MATRIX *o
         bend_first = 4096;
     else if ((sint32)bend_first < -4096)
         bend_first = -4096;
-    else {
+    else
+    {
         bend_s = SquareRoot0WithNegativeTable(0x1000000 - bend_first * bend_first, NULL);
         if (!mode)
             bend_s = 0 - bend_s;
@@ -1918,7 +2157,8 @@ static uint32 actor_pose_rotate_limb_plane(MATRIX *matrix, uint32 s, uint32 c)
     FUNCTION_MARKER(0x8003BB88, "SLUS_004.02");
     s = (sint32)(sint16)s;
     c = (sint32)(sint16)c;
-    for (row = 0; row < 3; ++row) {
+    for (row = 0; row < 3; ++row)
+    {
         first[row] = (sint32)matrix->m[row][0];
         second[row] = (sint32)matrix->m[row][1];
         product = first[row] * c + second[row] * s;
@@ -2122,7 +2362,8 @@ uint32 actor_pose_reset_look(void)
 {
     uint32 idx;
     FUNCTION_MARKER(0x80039034, "SLUS_004.02");
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         ACTOR_POSE_LOOK_RECORD *rec = &actor_pose_look.side[idx];
         rec->cur.half[0] = (uint16)0;
         rec->cur.half[1] = (uint16)910;

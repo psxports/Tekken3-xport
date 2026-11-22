@@ -3,6 +3,7 @@
 
 #include "xport.h"
 #include "game_functions.h"
+#include "hd.h"
 #include "psx_gpu.h"
 #include "render_scratch.h"
 
@@ -16,6 +17,14 @@ const uint32 xport_cd_status_address = 0u;
 const uint32 xport_cd_setloc_table_address = 0u;
 
 RENDER_WORKSPACE render_workspace;
+static XportCleanup game_previous_cleanup;
+
+static void game_cleanup(void)
+{
+    hd_free();
+    if (game_previous_cleanup)
+        game_previous_cleanup();
+}
 
 uint32 game_exit(uint32 mode)
 {
@@ -25,6 +34,8 @@ uint32 game_exit(uint32 mode)
 
 void xport_main(void)
 {
+    game_previous_cleanup = xport_get_cleanup();
+    xport_set_cleanup(game_cleanup);
     graphics_initialize_ordering_packets();
     extras_results_initialize_background();
     if (!work_resource_register_packets())
@@ -75,6 +86,7 @@ void xport_main(void)
     memset(actor_pose_secondary, 0, sizeof(actor_pose_secondary));
     memset(actor_pose_hierarchy, 0, sizeof(actor_pose_hierarchy));
     memset(actor_pose_frame_cache, 0, sizeof(actor_pose_frame_cache));
+    actor_pose_reset_render();
     memset(actor_pose_root, 0, sizeof(actor_pose_root));
     memset(&actor_pose_decode_workspace, 0, sizeof(actor_pose_decode_workspace));
     memset(&actor_pose_look, 0, sizeof(actor_pose_look));
@@ -96,14 +108,7 @@ void xport_main(void)
     memset(&stage_scene, 0, sizeof(stage_scene));
     memset(&particle_system, 0, sizeof(particle_system));
     ground_effects_initialize_state();
-    if (!gpu_register_packet_range(particle_system.packets, (uint32)sizeof(particle_system.packets)) ||
-        !ground_effects_register_packets() ||
-        !gpu_register_packet_range(&stage_scene.tiles, (uint32)sizeof(stage_scene.tiles)) ||
-        !gpu_register_packet_range(&stage_scene.floor_packets, (uint32)sizeof(stage_scene.floor_packets)) ||
-        !gpu_register_packet_range(stage_scene.object_ordering, (uint32)sizeof(stage_scene.object_ordering)) ||
-        !gpu_register_packet_range(stage_scene.polygon_packets, (uint32)sizeof(stage_scene.polygon_packets)) ||
-        !gpu_register_packet_range_at(work_memory.ordering_tags, (uint32)sizeof(work_memory.ordering_tags), 0x000A6588u) ||
-        !gpu_register_packet_range_at(work_memory.ui_frame_words, (uint32)sizeof(work_memory.ui_frame_words), 0x000A8D78u))
+    if (!gpu_register_packet_range(particle_system.packets, (uint32)sizeof(particle_system.packets)) || !ground_effects_register_packets() || !gpu_register_packet_range(&stage_scene.tiles, (uint32)sizeof(stage_scene.tiles)) || !gpu_register_packet_range(&stage_scene.floor_packets, (uint32)sizeof(stage_scene.floor_packets)) || !gpu_register_packet_range(stage_scene.object_ordering, (uint32)sizeof(stage_scene.object_ordering)) || !gpu_register_packet_range(stage_scene.polygon_packets, (uint32)sizeof(stage_scene.polygon_packets)) || !gpu_register_packet_range_at(work_memory.ordering_tags, (uint32)sizeof(work_memory.ordering_tags), 0x000A6588u) || !gpu_register_packet_range_at(work_memory.ui_frame_words, (uint32)sizeof(work_memory.ui_frame_words), 0x000A8D78u))
         abort();
     memset(&attack_history, 0, sizeof(attack_history));
     memset(&work_memory, 0, sizeof(work_memory));
@@ -145,11 +150,11 @@ void game_initialize(void)
     resource_cache_invalidate_all();
     frame_clock_query(0);
     work_memory.ordering_table = &work_memory.ordering_tables[0];
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         uint32 address = 0x800A6588 + idx * WORK_ORDERING_TAG_BYTES;
 
-        work_memory.ordering_tables[idx].tags = (ACTOR_RESOURCE_INPUT){
-            (uint8 *)work_memory.ordering_tags[idx], address, WORK_ORDERING_TAG_BYTES};
+        work_memory.ordering_tables[idx].tags = (ACTOR_RESOURCE_INPUT){(uint8 *)work_memory.ordering_tags[idx], address, WORK_ORDERING_TAG_BYTES};
         work_memory.ordering_tables[idx].rank = 10;
     }
     actor_identity[0].side = (uint16)0;

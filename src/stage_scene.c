@@ -6,6 +6,7 @@
 #include "stage_scene.h"
 #include "game_functions.h"
 #include "frontend_assets.h"
+#include "hd.h"
 
 static uint32 stage_scene_init_overlay(sint32 mode);
 static uint32 stage_scene_draw_overlay(void);
@@ -13,100 +14,24 @@ static uint32 stage_grid_select_visible_cells(uint32 field_of_view, uint32 yaw, 
 
 typedef char STAGE_UV_LAYOUT[(sizeof(UV) == 2 && sizeof(STAGE_UV_QUAD) == 8) ? 1 : -1];
 typedef char STAGE_TILE_LAYOUT[(sizeof(TILE) == 16) ? 1 : -1];
-typedef char STAGE_POLYGON_PACKET_CAPACITY[
-    (STAGE_POLYGON_PACKET_BANK_BYTES % sizeof(uint32) == 0 &&
-     STAGE_POLYGON_PACKET_LIMIT * sizeof(POLY_FT4) <= STAGE_POLYGON_PACKET_BANK_BYTES) ? 1 : -1];
+typedef char STAGE_POLYGON_PACKET_CAPACITY[(STAGE_POLYGON_PACKET_BANK_BYTES % sizeof(uint32) == 0 && STAGE_POLYGON_PACKET_LIMIT * sizeof(POLY_FT4) <= STAGE_POLYGON_PACKET_BANK_BYTES) ? 1 : -1];
 
 static const uint8 stage_grid_n[932] = {
-    0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xAC, 0x01, 0x00, 0x00,
-    0x79, 0x00, 0x00, 0x00, 0x90, 0x03, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1C, 0x00, 0x00, 0x00,
-    0x64, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x01, 0x04, 0x03, 0x05,
-    0x04, 0x06, 0x05, 0x07, 0x06, 0x08, 0x07, 0x09, 0x08, 0x0A, 0x09, 0x0B, 0x0A, 0x0C, 0x0B, 0x0D,
-    0x0C, 0x0E, 0x0D, 0x0F, 0x0E, 0x10, 0x0F, 0x11, 0x10, 0x12, 0x11, 0x13, 0x12, 0x14, 0x13, 0x15,
-    0x16, 0x17, 0x00, 0x01, 0x17, 0x18, 0x01, 0x04, 0x18, 0x19, 0x04, 0x06, 0x19, 0x1A, 0x06, 0x08,
-    0x1A, 0x1B, 0x08, 0x0A, 0x1B, 0x1C, 0x0A, 0x0C, 0x1C, 0x1D, 0x0C, 0x0E, 0x1D, 0x1E, 0x0E, 0x10,
-    0x1E, 0x1F, 0x10, 0x12, 0x1F, 0x20, 0x12, 0x14, 0x21, 0x22, 0x16, 0x17, 0x22, 0x23, 0x17, 0x18,
-    0x23, 0x24, 0x18, 0x19, 0x24, 0x25, 0x19, 0x1A, 0x25, 0x26, 0x1A, 0x1B, 0x26, 0x27, 0x1B, 0x1C,
-    0x27, 0x28, 0x1C, 0x1D, 0x28, 0x29, 0x1D, 0x1E, 0x29, 0x2A, 0x1E, 0x1F, 0x2A, 0x2B, 0x1F, 0x20,
-    0x2C, 0x2D, 0x21, 0x22, 0x2D, 0x2E, 0x22, 0x23, 0x2E, 0x2F, 0x23, 0x24, 0x2F, 0x30, 0x24, 0x25,
-    0x30, 0x31, 0x25, 0x26, 0x31, 0x32, 0x26, 0x27, 0x32, 0x33, 0x27, 0x28, 0x33, 0x34, 0x28, 0x29,
-    0x34, 0x35, 0x29, 0x2A, 0x35, 0x36, 0x2A, 0x2B, 0x37, 0x38, 0x2C, 0x2D, 0x38, 0x39, 0x2D, 0x2E,
-    0x39, 0x3A, 0x2E, 0x2F, 0x3A, 0x3B, 0x2F, 0x30, 0x3B, 0x3C, 0x30, 0x31, 0x3C, 0x3D, 0x31, 0x32,
-    0x3D, 0x3E, 0x32, 0x33, 0x3E, 0x3F, 0x33, 0x34, 0x3F, 0x40, 0x34, 0x35, 0x40, 0x41, 0x35, 0x36,
-    0x42, 0x43, 0x37, 0x38, 0x43, 0x44, 0x38, 0x39, 0x44, 0x45, 0x39, 0x3A, 0x45, 0x46, 0x3A, 0x3B,
-    0x46, 0x47, 0x3B, 0x3C, 0x47, 0x48, 0x3C, 0x3D, 0x48, 0x49, 0x3D, 0x3E, 0x49, 0x4A, 0x3E, 0x3F,
-    0x4A, 0x4B, 0x3F, 0x40, 0x4B, 0x4C, 0x40, 0x41, 0x4D, 0x4E, 0x42, 0x43, 0x4E, 0x4F, 0x43, 0x44,
-    0x4F, 0x50, 0x44, 0x45, 0x50, 0x51, 0x45, 0x46, 0x51, 0x52, 0x46, 0x47, 0x52, 0x53, 0x47, 0x48,
-    0x53, 0x54, 0x48, 0x49, 0x54, 0x55, 0x49, 0x4A, 0x55, 0x56, 0x4A, 0x4B, 0x56, 0x57, 0x4B, 0x4C,
-    0x58, 0x59, 0x4D, 0x4E, 0x59, 0x5A, 0x4E, 0x4F, 0x5A, 0x5B, 0x4F, 0x50, 0x5B, 0x5C, 0x50, 0x51,
-    0x5C, 0x5D, 0x51, 0x52, 0x5D, 0x5E, 0x52, 0x53, 0x5E, 0x5F, 0x53, 0x54, 0x5F, 0x60, 0x54, 0x55,
-    0x60, 0x61, 0x55, 0x56, 0x61, 0x62, 0x56, 0x57, 0x63, 0x64, 0x58, 0x59, 0x64, 0x65, 0x59, 0x5A,
-    0x65, 0x66, 0x5A, 0x5B, 0x66, 0x67, 0x5B, 0x5C, 0x67, 0x68, 0x5C, 0x5D, 0x68, 0x69, 0x5D, 0x5E,
-    0x69, 0x6A, 0x5E, 0x5F, 0x6A, 0x6B, 0x5F, 0x60, 0x6B, 0x6C, 0x60, 0x61, 0x6C, 0x6D, 0x61, 0x62,
-    0x6E, 0x6F, 0x63, 0x64, 0x6F, 0x70, 0x64, 0x65, 0x70, 0x71, 0x65, 0x66, 0x71, 0x72, 0x66, 0x67,
-    0x72, 0x73, 0x67, 0x68, 0x73, 0x74, 0x68, 0x69, 0x74, 0x75, 0x69, 0x6A, 0x75, 0x76, 0x6A, 0x6B,
-    0x76, 0x77, 0x6B, 0x6C, 0x77, 0x78, 0x6C, 0x6D, 0xE0, 0xE3, 0xD8, 0xDC, 0xE0, 0xE3, 0xE0, 0xE3,
-    0xD8, 0xDC, 0xD8, 0xDC, 0xD8, 0xDC, 0xE0, 0xE3, 0xE0, 0xE3, 0xE8, 0xEA, 0xD8, 0xDC, 0xE8, 0xEA,
-    0xE0, 0xE3, 0xF0, 0xF1, 0xD8, 0xDC, 0xF0, 0xF1, 0xE0, 0xE3, 0xF8, 0xF8, 0xD8, 0xDC, 0xF8, 0xF8,
-    0xE0, 0xE3, 0x00, 0x00, 0xD8, 0xDC, 0x00, 0x00, 0xE0, 0xE3, 0x08, 0x07, 0xD8, 0xDC, 0x08, 0x07,
-    0xE0, 0xE3, 0x10, 0x0E, 0xD8, 0xDC, 0x10, 0x0E, 0xE0, 0xE3, 0x18, 0x15, 0xD8, 0xDC, 0x18, 0x15,
-    0xE0, 0xE3, 0x20, 0x1C, 0xD8, 0xDC, 0x20, 0x1C, 0xE0, 0xE3, 0x28, 0x23, 0xD8, 0xDC, 0x28, 0x23,
-    0xE8, 0xEA, 0xD8, 0xDC, 0xE8, 0xEA, 0xE0, 0xE3, 0xE8, 0xEA, 0xE8, 0xEA, 0xE8, 0xEA, 0xF0, 0xF1,
-    0xE8, 0xEA, 0xF8, 0xF8, 0xE8, 0xEA, 0x00, 0x00, 0xE8, 0xEA, 0x08, 0x07, 0xE8, 0xEA, 0x10, 0x0E,
-    0xE8, 0xEA, 0x18, 0x15, 0xE8, 0xEA, 0x20, 0x1C, 0xE8, 0xEA, 0x28, 0x23, 0xF0, 0xF1, 0xD8, 0xDC,
-    0xF0, 0xF1, 0xE0, 0xE3, 0xF0, 0xF1, 0xE8, 0xEA, 0xF0, 0xF1, 0xF0, 0xF1, 0xF0, 0xF1, 0xF8, 0xF8,
-    0xF0, 0xF1, 0x00, 0x00, 0xF0, 0xF1, 0x08, 0x07, 0xF0, 0xF1, 0x10, 0x0E, 0xF0, 0xF1, 0x18, 0x15,
-    0xF0, 0xF1, 0x20, 0x1C, 0xF0, 0xF1, 0x28, 0x23, 0xF8, 0xF8, 0xD8, 0xDC, 0xF8, 0xF8, 0xE0, 0xE3,
-    0xF8, 0xF8, 0xE8, 0xEA, 0xF8, 0xF8, 0xF0, 0xF1, 0xF8, 0xF8, 0xF8, 0xF8, 0xF8, 0xF8, 0x00, 0x00,
-    0xF8, 0xF8, 0x08, 0x07, 0xF8, 0xF8, 0x10, 0x0E, 0xF8, 0xF8, 0x18, 0x15, 0xF8, 0xF8, 0x20, 0x1C,
-    0xF8, 0xF8, 0x28, 0x23, 0x00, 0x00, 0xD8, 0xDC, 0x00, 0x00, 0xE0, 0xE3, 0x00, 0x00, 0xE8, 0xEA,
-    0x00, 0x00, 0xF0, 0xF1, 0x00, 0x00, 0xF8, 0xF8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x07,
-    0x00, 0x00, 0x10, 0x0E, 0x00, 0x00, 0x18, 0x15, 0x00, 0x00, 0x20, 0x1C, 0x00, 0x00, 0x28, 0x23,
-    0x08, 0x07, 0xD8, 0xDC, 0x08, 0x07, 0xE0, 0xE3, 0x08, 0x07, 0xE8, 0xEA, 0x08, 0x07, 0xF0, 0xF1,
-    0x08, 0x07, 0xF8, 0xF8, 0x08, 0x07, 0x00, 0x00, 0x08, 0x07, 0x08, 0x07, 0x08, 0x07, 0x10, 0x0E,
-    0x08, 0x07, 0x18, 0x15, 0x08, 0x07, 0x20, 0x1C, 0x08, 0x07, 0x28, 0x23, 0x10, 0x0E, 0xD8, 0xDC,
-    0x10, 0x0E, 0xE0, 0xE3, 0x10, 0x0E, 0xE8, 0xEA, 0x10, 0x0E, 0xF0, 0xF1, 0x10, 0x0E, 0xF8, 0xF8,
-    0x10, 0x0E, 0x00, 0x00, 0x10, 0x0E, 0x08, 0x07, 0x10, 0x0E, 0x10, 0x0E, 0x10, 0x0E, 0x18, 0x15,
-    0x10, 0x0E, 0x20, 0x1C, 0x10, 0x0E, 0x28, 0x23, 0x18, 0x15, 0xD8, 0xDC, 0x18, 0x15, 0xE0, 0xE3,
-    0x18, 0x15, 0xE8, 0xEA, 0x18, 0x15, 0xF0, 0xF1, 0x18, 0x15, 0xF8, 0xF8, 0x18, 0x15, 0x00, 0x00,
-    0x18, 0x15, 0x08, 0x07, 0x18, 0x15, 0x10, 0x0E, 0x18, 0x15, 0x18, 0x15, 0x18, 0x15, 0x20, 0x1C,
-    0x18, 0x15, 0x28, 0x23, 0x20, 0x1C, 0xD8, 0xDC, 0x20, 0x1C, 0xE0, 0xE3, 0x20, 0x1C, 0xE8, 0xEA,
-    0x20, 0x1C, 0xF0, 0xF1, 0x20, 0x1C, 0xF8, 0xF8, 0x20, 0x1C, 0x00, 0x00, 0x20, 0x1C, 0x08, 0x07,
-    0x20, 0x1C, 0x10, 0x0E, 0x20, 0x1C, 0x18, 0x15, 0x20, 0x1C, 0x20, 0x1C, 0x20, 0x1C, 0x28, 0x23,
-    0x28, 0x23, 0xD8, 0xDC, 0x28, 0x23, 0xE0, 0xE3, 0x28, 0x23, 0xE8, 0xEA, 0x28, 0x23, 0xF0, 0xF1,
-    0x28, 0x23, 0xF8, 0xF8, 0x28, 0x23, 0x00, 0x00, 0x28, 0x23, 0x08, 0x07, 0x28, 0x23, 0x10, 0x0E,
-    0x28, 0x23, 0x18, 0x15, 0x28, 0x23, 0x20, 0x1C, 0x28, 0x23, 0x28, 0x23, 0xF0, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00,
+    0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xAC, 0x01, 0x00, 0x00, 0x79, 0x00, 0x00, 0x00, 0x90, 0x03, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1C, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x01, 0x04, 0x03, 0x05, 0x04, 0x06, 0x05, 0x07, 0x06, 0x08, 0x07, 0x09, 0x08, 0x0A, 0x09, 0x0B, 0x0A, 0x0C, 0x0B, 0x0D, 0x0C, 0x0E, 0x0D, 0x0F, 0x0E, 0x10, 0x0F, 0x11, 0x10, 0x12, 0x11, 0x13, 0x12, 0x14, 0x13, 0x15, 0x16, 0x17, 0x00, 0x01, 0x17, 0x18, 0x01, 0x04, 0x18, 0x19, 0x04, 0x06, 0x19, 0x1A, 0x06, 0x08, 0x1A, 0x1B, 0x08, 0x0A, 0x1B, 0x1C, 0x0A, 0x0C, 0x1C, 0x1D, 0x0C, 0x0E, 0x1D, 0x1E, 0x0E, 0x10, 0x1E, 0x1F, 0x10, 0x12, 0x1F, 0x20, 0x12, 0x14, 0x21, 0x22, 0x16, 0x17, 0x22, 0x23, 0x17, 0x18, 0x23, 0x24, 0x18, 0x19, 0x24, 0x25, 0x19, 0x1A, 0x25, 0x26, 0x1A, 0x1B, 0x26, 0x27, 0x1B, 0x1C, 0x27, 0x28, 0x1C, 0x1D, 0x28, 0x29, 0x1D, 0x1E, 0x29, 0x2A, 0x1E, 0x1F,
+    0x2A, 0x2B, 0x1F, 0x20, 0x2C, 0x2D, 0x21, 0x22, 0x2D, 0x2E, 0x22, 0x23, 0x2E, 0x2F, 0x23, 0x24, 0x2F, 0x30, 0x24, 0x25, 0x30, 0x31, 0x25, 0x26, 0x31, 0x32, 0x26, 0x27, 0x32, 0x33, 0x27, 0x28, 0x33, 0x34, 0x28, 0x29, 0x34, 0x35, 0x29, 0x2A, 0x35, 0x36, 0x2A, 0x2B, 0x37, 0x38, 0x2C, 0x2D, 0x38, 0x39, 0x2D, 0x2E, 0x39, 0x3A, 0x2E, 0x2F, 0x3A, 0x3B, 0x2F, 0x30, 0x3B, 0x3C, 0x30, 0x31, 0x3C, 0x3D, 0x31, 0x32, 0x3D, 0x3E, 0x32, 0x33, 0x3E, 0x3F, 0x33, 0x34, 0x3F, 0x40, 0x34, 0x35, 0x40, 0x41, 0x35, 0x36, 0x42, 0x43, 0x37, 0x38, 0x43, 0x44, 0x38, 0x39, 0x44, 0x45, 0x39, 0x3A, 0x45, 0x46, 0x3A, 0x3B, 0x46, 0x47, 0x3B, 0x3C, 0x47, 0x48, 0x3C, 0x3D, 0x48, 0x49, 0x3D, 0x3E, 0x49, 0x4A, 0x3E, 0x3F, 0x4A, 0x4B, 0x3F, 0x40, 0x4B, 0x4C, 0x40, 0x41, 0x4D, 0x4E, 0x42, 0x43, 0x4E, 0x4F, 0x43, 0x44, 0x4F, 0x50, 0x44, 0x45, 0x50, 0x51, 0x45, 0x46, 0x51, 0x52, 0x46, 0x47, 0x52, 0x53, 0x47, 0x48, 0x53, 0x54, 0x48, 0x49, 0x54, 0x55, 0x49, 0x4A,
+    0x55, 0x56, 0x4A, 0x4B, 0x56, 0x57, 0x4B, 0x4C, 0x58, 0x59, 0x4D, 0x4E, 0x59, 0x5A, 0x4E, 0x4F, 0x5A, 0x5B, 0x4F, 0x50, 0x5B, 0x5C, 0x50, 0x51, 0x5C, 0x5D, 0x51, 0x52, 0x5D, 0x5E, 0x52, 0x53, 0x5E, 0x5F, 0x53, 0x54, 0x5F, 0x60, 0x54, 0x55, 0x60, 0x61, 0x55, 0x56, 0x61, 0x62, 0x56, 0x57, 0x63, 0x64, 0x58, 0x59, 0x64, 0x65, 0x59, 0x5A, 0x65, 0x66, 0x5A, 0x5B, 0x66, 0x67, 0x5B, 0x5C, 0x67, 0x68, 0x5C, 0x5D, 0x68, 0x69, 0x5D, 0x5E, 0x69, 0x6A, 0x5E, 0x5F, 0x6A, 0x6B, 0x5F, 0x60, 0x6B, 0x6C, 0x60, 0x61, 0x6C, 0x6D, 0x61, 0x62, 0x6E, 0x6F, 0x63, 0x64, 0x6F, 0x70, 0x64, 0x65, 0x70, 0x71, 0x65, 0x66, 0x71, 0x72, 0x66, 0x67, 0x72, 0x73, 0x67, 0x68, 0x73, 0x74, 0x68, 0x69, 0x74, 0x75, 0x69, 0x6A, 0x75, 0x76, 0x6A, 0x6B, 0x76, 0x77, 0x6B, 0x6C, 0x77, 0x78, 0x6C, 0x6D, 0xE0, 0xE3, 0xD8, 0xDC, 0xE0, 0xE3, 0xE0, 0xE3, 0xD8, 0xDC, 0xD8, 0xDC, 0xD8, 0xDC, 0xE0, 0xE3, 0xE0, 0xE3, 0xE8, 0xEA, 0xD8, 0xDC, 0xE8, 0xEA, 0xE0, 0xE3, 0xF0, 0xF1,
+    0xD8, 0xDC, 0xF0, 0xF1, 0xE0, 0xE3, 0xF8, 0xF8, 0xD8, 0xDC, 0xF8, 0xF8, 0xE0, 0xE3, 0x00, 0x00, 0xD8, 0xDC, 0x00, 0x00, 0xE0, 0xE3, 0x08, 0x07, 0xD8, 0xDC, 0x08, 0x07, 0xE0, 0xE3, 0x10, 0x0E, 0xD8, 0xDC, 0x10, 0x0E, 0xE0, 0xE3, 0x18, 0x15, 0xD8, 0xDC, 0x18, 0x15, 0xE0, 0xE3, 0x20, 0x1C, 0xD8, 0xDC, 0x20, 0x1C, 0xE0, 0xE3, 0x28, 0x23, 0xD8, 0xDC, 0x28, 0x23, 0xE8, 0xEA, 0xD8, 0xDC, 0xE8, 0xEA, 0xE0, 0xE3, 0xE8, 0xEA, 0xE8, 0xEA, 0xE8, 0xEA, 0xF0, 0xF1, 0xE8, 0xEA, 0xF8, 0xF8, 0xE8, 0xEA, 0x00, 0x00, 0xE8, 0xEA, 0x08, 0x07, 0xE8, 0xEA, 0x10, 0x0E, 0xE8, 0xEA, 0x18, 0x15, 0xE8, 0xEA, 0x20, 0x1C, 0xE8, 0xEA, 0x28, 0x23, 0xF0, 0xF1, 0xD8, 0xDC, 0xF0, 0xF1, 0xE0, 0xE3, 0xF0, 0xF1, 0xE8, 0xEA, 0xF0, 0xF1, 0xF0, 0xF1, 0xF0, 0xF1, 0xF8, 0xF8, 0xF0, 0xF1, 0x00, 0x00, 0xF0, 0xF1, 0x08, 0x07, 0xF0, 0xF1, 0x10, 0x0E, 0xF0, 0xF1, 0x18, 0x15, 0xF0, 0xF1, 0x20, 0x1C, 0xF0, 0xF1, 0x28, 0x23, 0xF8, 0xF8, 0xD8, 0xDC, 0xF8, 0xF8, 0xE0, 0xE3,
+    0xF8, 0xF8, 0xE8, 0xEA, 0xF8, 0xF8, 0xF0, 0xF1, 0xF8, 0xF8, 0xF8, 0xF8, 0xF8, 0xF8, 0x00, 0x00, 0xF8, 0xF8, 0x08, 0x07, 0xF8, 0xF8, 0x10, 0x0E, 0xF8, 0xF8, 0x18, 0x15, 0xF8, 0xF8, 0x20, 0x1C, 0xF8, 0xF8, 0x28, 0x23, 0x00, 0x00, 0xD8, 0xDC, 0x00, 0x00, 0xE0, 0xE3, 0x00, 0x00, 0xE8, 0xEA, 0x00, 0x00, 0xF0, 0xF1, 0x00, 0x00, 0xF8, 0xF8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x07, 0x00, 0x00, 0x10, 0x0E, 0x00, 0x00, 0x18, 0x15, 0x00, 0x00, 0x20, 0x1C, 0x00, 0x00, 0x28, 0x23, 0x08, 0x07, 0xD8, 0xDC, 0x08, 0x07, 0xE0, 0xE3, 0x08, 0x07, 0xE8, 0xEA, 0x08, 0x07, 0xF0, 0xF1, 0x08, 0x07, 0xF8, 0xF8, 0x08, 0x07, 0x00, 0x00, 0x08, 0x07, 0x08, 0x07, 0x08, 0x07, 0x10, 0x0E, 0x08, 0x07, 0x18, 0x15, 0x08, 0x07, 0x20, 0x1C, 0x08, 0x07, 0x28, 0x23, 0x10, 0x0E, 0xD8, 0xDC, 0x10, 0x0E, 0xE0, 0xE3, 0x10, 0x0E, 0xE8, 0xEA, 0x10, 0x0E, 0xF0, 0xF1, 0x10, 0x0E, 0xF8, 0xF8, 0x10, 0x0E, 0x00, 0x00, 0x10, 0x0E, 0x08, 0x07, 0x10, 0x0E, 0x10, 0x0E,
+    0x10, 0x0E, 0x18, 0x15, 0x10, 0x0E, 0x20, 0x1C, 0x10, 0x0E, 0x28, 0x23, 0x18, 0x15, 0xD8, 0xDC, 0x18, 0x15, 0xE0, 0xE3, 0x18, 0x15, 0xE8, 0xEA, 0x18, 0x15, 0xF0, 0xF1, 0x18, 0x15, 0xF8, 0xF8, 0x18, 0x15, 0x00, 0x00, 0x18, 0x15, 0x08, 0x07, 0x18, 0x15, 0x10, 0x0E, 0x18, 0x15, 0x18, 0x15, 0x18, 0x15, 0x20, 0x1C, 0x18, 0x15, 0x28, 0x23, 0x20, 0x1C, 0xD8, 0xDC, 0x20, 0x1C, 0xE0, 0xE3, 0x20, 0x1C, 0xE8, 0xEA, 0x20, 0x1C, 0xF0, 0xF1, 0x20, 0x1C, 0xF8, 0xF8, 0x20, 0x1C, 0x00, 0x00, 0x20, 0x1C, 0x08, 0x07, 0x20, 0x1C, 0x10, 0x0E, 0x20, 0x1C, 0x18, 0x15, 0x20, 0x1C, 0x20, 0x1C, 0x20, 0x1C, 0x28, 0x23, 0x28, 0x23, 0xD8, 0xDC, 0x28, 0x23, 0xE0, 0xE3, 0x28, 0x23, 0xE8, 0xEA, 0x28, 0x23, 0xF0, 0xF1, 0x28, 0x23, 0xF8, 0xF8, 0x28, 0x23, 0x00, 0x00, 0x28, 0x23, 0x08, 0x07, 0x28, 0x23, 0x10, 0x0E, 0x28, 0x23, 0x18, 0x15, 0x28, 0x23, 0x20, 0x1C, 0x28, 0x23, 0x28, 0x23, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
 static const uint8 stage_grid_force[344] = {
-    0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x94, 0x00, 0x00, 0x00,
-    0x2C, 0x00, 0x00, 0x00, 0x44, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1C, 0x00, 0x00, 0x00,
-    0x1E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x01, 0x04, 0x03, 0x05,
-    0x04, 0x06, 0x05, 0x07, 0x06, 0x08, 0x07, 0x09, 0x08, 0x0A, 0x09, 0x0B, 0x0A, 0x0C, 0x0B, 0x0D,
-    0x0C, 0x0E, 0x0D, 0x0F, 0x0E, 0x10, 0x0F, 0x11, 0x10, 0x12, 0x11, 0x13, 0x12, 0x14, 0x13, 0x15,
-    0x16, 0x17, 0x00, 0x01, 0x17, 0x18, 0x01, 0x04, 0x18, 0x19, 0x04, 0x06, 0x19, 0x1A, 0x06, 0x08,
-    0x1A, 0x1B, 0x08, 0x0A, 0x1B, 0x1C, 0x0A, 0x0C, 0x1C, 0x1D, 0x0C, 0x0E, 0x1D, 0x1E, 0x0E, 0x10,
-    0x1E, 0x1F, 0x10, 0x12, 0x1F, 0x20, 0x12, 0x14, 0x21, 0x22, 0x16, 0x17, 0x22, 0x23, 0x17, 0x18,
-    0x23, 0x24, 0x18, 0x19, 0x24, 0x25, 0x19, 0x1A, 0x25, 0x26, 0x1A, 0x1B, 0x26, 0x27, 0x1B, 0x1C,
-    0x27, 0x28, 0x1C, 0x1D, 0x28, 0x29, 0x1D, 0x1E, 0x29, 0x2A, 0x1E, 0x1F, 0x2A, 0x2B, 0x1F, 0x20,
-    0x3C, 0xF6, 0x2C, 0xCF, 0x3C, 0xF6, 0xF0, 0xD8, 0x78, 0xEC, 0x2C, 0xCF, 0x78, 0xEC, 0xF0, 0xD8,
-    0x3C, 0xF6, 0xB4, 0xE2, 0x78, 0xEC, 0xB4, 0xE2, 0x3C, 0xF6, 0x78, 0xEC, 0x78, 0xEC, 0x78, 0xEC,
-    0x3C, 0xF6, 0x3C, 0xF6, 0x78, 0xEC, 0x3C, 0xF6, 0x3C, 0xF6, 0x00, 0x00, 0x78, 0xEC, 0x00, 0x00,
-    0x3C, 0xF6, 0xC4, 0x09, 0x78, 0xEC, 0xC4, 0x09, 0x3C, 0xF6, 0x88, 0x13, 0x78, 0xEC, 0x88, 0x13,
-    0x3C, 0xF6, 0x4C, 0x1D, 0x78, 0xEC, 0x4C, 0x1D, 0x3C, 0xF6, 0x10, 0x27, 0x78, 0xEC, 0x10, 0x27,
-    0x3C, 0xF6, 0xD4, 0x30, 0x78, 0xEC, 0xD4, 0x30, 0x00, 0x00, 0x2C, 0xCF, 0x00, 0x00, 0xF0, 0xD8,
-    0x00, 0x00, 0xB4, 0xE2, 0x00, 0x00, 0x78, 0xEC, 0x00, 0x00, 0x3C, 0xF6, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0xC4, 0x09, 0x00, 0x00, 0x88, 0x13, 0x00, 0x00, 0x4C, 0x1D, 0x00, 0x00, 0x10, 0x27,
-    0x00, 0x00, 0xD4, 0x30, 0xC4, 0x09, 0x2C, 0xCF, 0xC4, 0x09, 0xF0, 0xD8, 0xC4, 0x09, 0xB4, 0xE2,
-    0xC4, 0x09, 0x78, 0xEC, 0xC4, 0x09, 0x3C, 0xF6, 0xC4, 0x09, 0x00, 0x00, 0xC4, 0x09, 0xC4, 0x09,
-    0xC4, 0x09, 0x88, 0x13, 0xC4, 0x09, 0x4C, 0x1D, 0xC4, 0x09, 0x10, 0x27, 0xC4, 0x09, 0xD4, 0x30,
-    0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x94, 0x00, 0x00, 0x00, 0x2C, 0x00, 0x00, 0x00, 0x44, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1C, 0x00, 0x00, 0x00, 0x1E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x01, 0x04, 0x03, 0x05, 0x04, 0x06, 0x05, 0x07, 0x06, 0x08, 0x07, 0x09, 0x08, 0x0A, 0x09, 0x0B, 0x0A, 0x0C, 0x0B, 0x0D, 0x0C, 0x0E, 0x0D, 0x0F, 0x0E, 0x10, 0x0F, 0x11, 0x10, 0x12, 0x11, 0x13, 0x12, 0x14, 0x13, 0x15, 0x16, 0x17, 0x00, 0x01, 0x17, 0x18, 0x01, 0x04, 0x18, 0x19, 0x04, 0x06, 0x19, 0x1A, 0x06, 0x08, 0x1A, 0x1B, 0x08, 0x0A, 0x1B, 0x1C, 0x0A, 0x0C, 0x1C, 0x1D, 0x0C, 0x0E, 0x1D, 0x1E, 0x0E, 0x10, 0x1E, 0x1F, 0x10,
+    0x12, 0x1F, 0x20, 0x12, 0x14, 0x21, 0x22, 0x16, 0x17, 0x22, 0x23, 0x17, 0x18, 0x23, 0x24, 0x18, 0x19, 0x24, 0x25, 0x19, 0x1A, 0x25, 0x26, 0x1A, 0x1B, 0x26, 0x27, 0x1B, 0x1C, 0x27, 0x28, 0x1C, 0x1D, 0x28, 0x29, 0x1D, 0x1E, 0x29, 0x2A, 0x1E, 0x1F, 0x2A, 0x2B, 0x1F, 0x20, 0x3C, 0xF6, 0x2C, 0xCF, 0x3C, 0xF6, 0xF0, 0xD8, 0x78, 0xEC, 0x2C, 0xCF, 0x78, 0xEC, 0xF0, 0xD8, 0x3C, 0xF6, 0xB4, 0xE2, 0x78, 0xEC, 0xB4, 0xE2, 0x3C, 0xF6, 0x78, 0xEC, 0x78, 0xEC, 0x78, 0xEC, 0x3C, 0xF6, 0x3C, 0xF6, 0x78, 0xEC, 0x3C, 0xF6, 0x3C, 0xF6, 0x00, 0x00, 0x78, 0xEC, 0x00, 0x00, 0x3C, 0xF6, 0xC4, 0x09, 0x78, 0xEC, 0xC4, 0x09, 0x3C, 0xF6, 0x88, 0x13, 0x78, 0xEC, 0x88, 0x13, 0x3C, 0xF6, 0x4C, 0x1D, 0x78, 0xEC,
+    0x4C, 0x1D, 0x3C, 0xF6, 0x10, 0x27, 0x78, 0xEC, 0x10, 0x27, 0x3C, 0xF6, 0xD4, 0x30, 0x78, 0xEC, 0xD4, 0x30, 0x00, 0x00, 0x2C, 0xCF, 0x00, 0x00, 0xF0, 0xD8, 0x00, 0x00, 0xB4, 0xE2, 0x00, 0x00, 0x78, 0xEC, 0x00, 0x00, 0x3C, 0xF6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC4, 0x09, 0x00, 0x00, 0x88, 0x13, 0x00, 0x00, 0x4C, 0x1D, 0x00, 0x00, 0x10, 0x27, 0x00, 0x00, 0xD4, 0x30, 0xC4, 0x09, 0x2C, 0xCF, 0xC4, 0x09, 0xF0, 0xD8, 0xC4, 0x09, 0xB4, 0xE2, 0xC4, 0x09, 0x78, 0xEC, 0xC4, 0x09, 0x3C, 0xF6, 0xC4, 0x09, 0x00, 0x00, 0xC4, 0x09, 0xC4, 0x09, 0xC4, 0x09, 0x88, 0x13, 0xC4, 0x09, 0x4C, 0x1D, 0xC4, 0x09, 0x10, 0x27, 0xC4, 0x09, 0xD4, 0x30, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-typedef char STAGE_GRID_ZERO_CARRY_EXTENT[
-    (WORK_GRID_ZERO_CARRY_BYTES == sizeof(stage_grid_n) + 3 * sizeof(STAGE_GRID_VERTEX) &&
-     WORK_GRID_ZERO_CARRY_BYTES >= sizeof(stage_grid_force) + 3 * sizeof(STAGE_GRID_VERTEX)) ? 1 : -1];
+typedef char STAGE_GRID_ZERO_CARRY_EXTENT[(WORK_GRID_ZERO_CARRY_BYTES == sizeof(stage_grid_n) + 3 * sizeof(STAGE_GRID_VERTEX) && WORK_GRID_ZERO_CARRY_BYTES >= sizeof(stage_grid_force) + 3 * sizeof(STAGE_GRID_VERTEX)) ? 1 : -1];
 
 STAGE_SCENE_STATE stage_scene;
 
@@ -121,34 +46,36 @@ static uint32 stage_scene_init(void)
     uint32 force;
     uint32 row;
     uint32 idx;
-    static const uint16 coords[16] = {
-        0, 63, 0x3F00, 0x3F3F, 0x3F00, 0, 0x3F3F, 63,
-        0x3F3F, 0x3F00, 63, 0, 63, 0x3F3F, 0, 0x3F00
-    };
+    static const uint16 coords[16] = {0, 63, 0x3F00, 0x3F3F, 0x3F00, 0, 0x3F3F, 63, 0x3F3F, 0x3F00, 63, 0, 63, 0x3F3F, 0, 0x3F00};
     FUNCTION_MARKER(0x800484F4, "SLUS_004.02");
     DrawSync(0);
     force = match_control.session.mode == 8;
     stage_scene_load_grid(force);
-    for (row = 0; row < 2; ++row) {
-        for (idx = 0; idx < STAGE_GRID_QUAD_WORDS; ++idx) {
+    for (row = 0; row < 2; ++row)
+    {
+        for (idx = 0; idx < STAGE_GRID_QUAD_WORDS; ++idx)
+        {
             POLY_GT4 *packet = &stage_scene.floor_packets.match[row][idx];
             uint32 vertex;
             setPolyGT4(packet);
             setSemiTrans(packet, 0);
             setShadeTex(packet, 0);
-            for (vertex = 0; vertex < 4; ++vertex) {
+            for (vertex = 0; vertex < 4; ++vertex)
+            {
                 packet->p[vertex].rgbc.r = 128;
                 packet->p[vertex].rgbc.g = 128;
                 packet->p[vertex].rgbc.b = 128;
             }
         }
     }
-    if (match_control.session.mode == 8) {
+    if (match_control.session.mode == 8)
+    {
         stage_scene.spacing = 2500;
         stage_scene.columns = 10;
         stage_scene.rows = 3;
     }
-    else {
+    else
+    {
         stage_scene.spacing = 1800;
         stage_scene.columns = 10;
         stage_scene.rows = 10;
@@ -177,17 +104,21 @@ static uint32 stage_scene_prepare(sint32 stage)
     lighting = floor->lighting_kind;
     mode = match_control.session.mode;
     stage_scene.lighting_mode = lighting;
-    if (mode == 8) {
+    if (mode == 8)
+    {
         if (match_control.session.progress.data.battle_idx == 4)
             stage_scene.lighting_mode = 4;
     }
     else if (match_control.session.selection_status && !lighting)
         stage_scene.lighting_mode = 2;
-    for (row = 0; row < 10; ++row) {
-        for (column = 0; column < 10; ++column) {
+    for (row = 0; row < 10; ++row)
+    {
+        for (column = 0; column < 10; ++column)
+        {
             uint32 key = floor->tiles[row][column].attributes & 0x39FFFFFF;
             uint32 idx;
-            for (idx = 0; idx < count; ++idx) {
+            for (idx = 0; idx < count; ++idx)
+            {
                 if (keys[idx] == key)
                     break;
             }
@@ -201,9 +132,11 @@ static uint32 stage_scene_prepare(sint32 stage)
         return 0xFFFFFFFF;
     if ((sint16)stage_scene.lighting_mode)
         return 0;
-    for (bank = 0; bank < 2; ++bank) {
+    for (bank = 0; bank < 2; ++bank)
+    {
         uint32 idx;
-        for (idx = 0; idx < STAGE_GRID_QUAD_WORDS; ++idx) {
+        for (idx = 0; idx < STAGE_GRID_QUAD_WORDS; ++idx)
+        {
             uint32 raw_tex = floor->shade_amplitude == 0;
             setShadeTex(&stage_scene.floor_packets.match[bank][idx], raw_tex);
         }
@@ -220,7 +153,8 @@ static const STAGE_FLOOR_DESCRIPTOR *stage_scene_floor(void)
 
 static uint32 stage_scene_invoke(STAGE_SCENE_RENDER render, const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent)
 {
-    if (!render) {
+    if (!render)
+    {
 #ifdef _DEBUG
         fprintf(stderr, "Unresolved T3 callback %08X/%u\n", 0u, 2u);
 #endif
@@ -235,25 +169,29 @@ uint32 stage_scene_select_renderer(uint32 mode)
     sint32 kind;
     uint32 active;
     FUNCTION_MARKER(0x8004808C, "SLUS_004.02");
-    if ((sint16)game_flow.scr == 6) {
+    if ((sint16)game_flow.scr == 6)
+    {
         stage_scene.render = intro_floor_draw;
         intro_floor_prepare();
         return stage_scene_init_overlay(sel);
     }
     kind = (sint16)stage_scene_floor()->lighting_kind;
-    if (kind == 0) {
+    if (kind == 0)
+    {
         if (match_control.session.mode == 8)
             active = match_control.session.progress.data.battle_idx == 4;
         else
             active = match_control.session.selection_status != 0;
-        if (active) {
+        if (active)
+        {
             stage_scene.render = stage_scene_draw_lit_floor;
             stage_scene.lighting_limit = sel == 13 || sel == 19 ? 128 : 192;
         }
         else
             stage_scene.render = stage_scene_draw_floor;
     }
-    else if (kind == 1 || kind == 2 || kind == 3) {
+    else if (kind == 1 || kind == 2 || kind == 3)
+    {
         if (kind == 2)
             stage_scene.lighting_limit = 192;
         stage_scene.render = stage_scene_draw_lit_floor;
@@ -282,14 +220,17 @@ uint32 stage_scene_init_background(uint32 mode)
 {
     uint32 idx;
     FUNCTION_MARKER(0x800482B0, "SLUS_004.02");
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         TILE *tile = &stage_scene.tiles.background[idx];
-        if (mode == 11 && !match_control.session.selection_status) {
+        if (mode == 11 && !match_control.session.selection_status)
+        {
             tile->rgbc.r = 72;
             tile->rgbc.g = 104;
             tile->rgbc.b = 200;
         }
-        else {
+        else
+        {
             tile->rgbc.r = 0;
             tile->rgbc.g = 0;
             tile->rgbc.b = 0;
@@ -306,6 +247,7 @@ uint32 stage_scene_init_background(uint32 mode)
 static uint32 stage_scene_link_tile(TILE *tile)
 {
     uint32 *ordering = graphics_game_ordering_tail(work_memory.ordering_table);
+    hd_span_drawable(tile);
     AddPrim(ordering, tile);
     return *ordering;
 }
@@ -317,9 +259,7 @@ uint32 stage_scene_draw_background(uint32 idx)
 }
 
 static const uint32 stage_overlay_colors[15] = {
-    0x00202830, 0x00202838, 0x00001810, 0x00080000, 0x00304040,
-    0x00303030, 0x00000000, 0x00283040, 0x00000000, 0x00000000,
-    0x00002810, 0x00C86848, 0x00000000, 0x00708888, 0x00000000,
+    0x00202830, 0x00202838, 0x00001810, 0x00080000, 0x00304040, 0x00303030, 0x00000000, 0x00283040, 0x00000000, 0x00000000, 0x00002810, 0x00C86848, 0x00000000, 0x00708888, 0x00000000,
 };
 
 static uint32 stage_scene_init_overlay(sint32 mode)
@@ -331,7 +271,8 @@ static uint32 stage_scene_init_overlay(sint32 mode)
     if ((uint32)mode < 15u)
         color = stage_overlay_colors[mode];
     color |= 0x60000000;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         TILE *tile = &stage_scene.tiles.overlay[idx];
         tile->rgbc.rgbc = color;
         tile->p[0].xy = 0x01180000;
@@ -359,7 +300,8 @@ uint32 stage_scene_request_overlay(void)
     uint32 val;
     FUNCTION_MARKER(0x800484C8, "SLUS_004.02");
     val = match_control.session.selection_status;
-    if (!val) {
+    if (!val)
+    {
         val = 2;
         stage_scene.overlay_frames = val;
     }
@@ -368,8 +310,7 @@ uint32 stage_scene_request_overlay(void)
 
 static uint32 stage_resource_word(const uint8 *bytes)
 {
-    return (uint32)bytes[0] | ((uint32)bytes[1] << 8) |
-        ((uint32)bytes[2] << 16) | ((uint32)bytes[3] << 24);
+    return (uint32)bytes[0] | ((uint32)bytes[1] << 8) | ((uint32)bytes[2] << 16) | ((uint32)bytes[3] << 24);
 }
 
 void stage_scene_load_grid(uint32 force)
@@ -382,11 +323,13 @@ void stage_scene_load_grid(uint32 force)
     uint32 idx;
     STAGE_GRID_GEOMETRY *grid = &stage_scene.grid;
 
-    if (force) {
+    if (force)
+    {
         model = stage_grid_force;
         bytes = sizeof(stage_grid_force);
     }
-    else {
+    else
+    {
         model = stage_grid_n;
         bytes = sizeof(stage_grid_n);
     }
@@ -400,7 +343,8 @@ void stage_scene_load_grid(uint32 force)
         grid->vertices[idx].packed = stage_resource_word(model + vertex_offset + idx * 4);
     for (idx = 0; idx < quad_count; ++idx)
         grid->quads[idx] = stage_resource_word(model + quad_offset + idx * 4);
-    if (!force) {
+    if (!force)
+    {
         const uint32 offset = sizeof(stage_grid_force);
         const uint32 count = 2 * sizeof(STAGE_GRID_VERTEX);
 
@@ -420,18 +364,20 @@ static STAGE_CONFIGURATION_VIEW stage_scene_cfg(uint32 intro)
     STAGE_CONFIGURATION_VIEW cfg;
 
     FUNCTION_MARKER(0x8006C800, "SLUS_004.02");
-    if (intro) {
+    if (intro)
+    {
         cfg.data = intro_stage_cfg.data;
         cfg.size = intro_stage_cfg.bytes;
-    } else {
+    }
+    else
+    {
         cfg.data = stage_scene.cfg.data.bytes;
         cfg.size = stage_scene.cfg.size;
     }
     return cfg;
 }
 
-static uint32 stage_scene_add_instance(const STAGE_CONFIGURATION_VIEW *cfg,
-    uint32 first, uint32 second, uint32 third, uint32 idx)
+static uint32 stage_scene_add_instance(const STAGE_CONFIGURATION_VIEW *cfg, uint32 first, uint32 second, uint32 third, uint32 idx)
 {
     const uint8 *desc;
     uint32 vertex_offset;
@@ -469,8 +415,7 @@ static uint32 stage_scene_add_instance(const STAGE_CONFIGURATION_VIEW *cfg,
     if (!result || (sint32)vertex_count < 0)
         return result;
     vertex_bytes = (vertex_count ? vertex_count : 1) * sizeof(*object->vertices);
-    if (polygon_offset >= cfg->size || vertex_offset > cfg->size ||
-        vertex_bytes > cfg->size - vertex_offset)
+    if (polygon_offset >= cfg->size || vertex_offset > cfg->size || vertex_bytes > cfg->size - vertex_offset)
         abort();
     object->polygons.size = cfg->size - polygon_offset;
     if (polygon_count <= object->polygons.size / 20)
@@ -497,6 +442,7 @@ uint32 stage_scene_init_instances(uint32 mode, uint32 intro)
     sint32 high;
     sint64 product;
     FUNCTION_MARKER(0x8006C95C, "SLUS_004.02");
+    hd_forget_stage();
     stage_scene.instance_stage = (mode);
     stage_scene.view_yaw = (0);
     stage_scene.instance_count = (0);
@@ -519,16 +465,19 @@ uint32 stage_scene_init_instances(uint32 mode, uint32 intro)
     stage_scene.instance_spacing = (step);
     high = (product >> 32);
     stage_scene.ray_step = ((uint32)(high >> 3) - (uint32)((sint32)scaled >> 31));
-    if (count >= 36) {
+    if (count >= 36)
+    {
         half = ((sint32)(negative + (negative >> 31)) >> 1);
         depth = half * 5;
         idx = 0;
-        for (row = 0; row < 6; ++row) {
+        for (row = 0; row < 6; ++row)
+        {
             uint32 x;
             step = stage_scene.instance_spacing;
             half = ((sint32)(step + (step >> 31)) >> 1);
             x = 0 - half * 5;
-            for (column = 0; column < 6; ++column) {
+            for (column = 0; column < 6; ++column)
+            {
                 stage_scene_add_instance(&descs, x, 0, depth, idx);
                 ++idx;
                 step = stage_scene.instance_spacing;
@@ -537,6 +486,7 @@ uint32 stage_scene_init_instances(uint32 mode, uint32 intro)
             depth += step;
         }
     }
+    hd_prepare_stage(stage_scene.instances, stage_scene.instance_count);
     return stage_scene_init_background(stage_scene.instance_stage);
 }
 
@@ -595,7 +545,8 @@ static uint32 stage_scene_camera_turn_step(void)
     if ((sint16)mag >= 17)
         return 0;
     turn = (sint16)((desired << 4) - scaled_cur);
-    if (turn >= 0) {
+    if (turn >= 0)
+    {
         amount = (uint32)turn / 24;
         if ((sint16)amount >= 171)
             amount = 170;
@@ -613,141 +564,169 @@ static STAGE_INSTANCE *stage_scene_get_instance(uint32 idx)
     return &stage_scene.instances[idx];
 }
 
-static uint32 stage_scene_draw_polygons(const STAGE_POLYGON_STREAM *input, uint32 packet, uint32 *native_packets, uint32 *ordering,
-    STAGE_POLYGON_CONTROL *control, const STAGE_SCREEN_POINT *scr)
+uint32 stage_scene_decode_polygon(const uint8 *data, uint32 size, STAGE_POLYGON *polygon)
+{
+    uint8 opcode;
+    uint32 bytes;
+    uint32 indices;
+
+    if (size < 4)
+        abort();
+    opcode = data[3];
+    if (opcode != 0x24 && opcode != 0x28 && opcode != 0x2C)
+        return 0;
+    bytes = opcode == 0x28 ? 8 : 20;
+    if (size < bytes)
+        abort();
+    *polygon = (STAGE_POLYGON){
+        .color = stage_resource_word(data) & 0xFFFFFF,
+        .vertex_count = opcode == 0x24 ? 3 : 4,
+        .textured = opcode != 0x28,
+    };
+    if (polygon->textured)
+    {
+        uint32 uv0 = stage_resource_word(data + 4);
+        uint32 uv1 = stage_resource_word(data + 8);
+        uint32 uv2 = stage_resource_word(data + 12);
+
+        polygon->uv[0] = (uint16)uv0;
+        polygon->uv[1] = (uint16)uv1;
+        polygon->uv[2] = (uint16)uv2;
+        polygon->uv[3] = (uint16)(uv2 >> 16);
+        polygon->clut = (uint16)(uv0 >> 16);
+        polygon->tpage = (uint16)(uv1 >> 16);
+    }
+    indices = stage_resource_word(data + bytes - 4);
+    for (uint32 i = 0; i < polygon->vertex_count; ++i)
+        polygon->vertex[i] = (uint8)(indices >> (i * 8));
+    return bytes;
+}
+
+static uint32 stage_scene_draw_polygons(const STAGE_INSTANCE *instance, uint32 packet, uint32 *native_packets, uint32 *ordering, STAGE_POLYGON_CONTROL *control, const STAGE_SCREEN_POINT *scr)
 {
     uint32 count;
     uint32 remaining;
     uint32 bytes = 0;
-    uint32 available = input->size;
-    const uint8 *rec = input->data;
+    uint32 available = instance->polygons.size;
+    const uint8 *rec = instance->polygons.data;
     FUNCTION_MARKER(0x8006CC28, "SLUS_004.02");
     count = control->count_or_bytes;
     remaining = control->remaining;
-    do {
-        uint32 opcode;
-
-        if (available < 4)
-            abort();
-        opcode = (uint32)rec[3] << 24;
-        if (opcode == 0x2C000000 || opcode == 0x24000000 || opcode == 0x28000000) {
-            uint32 advance = opcode == 0x28000000 ? 8 : 20;
-            uint32 packed;
-            uint32 vertices[4];
+    sint32 padding = hd_world_padding();
+    do
+    {
+        STAGE_POLYGON polygon;
+        uint32 advance = stage_scene_decode_polygon(rec, available, &polygon);
+        if (advance)
+        {
             uint32 coords[4];
-            sint32 x[4];
             uint32 vertex;
-            uint32 vertices_count = opcode == 0x24000000 ? 3 : 4;
+            uint32 vertices_count = polygon.vertex_count;
             uint32 visible = 1;
+            uint32 outside_original = 0;
             uint32 all_negative = 1;
-            uint32 all_right = 1;
-            if (available < advance)
-                abort();
-            packed = stage_resource_word(rec + advance - 4);
-            for (vertex = 0; vertex < vertices_count; ++vertex)
-                vertices[vertex] = (packed >> (vertex * 8)) & 255;
-            if (vertices_count == 4) {
+            if (vertices_count == 4)
+            {
                 for (vertex = 0; vertex < 4; ++vertex)
-                    coords[vertex] = scr[vertices[vertex]].bits;
-                for (vertex = 0; vertex < 4; ++vertex) {
+                    coords[vertex] = scr[polygon.vertex[vertex]].bits;
+                for (vertex = 0; vertex < 4; ++vertex)
+                {
                     if ((sint32)coords[vertex] >= 0)
                         all_negative = 0;
                 }
                 if (all_negative)
                     visible = 0;
             }
-            if (visible) {
-                all_negative = 1;
-                for (vertex = 0; vertex < vertices_count; ++vertex)
-                    x[vertex] = scr[vertices[vertex]].signed_half[0];
-                for (vertex = 0; vertex < vertices_count; ++vertex) {
-                    if (x[vertex] >= 0)
-                        all_negative = 0;
-                    if (x[vertex] < 368)
-                        all_right = 0;
+            if (visible)
+            {
+                sint32 left = scr[polygon.vertex[0]].signed_half[0], right = left;
+
+                for (vertex = 1; vertex < vertices_count; ++vertex)
+                {
+                    sint32 x = scr[polygon.vertex[vertex]].signed_half[0];
+
+                    left = x < left ? x : left;
+                    right = x > right ? x : right;
                 }
-                if (all_negative || all_right)
-                    visible = 0;
+                visible = left < 368 + padding && right >= -padding;
+                outside_original = left >= 368 || right < 0;
             }
-            if (visible) {
+            uint32 *wide = visible && outside_original ? hd_wide_stage_packet() : NULL;
+            if (visible && (!outside_original || wide))
+            {
                 uint32 len;
                 uint32 dec_pc;
                 uint32 bytes_pc;
                 uint32 packet_pc;
                 uint32 tag;
                 uint32 *output;
-                len = opcode == 0x28000000 ? 24 : opcode == 0x2C000000 ? 40 : 32;
-                output = native_packets + bytes / sizeof(uint32);
+                len = !polygon.textured ? 24 : vertices_count == 4 ? 40 : 32;
+                output = wide ? wide : native_packets + bytes / sizeof(uint32);
                 for (vertex = 0; vertex < vertices_count; ++vertex)
-                    coords[vertex] = scr[vertices[vertex]].bits;
-                if (opcode == 0x28000000) {
-                    uint32 command;
+                    coords[vertex] = scr[polygon.vertex[vertex]].bits;
+                if (!polygon.textured)
+                {
                     output[2] = coords[0];
                     output[3] = coords[1];
                     output[4] = coords[2];
                     output[5] = coords[3];
-                    command = stage_resource_word(rec);
                     tag = *ordering;
                     output[0] = 0x05000000;
-                    output[1] = command;
+                    output[1] = 0x28000000 | polygon.color;
                     output[0] = (tag & 0xFFFFFF) | 0x05000000;
                     dec_pc = 0x8006CFF8;
                     bytes_pc = 0x8006CFFC;
                     packet_pc = 0x8006D000;
-                } else {
-                    uint32 command = stage_resource_word(rec);
-                    uint32 uv_first = stage_resource_word(rec + 4);
-                    uint32 uv_second = stage_resource_word(rec + 8);
-                    uint32 uv_third;
-                    uint32 uv_fourth = 0;
-                    output[0] = opcode == 0x2C000000 ? 0x09000000 : 0x07000000;
-                    output[1] = command;
+                }
+                else
+                {
+                    uint32 quad = vertices_count == 4;
+                    output[0] = quad ? 0x09000000 : 0x07000000;
+                    output[1] = (quad ? 0x2C000000 : 0x24000000) | polygon.color;
                     output[2] = coords[0];
-                    output[3] = uv_first;
+                    output[3] = ((uint32)polygon.clut << 16) | polygon.uv[0];
                     output[4] = coords[1];
-                    output[5] = uv_second;
-                    if (opcode == 0x2C000000) {
-                        output[6] = coords[2];
+                    output[5] = ((uint32)polygon.tpage << 16) | polygon.uv[1];
+                    if (quad)
                         output[8] = coords[3];
-                    }
-                    uv_third = stage_resource_word(rec + 12);
-                    if (opcode == 0x2C000000)
-                        uv_fourth = uv_third >> 16;
-                    uv_third &= 0xFFFF;
                     tag = *ordering;
-                    if (opcode == 0x2C000000) {
-                        output[7] = uv_third;
-                        output[9] = uv_fourth;
-                    } else {
-                        output[6] = coords[2];
-                        output[7] = uv_third;
-                    }
-                    output[0] = (tag & 0xFFFFFF) | (opcode == 0x2C000000 ? 0x09000000 : 0x07000000);
-                    dec_pc = opcode == 0x2C000000 ? 0x8006CDD8 : 0x8006CEC0;
-                    bytes_pc = opcode == 0x2C000000 ? 0x8006CDDC : 0x8006CEC4;
-                    packet_pc = opcode == 0x2C000000 ? 0x8006CDE0 : 0x8006CEC8;
+                    output[6] = coords[2];
+                    output[7] = polygon.uv[2];
+                    if (quad)
+                        output[9] = polygon.uv[3];
+                    output[0] = (tag & 0xFFFFFF) | (quad ? 0x09000000 : 0x07000000);
+                    dec_pc = quad ? 0x8006CDD8 : 0x8006CEC0;
+                    bytes_pc = quad ? 0x8006CDDC : 0x8006CEC4;
+                    packet_pc = quad ? 0x8006CDE0 : 0x8006CEC8;
                 }
                 *ordering = gpu_packet_link((uintptr_t)output);
-                if (remaining == 0x80000000) {
-                    xport_mips_overflow_exception(dec_pc);
-                    return remaining;
+                if (!wide)
+                {
+                    if (remaining == 0x80000000)
+                    {
+                        xport_mips_overflow_exception(dec_pc);
+                        return remaining;
+                    }
+                    --remaining;
+                    if ((sint64)(sint32)bytes + len > 0x7FFFFFFF)
+                    {
+                        xport_mips_overflow_exception(bytes_pc);
+                        return remaining;
+                    }
+                    bytes += len;
+                    if ((sint64)(sint32)packet + len > 0x7FFFFFFF)
+                    {
+                        xport_mips_overflow_exception(packet_pc);
+                        return remaining;
+                    }
+                    packet += len;
                 }
-                --remaining;
-                if ((sint64)(sint32)bytes + len > 0x7FFFFFFF) {
-                    xport_mips_overflow_exception(bytes_pc);
-                    return remaining;
-                }
-                bytes += len;
-                if ((sint64)(sint32)packet + len > 0x7FFFFFFF) {
-                    xport_mips_overflow_exception(packet_pc);
-                    return remaining;
-                }
-                packet += len;
             }
             rec += advance;
             available -= advance;
         }
-        if (count == 0x80000000) {
+        if (count == 0x80000000)
+        {
             xport_mips_overflow_exception(0x8006CC74);
             return remaining;
         }
@@ -759,15 +738,22 @@ static uint32 stage_scene_draw_polygons(const STAGE_POLYGON_STREAM *input, uint3
 }
 
 static const uint16 stage_instance_vertical_origins[20] = {
-    460, 440, 350, 290, 460, 460, 290, 460, 290, 290,
-    340, 310, 290, 350, 290, 360, 360, 33023, 1, 2,
+    460, 440, 350, 290, 460, 460, 290, 460, 290, 290, 340, 310, 290, 350, 290, 360, 360, 33023, 1, 2,
 };
+
+void stage_scene_recovery_cells(uint32 field_of_view, sint32 yaw, sint32 x, sint32 z, uint32 spacing, uint32 selection[36])
+{
+    stage_grid_select_visible_cells(field_of_view, (uint32)yaw, (uint32)x, (uint32)z, spacing, selection);
+}
 
 static uint32 stage_scene_draw_instances(void)
 {
     STAGE_INSTANCE_SCRATCH *scratch;
     SVECTOR camera_rotation;
     uint32 selection[36];
+    uint32 native_selection[36];
+    sint32 native_track_actor = -1;
+    VECTORF native_origin;
     uint16 depths[256];
     uint32 camera_x;
     uint32 camera_y;
@@ -833,13 +819,15 @@ static uint32 stage_scene_draw_instances(void)
     second = scratch->frame.camera_pos[2].half[0];
     scratch->frame.input.vz = ((uint16)(second - (first + z)));
     ApplyMatrix(&scratch->frame.camera, &scratch->frame.input, &scratch->frame.origin);
-    if ((sint16)game_flow.scr == 6) {
+    if ((sint16)game_flow.scr == 6)
+    {
         x = scratch->frame.origin.vx;
         z = scratch->frame.origin.vz;
         first = (camera_state.transform.data.yaw);
         angle = stage_scene.view_yaw;
         step = stage_scene.instance_spacing;
-        stage_grid_select_visible_cells(780, first - angle, x, z, step, selection);
+        if (!hd_skip_software_world())
+            stage_grid_select_visible_cells(780, first - angle, x, z, step, selection);
         enabled = (sint32)scratch->frame.camera_pos[1].bits >= -1600;
         selection[10] = enabled;
         selection[16] = enabled;
@@ -847,19 +835,22 @@ static uint32 stage_scene_draw_instances(void)
         selection[28] = enabled;
         enabled = (sint32)scratch->frame.camera_pos[1].bits >= -2000;
     }
-    else {
+    else
+    {
         x = scratch->frame.origin.vx;
         z = scratch->frame.origin.vz;
         first = (camera_state.transform.data.yaw);
         angle = stage_scene.view_yaw;
         step = stage_scene.instance_spacing;
-        stage_grid_select_visible_cells(600, first - angle, x, z, step, selection);
+        if (!hd_skip_software_world())
+            stage_grid_select_visible_cells(600, first - angle, x, z, step, selection);
         camera_y = scratch->frame.camera_pos[1].bits;
         if ((sint32)camera_y < -5000)
             enabled = 0;
         else if ((sint32)camera_y >= -2800)
             enabled = 1;
-        else {
+        else
+        {
             x = scratch->frame.camera_pos[0].bits;
             z = scratch->frame.camera_pos[2].bits;
             enabled = (sint32)geometry_gte_sq_root(x * x + z * z) >= 10000;
@@ -869,6 +860,12 @@ static uint32 stage_scene_draw_instances(void)
     selection[15] = enabled;
     selection[20] = enabled;
     selection[21] = enabled;
+    for (uint32 cell = 0; cell < STAGE_INSTANCE_CAPACITY; ++cell)
+        native_selection[cell] = 1;
+    // authored vertical scene gates remain independent of hardware frustum clipping
+    native_selection[14] = native_selection[15] = native_selection[20] = native_selection[21] = enabled;
+    if ((sint16)game_flow.scr == 6)
+        native_selection[10] = native_selection[16] = native_selection[22] = native_selection[28] = (sint32)camera_state.transform.data.pos.y >= -1600;
     first = (uint16)camera_state.transform.data.pitch;
     camera_rotation.vx = ((uint16)(first & 0xFFF));
     first = (uint16)camera_state.transform.data.yaw;
@@ -888,15 +885,20 @@ static uint32 stage_scene_draw_instances(void)
     scratch->frame.camera.m[1][1] = ((uint16)(matrix_yy / 12));
     flags = match_control.session.selection_detail;
     scratch->frame.camera.m[1][2] = ((uint16)(matrix_yz / 12));
-    if (flags) {
+    if (flags)
+    {
         x = scratch->frame.camera_pos[0].bits;
         z = scratch->frame.camera_pos[2].bits;
         scratch->frame.relative_origin[0].bits = 0 - x;
         scratch->frame.relative_origin[2].bits = 0 - z;
     }
-    else {
+    else
+    {
         sint32 side = camera_find_special_track_actor();
-        if (side == -1) {
+
+        native_track_actor = side;
+        if (side == -1)
+        {
             first = actor_pose_root[1].word[5];
             second = actor_pose_root[0].word[5];
             camera_x = scratch->frame.camera_pos[0].signed_half[0];
@@ -908,7 +910,8 @@ static uint32 stage_scene_draw_instances(void)
             z = ((sint32)(fourth + third) >> 1);
             scratch->frame.relative_origin[2].bits = z - camera_z;
         }
-        else if (side == 0) {
+        else if (side == 0)
+        {
             first = stage_scene.actor_history[0][0].x;
             second = stage_scene.actor_history[0][1].x;
             fourth = stage_scene.actor_history[0][3].x;
@@ -932,7 +935,8 @@ static uint32 stage_scene_draw_instances(void)
             z = ((sint32)(z + first) >> 1);
             scratch->frame.relative_origin[2].bits = z - camera_z;
         }
-        else if (side == 1) {
+        else if (side == 1)
+        {
             first = stage_scene.actor_history[1][0].x;
             second = stage_scene.actor_history[1][1].x;
             fourth = stage_scene.actor_history[1][3].x;
@@ -976,6 +980,29 @@ static uint32 stage_scene_draw_instances(void)
     MulMatrix2(&scratch->frame.camera, &scratch->frame.rotation);
     SetRotMatrix(&scratch->frame.rotation);
     SetTransMatrix(&scratch->frame.camera);
+    hd_capture_stage(&scratch->frame.rotation, &scratch->frame.camera);
+    native_origin = (VECTORF){0};
+    if (!flags)
+    {
+        native_origin.vx = ((float)(sint32)actor_pose_root[0].word[5] + (float)(sint32)actor_pose_root[1].word[5]) * 0.5f;
+        native_origin.vz = ((float)(sint32)actor_pose_root[0].word[7] + (float)(sint32)actor_pose_root[1].word[7]) * 0.5f;
+        if (native_track_actor == 0 || native_track_actor == 1)
+        {
+            float history_x = 0.0f, history_z = 0.0f;
+
+            for (uint32 i = 0; i < 4; ++i)
+            {
+                history_x += (float)stage_scene.actor_history[native_track_actor][i].x;
+                history_z += (float)stage_scene.actor_history[native_track_actor][i].z;
+            }
+            native_origin.vx = (history_x * 0.25f + (float)(sint32)actor_pose_root[1 - native_track_actor].word[5]) * 0.5f;
+            native_origin.vz = (history_z * 0.25f + (float)(sint32)actor_pose_root[1 - native_track_actor].word[7]) * 0.5f;
+        }
+    }
+    native_origin.vx = (native_origin.vx - (float)(sint32)camera_state.transform.data.pos.x) * 0.125f;
+    native_origin.vy = ((float)stage_instance_vertical_origins[stage_scene.instance_stage] - (float)(sint32)camera_state.transform.data.pos.y) * 0.125f;
+    native_origin.vz = (native_origin.vz - (float)(sint32)camera_state.transform.data.pos.z) * 0.125f;
+    hd_capture_stage_native((sint16)stage_scene.view_yaw, &native_origin);
     scratch->draw.polygons.remaining = STAGE_POLYGON_PACKET_LIMIT;
     // retain the original packet coordinate for the MIPS overflow check
     packet = work_memory.mode_render;
@@ -985,19 +1012,25 @@ static uint32 stage_scene_draw_instances(void)
         packet += active_buffer * STAGE_POLYGON_PACKET_BANK_BYTES;
     active_buffer = frame_clock.draw_bank;
     ordering = &stage_scene.object_ordering[active_buffer][1];
+    hd_capture_stage_group(ordering, &stage_scene.object_ordering[active_buffer][0], native_selection, 1);
+    hd_capture_stage_recovery(scratch->frame.origin.vx, scratch->frame.origin.vz, camera_state.transform.data.yaw - stage_scene.view_yaw, stage_scene.instance_spacing, (sint16)game_flow.scr == 6 ? 780 : 600);
+    if (hd_skip_software_world())
+        return 0;
     result = stage_scene.instance_count;
     if ((sint32)result <= 0)
         return result;
-    do {
+    do
+    {
         result = scratch->draw.polygons.remaining;
         if (!result)
             return result;
         first = rec->cell;
-        if ((sint32)selection[first] > 0) {
+        if ((sint32)selection[first] > 0)
+        {
             geometry_project_vertices(rec->vertices, scratch->scr, depths, rec->vertex_count);
             second = rec->polygon_count;
             scratch->draw.polygons.count_or_bytes = second;
-            stage_scene_draw_polygons(&rec->polygons, packet, native_packets, ordering, &scratch->draw.polygons, scratch->point);
+            stage_scene_draw_polygons(rec, packet, native_packets, ordering, &scratch->draw.polygons, scratch->point);
             first = scratch->draw.polygons.count_or_bytes;
             native_packets += first / sizeof(uint32);
             packet += (uint32)((sint32)first >> 2) << 2;
@@ -1080,8 +1113,10 @@ static void stage_scene_decode_floor(STAGE_FLOOR_DESCRIPTOR *floor, const uint8 
     if (size != 808)
         abort();
     tile = data + 4;
-    for (row = 0; row < 10; ++row) {
-        for (column = 0; column < 10; ++column) {
+    for (row = 0; row < 10; ++row)
+    {
+        for (column = 0; column < 10; ++column)
+        {
             floor->tiles[row][column].attributes = stage_resource_word(tile);
             floor->tiles[row][column].pal = stage_resource_word(tile + 4);
             tile += 8;
@@ -1096,6 +1131,7 @@ static void stage_scene_load_cfg(uint32 file)
     uint32 size = resource_file_size(file);
     if (size < 12 || size > sizeof(stage_scene.cfg.data.bytes))
         abort();
+    hd_forget_stage();
     resource_load_wait_to((ACTOR_RESOURCE_INPUT){0}, (sint32)file, stage_scene.cfg.data.bytes, (uint32)sizeof(stage_scene.cfg.data.bytes));
     stage_scene.cfg.size = size;
 }
@@ -1114,36 +1150,54 @@ uint32 stage_scene_load_resources(uint32 archive)
     FUNCTION_MARKER(0x80036600, "SLUS_004.02");
     primary = stage_scene_floor_storage();
     mode = match_control.session.mode;
-    if (mode == 7) {
+    if (mode == 7)
+    {
         archive_input = work_memory_get_base();
         archive = archive_input.address;
         section_count = 3;
-    } else if (mode == 8) {
+    }
+    else if (mode == 8)
+    {
         extra = force_init_stage();
         section_count = extra ? 4 : 3;
-    } else if (resource_cache_changed(16, 0) && (sint16)game_flow.scr != 6) {
+    }
+    else if (resource_cache_changed(16, 0) && (sint16)game_flow.scr != 6)
+    {
         section_count = 2;
-    } else {
+    }
+    else
+    {
         section_count = 0;
     }
 
-    if (section_count) {
+    if (section_count)
+    {
         if (mode != 7 && !archive)
             archive = actor_motion_reserve_first();
         file = stage_selection.stage + 34;
-        if (mode != 7 && file - 34 < 20 && work_memory.animation_banks.encoded_base &&
-            archive >= work_memory.animation_banks.encoded_base &&
-            archive - work_memory.animation_banks.encoded_base < actor_motion_reserved_storage_size(0)) {
+        if (mode != 7)
+        {
+            ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
+            uint32 offset = archive - storage.address;
+            uint32 bytes = resource_file_size(file);
+
+            if (!storage.data || offset > storage.size || bytes > storage.size - offset)
+                abort();
+            // retain the native view when loading directly into shared motion storage
+            archive_input = (ACTOR_RESOURCE_INPUT){storage.data + offset, archive, storage.size - offset};
+        }
+        if (mode != 7 && file - 34 < 20 && work_memory.animation_banks.encoded_base && archive >= work_memory.animation_banks.encoded_base && archive - work_memory.animation_banks.encoded_base < actor_motion_reserved_storage_size(0))
+        {
             uint32 size = resource_file_size(file);
             uint32 idx;
 
             // use native staging when the pending motion load replaces the entire archive span
-            for (idx = 0; idx < 2; ++idx) {
+            for (idx = 0; idx < 2; ++idx)
+            {
                 const ACTOR_MOTION_REQUEST *request = &actor_motion.requests[idx];
                 uint32 key = request->key;
-                if (request->dirty && request->resource.encoded_base == archive && key < 21 &&
-                    size <= resource_file_size(key + 74) &&
-                    size <= actor_motion_reserved_storage_size(0) - (archive - work_memory.animation_banks.encoded_base)) {
+                if (request->dirty && request->resource.encoded_base == archive && key < 21 && size <= resource_file_size(key + 74) && size <= actor_motion_reserved_storage_size(0) - (archive - work_memory.animation_banks.encoded_base))
+                {
                     native_capacity = size;
                     native_data = malloc(size);
                     break;
@@ -1151,28 +1205,31 @@ uint32 stage_scene_load_resources(uint32 archive)
             }
         }
         archive_input.address = archive;
-        resource_load_wait_to(native_data ? (ACTOR_RESOURCE_INPUT){0} : archive_input,
-            file, native_data, native_capacity);
-        resource_archive_sections(archive, resource_file_size(file), native_data ? native_data :
-            (resource_file_size(file) <= archive_input.size ? archive_input.data : NULL), sections, section_count);
-        if (mode == 7) {
+        resource_load_wait_to(native_data ? (ACTOR_RESOURCE_INPUT){0} : archive_input, file, native_data, native_capacity);
+        resource_archive_sections(archive, resource_file_size(file), native_data ? native_data : (resource_file_size(file) <= archive_input.size ? archive_input.data : NULL), sections, section_count);
+        if (mode == 7)
+        {
             stage_scene_decode_floor(primary, sections[1].data, sections[1].size);
-            ball_background_load(stage_selection.stage, sections[2].data, sections[2].size,
-                sections[0].data, sections[0].size);
-        } else if (mode == 8) {
+            ball_background_load(stage_selection.stage, sections[2].data, sections[2].size, sections[0].data, sections[0].size);
+        }
+        else if (mode == 8)
+        {
             stage_scene_decode_floor(primary, sections[1].data, sections[1].size);
             if (extra)
                 force_load_commands(sections[3].data, sections[3].size);
             tim_upload_indexed_archive(sections[0].data, sections[0].size);
             force_init_foreground(sections[2].data, sections[2].size);
-        } else {
+        }
+        else
+        {
             tim_upload_sequence(sections[0].data, sections[0].size);
             stage_scene_decode_floor(primary, sections[1].data, sections[1].size);
             stage_scene_load_cfg(stage_selection.stage + 54);
         }
         free(native_data);
     }
-    if (mode != 7 && mode != 8) {
+    if (mode != 7 && mode != 8)
+    {
         stage_scene_init_instances(stage_selection.stage, 0);
         resource_cache_changed(16, 1);
     }
@@ -1191,11 +1248,11 @@ uint32 stage_scene_load_cached_resources(void)
     resource_cache_invalidate(31);
     selection = stage_selection.stage;
     resource_cache_set_requested(selection, 0xFFFFFFFF, 0xFFFFFFFF);
-    if (resource_cache_changed(16, 0)) {
+    if (resource_cache_changed(16, 0))
+    {
         selection = stage_selection.stage;
         resource_load_wait(buffer, selection + 34);
-        resource_archive_sections(buffer.address, resource_file_size(selection + 34),
-            resource_file_size(selection + 34) <= buffer.size ? buffer.data : NULL, sections, 2);
+        resource_archive_sections(buffer.address, resource_file_size(selection + 34), resource_file_size(selection + 34) <= buffer.size ? buffer.data : NULL, sections, 2);
         tim_upload_sequence(sections[0].data, sections[0].size);
         stage_scene_decode_floor(dst, sections[1].data, sections[1].size);
         selection = stage_selection.stage;
@@ -1278,7 +1335,8 @@ static uint32 stage_grid_select_visible_cells(uint32 field_of_view, uint32 yaw, 
         z = lower + negative;
     if ((sint32)z >= (sint32)upper)
         z = upper + cell_width - 1;
-    for (ray = 0; ray < 2; ++ray) {
+    for (ray = 0; ray < 2; ++ray)
+    {
         uint32 half_angle = ((sint32)field_of_view >> 1);
         angle = 0 - yaw;
         angle = (ray ? angle + half_angle : angle - half_angle) & 4095;
@@ -1289,7 +1347,8 @@ static uint32 stage_grid_select_visible_cells(uint32 field_of_view, uint32 yaw, 
         x_offset = x - stage_scene.cell_origin_x;
         x_step = ((sint32)(stride * s) >> 15);
         z_step = ((sint32)(stride * c) >> 15);
-        for (;;) {
+        for (;;)
+        {
             cell_x = stage_grid_divide(x_offset, cell_width);
             cell_z = stage_grid_divide(z_offset, cell_width);
             if (cell_x >= 6)
@@ -1306,37 +1365,47 @@ static uint32 stage_grid_select_visible_cells(uint32 field_of_view, uint32 yaw, 
     }
     cell_x = endpoint_x[0];
     cell_z = endpoint_z[0];
-    for (;;) {
-        if (cell_z == 5 && (sint32)cell_x < 5) {
+    for (;;)
+    {
+        if (cell_z == 5 && (sint32)cell_x < 5)
+        {
             ++cell_x;
             selection[cell_x + 30] = 1;
             if (cell_x == endpoint_x[1] && endpoint_z[1] == 5)
                 break;
         }
-        if (cell_x == 5 && (sint32)cell_z > 0) {
+        if (cell_x == 5 && (sint32)cell_z > 0)
+        {
             --cell_z;
             selection[cell_z * 6 + 5] = 1;
             if (cell_z == endpoint_z[1] && endpoint_x[1] == 5)
                 break;
         }
-        if (cell_z == 0 && (sint32)cell_x > 0) {
+        if (cell_z == 0 && (sint32)cell_x > 0)
+        {
             --cell_x;
             selection[cell_x] = 1;
             if (cell_x == endpoint_x[1] && endpoint_z[1] == 0)
                 break;
         }
-        if (cell_x == 0 && (sint32)cell_z < 5) {
+        if (cell_x == 0 && (sint32)cell_z < 5)
+        {
             ++cell_z;
             selection[cell_z * 6] = 1;
             if (cell_z == endpoint_z[1] && endpoint_x[1] == 0)
                 break;
         }
     }
-    for (row = 0; row < 6; ++row) {
-        for (column = 0; column < 6; ++column) {
-            if (selection[row * 6 + column] && column < 5) {
-                for (end = 5; end > column; --end) {
-                    if (selection[row * 6 + end]) {
+    for (row = 0; row < 6; ++row)
+    {
+        for (column = 0; column < 6; ++column)
+        {
+            if (selection[row * 6 + column] && column < 5)
+            {
+                for (end = 5; end > column; --end)
+                {
+                    if (selection[row * 6 + end])
+                    {
                         for (fill = column; fill < end; ++fill)
                             selection[row * 6 + fill] = 1;
                     }
@@ -1360,9 +1429,12 @@ static uint32 stage_grid_select_visible_cells(uint32 field_of_view, uint32 yaw, 
     val = stage_grid_sel_distance(selection, ox, oz, 3, 3);
     if ((sint32)val < (sint32)minimum)
         minimum = val;
-    for (row = 0; row < 6; ++row) {
-        for (column = 0; column < 6; ++column) {
-            if (selection[row * 6 + column]) {
+    for (row = 0; row < 6; ++row)
+    {
+        for (column = 0; column < 6; ++column)
+        {
+            if (selection[row * 6 + column])
+            {
                 val = stage_grid_sel_distance(selection, ox, oz, column, row);
                 if ((sint32)minimum >= (sint32)val)
                     selection[row * 6 + column] = 0;

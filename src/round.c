@@ -26,18 +26,24 @@ static uint32 round_has_end_condition(void)
 {
     const ACTOR_IDENTITY *actor;
     FUNCTION_MARKER(0x8003E370, "SLUS_004.02");
-    if (match_control.session.mode == 8) {
-        if (!force_script.end_active) {
+    if (match_control.session.mode == 8)
+    {
+        if (!force_script.end_active)
+        {
             actor = force_primary_actor();
             if ((sint32)actor_health[((uint32)(actor - actor_identity))].cur <= 0)
                 return 1;
-        } else {
+        }
+        else
+        {
             if ((sint32)actor_health[0].cur <= 0)
                 return 1;
             if ((sint32)actor_health[1].cur <= 0)
                 return 1;
         }
-    } else {
+    }
+    else
+    {
         if (!actor_health[0].cur)
             return 1;
         if (!actor_health[1].cur)
@@ -78,20 +84,25 @@ uint32 round_play_winner_cue(void)
     second = (sint16)actor_combat[1].round_result;
     if (first == second)
         result = sound_play_common(0x1014);
-    else {
+    else
+    {
         side = second >= first;
         flags = match_control.input_mask;
-        if (flags == 3 || match_control.session.mode == 2) {
+        if (flags == 3 || match_control.session.mode == 2)
+        {
             result = round_play_character_cue(&actor_identity[side]);
             if (!result)
                 result = effects_spawn_type16();
             else
                 result = sound_play_common(0x1011);
-        } else {
+        }
+        else
+        {
             flags = match_control.input_mask;
             if ((flags >> side) & 1)
                 result = sound_play_common(0x1011);
-            else {
+            else
+            {
                 sound_play_common(0x1012);
                 result = match_control.session.options.data.early_result_policy;
                 if (!result)
@@ -113,258 +124,294 @@ uint32 round_update(void)
     state = round_state.phase;
     if ((sint32)state >= 2)
         round_state.phase_ticks = (round_state.phase_ticks + 1);
-    switch (state) {
-    case 0:
-        val = round_state.sim_tick + 1;
-        round_state.sim_tick = (val);
-        if (round_state.number == 1) {
-            if ((sint32)val < 151)
+    switch (state)
+    {
+        case 0:
+            val = round_state.sim_tick + 1;
+            round_state.sim_tick = (val);
+            if (round_state.number == 1)
+            {
+                if ((sint32)val < 151)
+                    return 0x800B0000;
+            }
+            else if ((sint32)val < 91)
+            {
                 return 0x800B0000;
-        } else if ((sint32)val < 91) {
-            return 0x800B0000;
-        }
-        if (match_control.session.mode != 5)
-            actor_set_all_input_modes(1);
-        round_state.phase = (1);
-        return 1;
-    case 1:
-        round_state.sim_tick = (round_state.sim_tick + 1);
-        val = round_has_end_condition();
-        mode = match_control.session.mode;
-        round_state.finish_result = (val);
-        if (mode == 8)
-            match_control.join_locked = (uint16)1;
-        if (!val) {
-            if (!round_state.timer_disabled)
-                round_state.time_left = (round_state.time_left - 1);
-            val = match_control.session.progress.data.round_ticks + 1;
-            match_control.session.progress.data.round_ticks = (val);
-            return val;
-        }
-        actor_health_update_ratio(&actor_identity[0], &actor_identity[1]);
-        round_update_result_flags(&actor_identity[0], &actor_identity[1]);
-        match_resolve_round(&actor_identity[0], &actor_identity[1]);
-        actor_health_save_round(&actor_identity[0], &actor_identity[1]);
-        if (match_control.session.result && !match_control.session.mode) {
-            first = match_control.session.human_mask;
-            second = match_control.session.loser;
-            if ((first >> (second & 31)) & 1)
+            }
+            if (match_control.session.mode != 5)
+                actor_set_all_input_modes(1);
+            round_state.phase = (1);
+            return 1;
+        case 1:
+            round_state.sim_tick = (round_state.sim_tick + 1);
+            val = round_has_end_condition();
+            mode = match_control.session.mode;
+            round_state.finish_result = (val);
+            if (mode == 8)
                 match_control.join_locked = (uint16)1;
-        }
-        round_sync_finish_pose(&actor_identity[0], &actor_identity[1]);
-        round_state.animation_done[0] = (0);
-        val = round_state.result_flags;
-        round_state.animation_done[1] = (0);
-        if (val & 1) {
-            round_state.phase_timeout = (90);
+            if (!val)
+            {
+                if (!round_state.timer_disabled)
+                    round_state.time_left = (round_state.time_left - 1);
+                val = match_control.session.progress.data.round_ticks + 1;
+                match_control.session.progress.data.round_ticks = (val);
+                return val;
+            }
+            actor_health_update_ratio(&actor_identity[0], &actor_identity[1]);
+            round_update_result_flags(&actor_identity[0], &actor_identity[1]);
+            match_resolve_round(&actor_identity[0], &actor_identity[1]);
+            actor_health_save_round(&actor_identity[0], &actor_identity[1]);
+            if (match_control.session.result && !match_control.session.mode)
+            {
+                first = match_control.session.human_mask;
+                second = match_control.session.loser;
+                if ((first >> (second & 31)) & 1)
+                    match_control.join_locked = (uint16)1;
+            }
+            round_sync_finish_pose(&actor_identity[0], &actor_identity[1]);
+            round_state.animation_done[0] = (0);
+            val = round_state.result_flags;
+            round_state.animation_done[1] = (0);
+            if (val & 1)
+            {
+                round_state.phase_timeout = (90);
+                actor_input_state.mode[2] = 0;
+                actor_input_state.mode[1] = 0;
+                actor_input_state.mode[0] = 0;
+            }
+            else
+            {
+                round_state.phase_timeout = (240);
+            }
+            round_state.phase = (2);
+            round_state.phase_ready = (0);
+            return 0x80090000;
+        case 2:
+            actor_update_input_mode(&actor_identity[0]);
+            actor_update_input_mode(&actor_identity[1]);
+            if (match_control.session.mode == 8)
+                actor_update_input_mode(&actor_identity[2]);
+            mode = match_control.session.mode;
+            if (mode == 7)
+            {
+                if (round_state.phase_ticks == 16)
+                {
+                    match_control.session.variant.result.player[0].word = (1);
+                    outcome = (sint16)actor_combat[0].round_result;
+                    match_control.hud_enabled = (uint16)0;
+                    round_state.reset_request = (1);
+                    if (outcome < 0)
+                    {
+                        camera_init_finish_view(&actor_identity[0], actor_health[0].cur);
+                        round_state.presentation_phase = (6);
+                        match_control.session.variant.result.totals.byte[0] = (uint8)0;
+                    }
+                    else
+                    {
+                        camera_init_finish_view(&actor_identity[1], actor_health[1].cur);
+                        round_state.presentation_phase = (mode);
+                        match_control.session.variant.result.totals.byte[0] = (uint8)1;
+                    }
+                }
+                else if ((sint32)match_control.session.variant.result.player[0].word > 0)
+                {
+                    if (replay_is_finished())
+                    {
+                        particles_clear();
+                        ground_effects_reset();
+                        actor_reset_sound_sequence(&actor_identity[0]);
+                        actor_reset_sound_sequence(&actor_identity[1]);
+                        first = match_control.session.variant.result.player[0].word;
+                        second = match_control.session.variant.result.player[1].word;
+                        if ((sint32)first < (sint32)second)
+                        {
+                            round_state.reset_request = (1);
+                            effects_reset_pool();
+                            round_state.phase_ticks = (round_state.phase_ticks - 1);
+                            val = match_control.session.variant.result.player[0].word;
+                            outcome = (sint16)actor_combat[0].round_result;
+                            match_control.session.variant.result.player[0].word = (val + 1);
+                            round_state.presentation_phase = (outcome < 0 ? 3 : 4);
+                        }
+                        else
+                        {
+                            match_control.hud_enabled = (uint16)1;
+                        }
+                    }
+                    else
+                    {
+                        round_state.phase_ticks = (round_state.phase_ticks - 1);
+                    }
+                }
+            }
+            if ((round_state.result_flags & 31) && round_state.phase_ticks == 90)
+                round_state.phase_ready = (1);
+            val = round_state.phase_ready;
+            if (!val)
+                return val;
             actor_input_state.mode[2] = 0;
             actor_input_state.mode[1] = 0;
             actor_input_state.mode[0] = 0;
-        } else {
-            round_state.phase_timeout = (240);
-        }
-        round_state.phase = (2);
-        round_state.phase_ready = (0);
-        return 0x80090000;
-    case 2:
-        actor_update_input_mode(&actor_identity[0]);
-        actor_update_input_mode(&actor_identity[1]);
-        if (match_control.session.mode == 8)
-            actor_update_input_mode(&actor_identity[2]);
-        mode = match_control.session.mode;
-        if (mode == 7) {
-            if (round_state.phase_ticks == 16) {
-                match_control.session.variant.result.player[0].word = (1);
-                outcome = (sint16)actor_combat[0].round_result;
-                match_control.hud_enabled = (uint16)0;
-                round_state.reset_request = (1);
-                if (outcome < 0) {
-                    camera_init_finish_view(&actor_identity[0], actor_health[0].cur);
-                    round_state.presentation_phase = (6);
-                    match_control.session.variant.result.totals.byte[0] = (uint8)0;
-                } else {
-                    camera_init_finish_view(&actor_identity[1], actor_health[1].cur);
-                    round_state.presentation_phase = (mode);
-                    match_control.session.variant.result.totals.byte[0] = (uint8)1;
-                }
-            } else if ((sint32)match_control.session.variant.result.player[0].word > 0) {
-                if (replay_is_finished()) {
-                    particles_clear();
-                    ground_effects_reset();
-                    actor_reset_sound_sequence(&actor_identity[0]);
-                    actor_reset_sound_sequence(&actor_identity[1]);
-                    first = match_control.session.variant.result.player[0].word;
-                    second = match_control.session.variant.result.player[1].word;
-                    if ((sint32)first < (sint32)second) {
-                        round_state.reset_request = (1);
-                        effects_reset_pool();
-                        round_state.phase_ticks = (round_state.phase_ticks - 1);
-                        val = match_control.session.variant.result.player[0].word;
-                        outcome = (sint16)actor_combat[0].round_result;
-                        match_control.session.variant.result.player[0].word = (val + 1);
-                        round_state.presentation_phase = (outcome < 0 ? 3 : 4);
-                    } else {
-                        match_control.hud_enabled = (uint16)1;
-                    }
-                } else {
-                    round_state.phase_ticks = (round_state.phase_ticks - 1);
-                }
-            }
-        }
-        if ((round_state.result_flags & 31) && round_state.phase_ticks == 90)
-            round_state.phase_ready = (1);
-        val = round_state.phase_ready;
-        if (!val)
-            return val;
-        actor_input_state.mode[2] = 0;
-        actor_input_state.mode[1] = 0;
-        actor_input_state.mode[0] = 0;
-        actor_reset_sound_sequence(&actor_identity[0]);
-        actor_reset_sound_sequence(&actor_identity[1]);
-        sound_key_off_voice_zero();
-        mode = match_control.session.mode;
-        if (mode == 8) {
-            force_actor = force_primary_actor();
-            if ((sint16)actor_combat[(uint32)(force_actor - actor_identity)].round_result == 1) {
-                music_begin_fade(0);
-                round_state.phase_ticks = (0);
-                round_state.phase = (mode);
-                return 0x80090000;
-            }
-            round_state.phase = (9);
-            return 9;
-        }
-        round_state.phase = (3);
-        goto prepare_next;
-    case 3:
-prepare_next:
-        if (match_control.session.mode != 7) {
-            round_state.reset_request = (1);
-            round_state.phase = (4);
-            return 4;
-        }
-        outcome = (sint16)actor_combat[0].round_result;
-        round_state.presentation_phase = (2);
-        if (outcome < 0 && actor_combat[1].ai_enabled)
-            actor_health[0].cur = (1);
-        if ((sint16)actor_combat[1].round_result < 0 && actor_combat[0].ai_enabled)
-            actor_health[1].cur = (1);
-        round_begin_winner_pose(&actor_identity[0], &actor_identity[1]);
-        round_select_finish_phase(&actor_identity[0], &actor_identity[1]);
-        if (round_is_finish_presentation())
-            round_begin_loser_pose(&actor_identity[0], &actor_identity[1]);
-        actor_pose_clear_blend_progress();
-        val = match_control.session.variant.result.player[0].word;
-        round_state.phase = (5);
-        match_control.session.variant.result.player[0].word = (val + 1);
-        goto reset_round;
-    case 4:
-        val = replay_is_finished();
-        if (!val)
-            return val;
-        actor_pose_workspace.blend_hold_updates = (2);
-        particles_clear();
-        ground_effects_reset();
-        actor_reset_sound_sequence(&actor_identity[0]);
-        actor_reset_sound_sequence(&actor_identity[1]);
-        if (!match_control.session.result && ((match_pressed_buttons() & 0x800) || round_state.skip_requested)) {
-            sound_stop_unreserved_voices(0);
-            goto finish_round;
-        }
-        round_begin_winner_pose(&actor_identity[0], &actor_identity[1]);
-        if (!(round_state.result_flags & 1)) {
-            actor_render_update_frame(&actor_identity[0], REPLAY_TRACK_FIRST);
-            actor_render_update_frame(&actor_identity[1], REPLAY_TRACK_OTHER);
-        }
-        round_select_finish_phase(&actor_identity[0], &actor_identity[1]);
-        if (round_is_finish_presentation())
-            round_begin_loser_pose(&actor_identity[0], &actor_identity[1]);
-        actor_pose_clear_blend_progress();
-        sound_stop_unreserved_voices(0);
-        round_state.phase = (round_state.phase + 1);
-        goto reset_round;
-    case 5:
-reset_round:
-        actor_pose_workspace.blend_hold_updates = (2);
-        round_state.phase_timeout = (300);
-        round_state.animation_done[0] = (0);
-        round_state.animation_done[1] = (0);
-        round_state.phase_ticks = (0);
-        round_state.phase_ready = (0);
-        val = round_state.phase;
-        first = match_control.session.options.data.restore_health;
-        round_state.phase = (val + 1);
-        if (first) {
-            first = actor_health[0].saved;
-            second = actor_health[1].saved;
-            actor_health[0].cur = (first);
-            actor_health[1].cur = (second);
-        }
-        goto wait_round;
-    case 6:
-wait_round:
-        val = round_state.presentation_phase;
-        actor_pose_workspace.blend_hold_updates = (2);
-        if (val == 2) {
-            if (round_state.phase_ticks == 75)
-                round_state.phase_ready = (1);
-        } else if (val - 6 < 2) {
+            actor_reset_sound_sequence(&actor_identity[0]);
+            actor_reset_sound_sequence(&actor_identity[1]);
+            sound_key_off_voice_zero();
             mode = match_control.session.mode;
-            if (round_state.phase_ticks == (mode == 7 ? 240 : 60))
-                round_state.phase_ready = (1);
-        } else if (val == 5) {
-            for (physical_slot = 0; physical_slot < 2; ++physical_slot) {
-                outcome = (sint16)actor_combat[physical_slot].finish_pose;
-                if (outcome > 0) {
-                    ACTOR_ANIMATION_REFERENCE finish_src = actor_motion.playback[physical_slot].animation;
-                    animation = actor_motion_animation_identity(&finish_src);
-                    const ACTOR_ANIMATION_RECORD_WIRE *finish_wire = animation_resource_rec_view(animation_resource_payload_input(&finish_src, animation));
-                    len = finish_wire ? finish_wire->pose_frames : (uint8)animation_record_field(actor_motion_animation_view(&(ACTOR_ANIMATION_REFERENCE){{animation}}), pose_frames);
-                    frame = (sint16)actor_motion.playback[physical_slot].frame;
-                    if (frame < (sint32)(len - 1))
-                        continue;
+            if (mode == 8)
+            {
+                force_actor = force_primary_actor();
+                if ((sint16)actor_combat[(uint32)(force_actor - actor_identity)].round_result == 1)
+                {
+                    music_begin_fade(0);
+                    round_state.phase_ticks = (0);
+                    round_state.phase = (mode);
+                    return 0x80090000;
                 }
-                round_state.animation_done[physical_slot] = 1;
+                round_state.phase = (9);
+                return 9;
             }
-            if (round_state.animation_done[0] && round_state.animation_done[1])
-                round_state.phase_ready = (1);
-        }
-        val = round_state.phase_timeout - 1;
-        round_state.phase_timeout = (val);
-        if ((sint32)val < 0)
-            round_state.phase_timeout = (0);
-        if (match_pressed_buttons() & 0x800)
-            sound_stop_unreserved_voices(0);
-        if (!round_state.phase_ready && (sint32)round_state.phase_timeout > 0 &&
-            (match_control.session.result || !round_state.skip_requested || (sint32)round_state.phase_ticks < 2)) {
-            val = match_pressed_buttons() & 0x800;
+            round_state.phase = (3);
+            goto prepare_next;
+        case 3:
+        prepare_next:
+            if (match_control.session.mode != 7)
+            {
+                round_state.reset_request = (1);
+                round_state.phase = (4);
+                return 4;
+            }
+            outcome = (sint16)actor_combat[0].round_result;
+            round_state.presentation_phase = (2);
+            if (outcome < 0 && actor_combat[1].ai_enabled)
+                actor_health[0].cur = (1);
+            if ((sint16)actor_combat[1].round_result < 0 && actor_combat[0].ai_enabled)
+                actor_health[1].cur = (1);
+            round_begin_winner_pose(&actor_identity[0], &actor_identity[1]);
+            round_select_finish_phase(&actor_identity[0], &actor_identity[1]);
+            if (round_is_finish_presentation())
+                round_begin_loser_pose(&actor_identity[0], &actor_identity[1]);
+            actor_pose_clear_blend_progress();
+            val = match_control.session.variant.result.player[0].word;
+            round_state.phase = (5);
+            match_control.session.variant.result.player[0].word = (val + 1);
+            goto reset_round;
+        case 4:
+            val = replay_is_finished();
             if (!val)
                 return val;
-        }
-finish_round:
-        round_state.phase = (9);
-        goto finish;
-    case 7:
-        round_state.phase = (1);
-        return 1;
-    case 8:
-        text_render_native(round_stage_clear_format, 2, 8, 41, 112);
-        if ((sint32)round_state.phase_ticks >= 300 || ((match_pressed_buttons() & 0x800) && round_state.result_skip_gate))
+            actor_pose_workspace.blend_hold_updates = (2);
+            particles_clear();
+            ground_effects_reset();
+            actor_reset_sound_sequence(&actor_identity[0]);
+            actor_reset_sound_sequence(&actor_identity[1]);
+            if (!match_control.session.result && ((match_pressed_buttons() & 0x800) || round_state.skip_requested))
+            {
+                sound_stop_unreserved_voices(0);
+                goto finish_round;
+            }
+            round_begin_winner_pose(&actor_identity[0], &actor_identity[1]);
+            if (!(round_state.result_flags & 1))
+            {
+                actor_render_update_frame(&actor_identity[0], REPLAY_TRACK_FIRST);
+                actor_render_update_frame(&actor_identity[1], REPLAY_TRACK_OTHER);
+            }
+            round_select_finish_phase(&actor_identity[0], &actor_identity[1]);
+            if (round_is_finish_presentation())
+                round_begin_loser_pose(&actor_identity[0], &actor_identity[1]);
+            actor_pose_clear_blend_progress();
+            sound_stop_unreserved_voices(0);
+            round_state.phase = (round_state.phase + 1);
+            goto reset_round;
+        case 5:
+        reset_round:
+            actor_pose_workspace.blend_hold_updates = (2);
+            round_state.phase_timeout = (300);
+            round_state.animation_done[0] = (0);
+            round_state.animation_done[1] = (0);
+            round_state.phase_ticks = (0);
+            round_state.phase_ready = (0);
+            val = round_state.phase;
+            first = match_control.session.options.data.restore_health;
+            round_state.phase = (val + 1);
+            if (first)
+            {
+                first = actor_health[0].saved;
+                second = actor_health[1].saved;
+                actor_health[0].cur = (first);
+                actor_health[1].cur = (second);
+            }
+            goto wait_round;
+        case 6:
+        wait_round:
+            val = round_state.presentation_phase;
+            actor_pose_workspace.blend_hold_updates = (2);
+            if (val == 2)
+            {
+                if (round_state.phase_ticks == 75)
+                    round_state.phase_ready = (1);
+            }
+            else if (val - 6 < 2)
+            {
+                mode = match_control.session.mode;
+                if (round_state.phase_ticks == (mode == 7 ? 240 : 60))
+                    round_state.phase_ready = (1);
+            }
+            else if (val == 5)
+            {
+                for (physical_slot = 0; physical_slot < 2; ++physical_slot)
+                {
+                    outcome = (sint16)actor_combat[physical_slot].finish_pose;
+                    if (outcome > 0)
+                    {
+                        ACTOR_ANIMATION_REFERENCE finish_src = actor_motion.playback[physical_slot].animation;
+                        animation = actor_motion_animation_identity(&finish_src);
+                        const ACTOR_ANIMATION_RECORD_WIRE *finish_wire = animation_resource_rec_view(animation_resource_payload_input(&finish_src, animation));
+                        len = finish_wire ? finish_wire->pose_frames : (uint8)animation_record_field(actor_motion_animation_view(&(ACTOR_ANIMATION_REFERENCE){{animation}}), pose_frames);
+                        frame = (sint16)actor_motion.playback[physical_slot].frame;
+                        if (frame < (sint32)(len - 1))
+                            continue;
+                    }
+                    round_state.animation_done[physical_slot] = 1;
+                }
+                if (round_state.animation_done[0] && round_state.animation_done[1])
+                    round_state.phase_ready = (1);
+            }
+            val = round_state.phase_timeout - 1;
+            round_state.phase_timeout = (val);
+            if ((sint32)val < 0)
+                round_state.phase_timeout = (0);
+            if (match_pressed_buttons() & 0x800)
+                sound_stop_unreserved_voices(0);
+            if (!round_state.phase_ready && (sint32)round_state.phase_timeout > 0 && (match_control.session.result || !round_state.skip_requested || (sint32)round_state.phase_ticks < 2))
+            {
+                val = match_pressed_buttons() & 0x800;
+                if (!val)
+                    return val;
+            }
+        finish_round:
             round_state.phase = (9);
-        force_actor = force_primary_actor();
-        val = (uint32)(force_actor - actor_identity);
-        actor_input_state.mode[val] = (2);
-        return actor_update_scripted_held(force_actor);
-    case 9:
-finish:
-        val = match_arcade_latch_final_round();
-        if (val) {
-            val = 10;
-            round_state.phase = (val);
-        }
-        return val;
-    default:
-        return 0x80020000;
+            goto finish;
+        case 7:
+            round_state.phase = (1);
+            return 1;
+        case 8:
+            text_render_native(round_stage_clear_format, 2, 8, 41, 112);
+            if ((sint32)round_state.phase_ticks >= 300 || ((match_pressed_buttons() & 0x800) && round_state.result_skip_gate))
+                round_state.phase = (9);
+            force_actor = force_primary_actor();
+            val = (uint32)(force_actor - actor_identity);
+            actor_input_state.mode[val] = (2);
+            return actor_update_scripted_held(force_actor);
+        case 9:
+        finish:
+            val = match_arcade_latch_final_round();
+            if (val)
+            {
+                val = 10;
+                round_state.phase = (val);
+            }
+            return val;
+        default:
+            return 0x80020000;
     }
 }
 
@@ -394,7 +441,8 @@ static uint32 round_clear_reset(void)
 uint32 round_apply_reset(void)
 {
     FUNCTION_MARKER(0x8003EBFC, "SLUS_004.02");
-    if (round_state.reset_request) {
+    if (round_state.reset_request)
+    {
         replay_begin_playback(0);
         particles_clear();
         ground_effects_reset();
@@ -414,13 +462,18 @@ uint32 round_update_pause(void)
     uint32 prev;
     uint32 result;
     FUNCTION_MARKER(0x8002B798, "SLUS_004.02");
-    if (match_control.session.mode == 5) {
-        if (!round_state.replay_state) {
-            if (round_state.pause.training_entry) {
+    if (match_control.session.mode == 5)
+    {
+        if (!round_state.replay_state)
+        {
+            if (round_state.pause.training_entry)
+            {
                 pad = match_control.primary_player;
                 first = pad == 0;
                 second = pad == 1;
-            } else {
+            }
+            else
+            {
                 pad = match_control.primary_player;
                 if (!pad)
                     first = (pad_input.pressed[0] & 0x800) != 0;
@@ -428,37 +481,49 @@ uint32 round_update_pause(void)
                     second = (pad_input.pressed[1] & 0x800) != 0;
             }
         }
-    } else {
+    }
+    else
+    {
         if (match_control.human_enabled[0])
             first = (pad_input.pressed[0] & 0x800) != 0;
         if (match_control.human_enabled[1])
             second = (pad_input.pressed[1] & 0x800) != 0;
     }
-    if (match_control.session.options.data.pause_enabled && round_state.phase == 1) {
-        if (!round_state.pause.owner) {
+    if (match_control.session.options.data.pause_enabled && round_state.phase == 1)
+    {
+        if (!round_state.pause.owner)
+        {
             if (first)
                 round_state.pause.owner = (1);
             if (second)
                 round_state.pause.owner = (2);
         }
-    } else {
+    }
+    else
+    {
         round_state.pause.owner = (0);
     }
-    if (round_state.pause.menu_action == 1) {
+    if (round_state.pause.menu_action == 1)
+    {
         round_state.pause.owner = (0);
         round_state.pause.menu_action = (uint8)0;
     }
-    if (round_state.pause.resume_request) {
+    if (round_state.pause.resume_request)
+    {
         round_state.pause.owner = (0);
         round_state.pause.resume_request = (0);
     }
     cur = round_state.pause.owner;
     prev = round_state.pause.prev_owner;
-    if (cur != prev) {
-        if (cur) {
+    if (cur != prev)
+    {
+        if (cur)
+        {
             round_state.pause.menu_cursor = (uint8)255;
             music_volume_fade(30, 20);
-        } else {
+        }
+        else
+        {
             round_state.pause.menu_action = (uint8)0;
             music_volume_fade(127, 20);
         }
@@ -492,7 +557,8 @@ uint32 round_save_snapshot(ROUND_SNAPSHOT *output)
 {
     uint32 result;
     FUNCTION_MARKER(0x8002A384, "SLUS_004.02");
-    if (round_state.round_cap < 2) {
+    if (round_state.round_cap < 2)
+    {
         round_state.number = (0);
         actor_combat[0].win_count = (uint16)0;
         actor_combat[1].win_count = (uint16)0;
@@ -520,7 +586,8 @@ static uint32 round_begin_winner_pose(const ACTOR_IDENTITY *actor, const ACTOR_I
     ACTOR_COMBAT_STATE *combat_opponent = &actor_combat[(uint32)(opponent - actor_identity)];
     ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
     variant = frame_clock.i & 1;
-    if ((sint16)combat_actor->round_result > 0) {
+    if ((sint16)combat_actor->round_result > 0)
+    {
         combat_actor->finish_pose = ((uint16)(variant + 1));
         actor_pose_reset_blend(actor);
         return actor_motion_begin_variant_pose(actor, opponent, variant);
@@ -545,11 +612,15 @@ static uint32 round_sync_finish_pose(const ACTOR_IDENTITY *actor, const ACTOR_ID
     first = (sint16)combat_actor->round_result;
     result = (sint16)combat_opponent->round_result;
     val = combat_actor->round_result;
-    if (first == result) {
+    if (first == result)
+    {
         combat_actor->finish_pose = (uint16)0;
         combat_opponent->finish_pose = (uint16)0;
-    } else {
-        if ((sint32)first < 0) {
+    }
+    else
+    {
+        if ((sint32)first < 0)
+        {
             combat_actor->finish_pose = ((uint16)val);
             result = (sint16)combat_opponent->round_result;
         }
@@ -566,7 +637,8 @@ static uint32 round_begin_loser_pose(const ACTOR_IDENTITY *actor, const ACTOR_ID
     FUNCTION_MARKER(0x8003E9BC, "SLUS_004.02");
     const ACTOR_COMBAT_STATE *combat_opponent = &actor_combat[(uint32)(opponent - actor_identity)];
     const ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
-    if ((sint16)combat_actor->round_result < 0) {
+    if ((sint16)combat_actor->round_result < 0)
+    {
         if (actor_health[(uint32)(actor - actor_identity)].cur)
             actor_motion_begin_pose_3436(actor, opponent);
         else
@@ -607,20 +679,23 @@ static uint32 round_select_finish_phase(const ACTOR_IDENTITY *actor, const ACTOR
         goto select_winner;
     if (match_control.session.options.data.early_result_policy == 1)
         goto select_winner;
-    if (!combat_actor->ai_enabled && (sint16)combat_actor->finish_pose > 0) {
+    if (!combat_actor->ai_enabled && (sint16)combat_actor->finish_pose > 0)
+    {
         val = 3;
         goto first;
     }
     if (!combat_opponent->ai_enabled && (sint16)combat_opponent->finish_pose > 0)
         goto select_winner;
-    if ((sint16)combat_actor->finish_pose > 0) {
+    if ((sint16)combat_actor->finish_pose > 0)
+    {
         val = actor_health[(uint32)(opponent - actor_identity)].cur;
         stage_scene.attenuation_distance = 10000;
         camera_init_finish_view(opponent, val);
         val = 7;
         goto second;
     }
-    if ((sint16)combat_opponent->finish_pose > 0) {
+    if ((sint16)combat_opponent->finish_pose > 0)
+    {
         val = actor_health[(uint32)(actor - actor_identity)].cur;
         stage_scene.attenuation_distance = 10000;
         camera_init_finish_view(actor, val);
@@ -629,11 +704,13 @@ static uint32 round_select_finish_phase(const ACTOR_IDENTITY *actor, const ACTOR
     }
     goto neither;
 select_winner:
-    if ((sint16)combat_actor->finish_pose > 0) {
+    if ((sint16)combat_actor->finish_pose > 0)
+    {
         val = 3;
         goto first;
     }
-    if ((sint16)combat_opponent->finish_pose > 0) {
+    if ((sint16)combat_opponent->finish_pose > 0)
+    {
         val = 4;
         goto second;
     }
@@ -675,7 +752,8 @@ static uint32 round_update_pause_menu(uint32 paused)
     if (disabled)
         return disabled;
     cooldown = round_state.pause.menu_cooldown;
-    if (cooldown) {
+    if (cooldown)
+    {
         --cooldown;
         round_state.pause.menu_cooldown = ((uint8)cooldown);
         return cooldown;
@@ -692,25 +770,29 @@ static uint32 round_update_pause_menu(uint32 paused)
     rect.h = (sint16)(height - 32);
     packet = graphics_append_native_draw_area(ordering_entry, packet, &rect);
     work_memory.packet_cursor = packet;
-    if (match_control.session.mode == 7) {
+    if (match_control.session.mode == 7)
+    {
         menu_height = 85;
         count = 4;
     }
     input = (paused == 1 ? pad_input.pressed[0] : pad_input.pressed[1]);
     if (round_state.pause.menu_cooldown)
         input = 0;
-    if (input & 0x1000) {
+    if (input & 0x1000)
+    {
         uint32 sel = round_state.pause.menu_cursor;
         sel = sel ? sel - 1 : count - 1;
         round_state.pause.menu_cursor = ((uint8)sel);
         sound_play_effect(0, 0x546C, 0);
     }
-    if (input & 0x4000) {
+    if (input & 0x4000)
+    {
         uint32 sel = round_state.pause.menu_cursor + 1;
         round_state.pause.menu_cursor = ((uint8)(sel % count));
         sound_play_effect(0, 0x546C, 0);
     }
-    if (input & 0x8F0) {
+    if (input & 0x8F0)
+    {
         uint32 sel;
         round_state.pause.menu_cooldown = (uint8)2;
         sel = round_state.pause.menu_cursor;
@@ -719,7 +801,8 @@ static uint32 round_update_pause_menu(uint32 paused)
     }
     y = 104;
     table = round_pause_labels;
-    for (row = 0; row < count; ++row) {
+    for (row = 0; row < count; ++row)
+    {
         const uint8 *label = *table;
         uint32 len = (uint32)strlen((const char *)label);
         uint32 centered_x = 184 - (((len << 3) + len) >> 1);
@@ -740,10 +823,12 @@ static uint32 round_update_pause_menu(uint32 paused)
     packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, 0x00620093, ((menu_height + 4) << 16) | 0x4A);
     flags = frame_clock.sampled_tick;
     work_memory.packet_cursor = packet;
-    if (flags & 0x20) {
+    if (flags & 0x20)
+    {
         if (paused == 1)
             x = 32;
-        else {
+        else
+        {
             x = render_viewport.x;
             width = render_viewport.w;
             x = x + width - 136;
@@ -762,8 +847,8 @@ static uint32 round_update_pause_menu(uint32 paused)
     x = ((uint16)render_viewport.x);
     y = ((uint16)render_viewport.y);
     disp_header = work_memory.ordering_table;
-    rect.w = 0;
-    rect.h = 0;
+    rect.w = render_viewport.w;
+    rect.h = render_viewport.h;
     work_memory.packet_cursor = packet;
     rect.x = (sint16)x;
     rect.y = (sint16)y;
@@ -773,7 +858,7 @@ static uint32 round_update_pause_menu(uint32 paused)
     y = ((uint16)render_viewport.y);
     width = ((uint16)render_viewport.w);
     disp_header = work_memory.ordering_table;
-    rect.h = 162;
+    rect.h = render_viewport.h;
     work_memory.packet_cursor = packet;
     rect.x = (sint16)x;
     rect.y = (sint16)y;
@@ -793,17 +878,21 @@ static uint32 round_update_result_flags(const ACTOR_IDENTITY *actor, const ACTOR
     first = actor_health[(uint32)(actor - actor_identity)].ratio;
     second = actor_health[(uint32)(opponent - actor_identity)].ratio;
     flags = (sint32)timer < 1;
-    if (first == second) {
+    if (first == second)
+    {
         flags |= 32;
         if (!first)
             flags |= 6;
-    } else {
+    }
+    else
+    {
         winner = actor;
         if (second < first)
             actor = opponent;
         else
             winner = opponent;
-        if (!actor_health[(uint32)(actor - actor_identity)].ratio) {
+        if (!actor_health[(uint32)(actor - actor_identity)].ratio)
+        {
             first = actor_health[(uint32)(winner - actor_identity)].ratio;
             flags |= 2;
             if (first == 4096)
@@ -851,20 +940,25 @@ uint32 round_begin(void)
     round_reset_phase();
     round_state.character15_button_variant[0] = (0);
     round_state.character15_button_variant[1] = (0);
-    if ((sint16)actor_identity[0].character == 15) {
+    if ((sint16)actor_identity[0].character == 15)
+    {
         actor_choose_random_motion_character(&actor_identity[0]);
-        if (match_control.session.mode == 8) {
+        if (match_control.session.mode == 8)
+        {
             if (!force_player.human_pad)
                 buttons = pad_input.held[0];
             else
                 buttons = pad_input.held[1];
-        } else {
+        }
+        else
+        {
             buttons = pad_input.held[0];
         }
         if (buttons & 0x4000)
             round_state.character15_button_variant[0] = (1);
     }
-    if ((sint16)actor_identity[1].character == 15) {
+    if ((sint16)actor_identity[1].character == 15)
+    {
         actor_choose_random_motion_character(&actor_identity[1]);
         if (pad_input.held[1] & 0x4000)
             round_state.character15_button_variant[1] = (1);
@@ -893,17 +987,21 @@ uint32 round_begin(void)
     actor_clear_input(&actor_identity[0]);
     actor_clear_input(&actor_identity[1]);
     mode = match_control.session.mode;
-    if (mode == 8) {
+    if (mode == 8)
+    {
         actor_clear_input(&actor_identity[2]);
         if (match_control.session.mode == mode)
             goto reset_team;
     }
-    if (match_control.session.mode == 7) {
+    if (match_control.session.mode == 7)
+    {
         actor_reset_round(&actor_identity[0], &actor_identity[1], 1);
         actor_reset_round(&actor_identity[1], &actor_identity[0], 1);
         actor_reset_round(&actor_identity[2], &actor_identity[0], 1);
         actor_lock_reaction(&actor_identity[2]);
-    } else {
+    }
+    else
+    {
         actor_reset_round(&actor_identity[0], &actor_identity[1], 1);
         actor_reset_round(&actor_identity[1], &actor_identity[0], 1);
     }
@@ -913,14 +1011,17 @@ reset_team:
     primary = force_primary_actor();
     first = force_opponent_actor(0);
     second = force_opponent_actor(1);
-    if (match_control.session.progress.data.battle_idx < 4) {
+    if (match_control.session.progress.data.battle_idx < 4)
+    {
         actor_transform[(uint32)(second - actor_identity)].pos[0] = (0);
         actor_transform[(uint32)(first - actor_identity)].pos[0] = (0);
         actor_transform[(uint32)(primary - actor_identity)].pos[0] = (0);
         actor_transform[(uint32)(second - actor_identity)].pos[2] = (0);
         actor_transform[(uint32)(first - actor_identity)].pos[2] = (0);
         actor_transform[(uint32)(primary - actor_identity)].pos[2] = (0);
-    } else {
+    }
+    else
+    {
         actor_transform[(uint32)(primary - actor_identity)].pos[0] = ((uint32)-1000);
         actor_transform[(uint32)(primary - actor_identity)].pos[2] = (0);
         actor_transform[(uint32)(second - actor_identity)].pos[0] = (1000);
@@ -956,7 +1057,8 @@ reset_common:
     actor_render_reset_light_pulse();
     round_clear_reset();
     mode = match_control.session.mode;
-    if (mode == 7) {
+    if (mode == 7)
+    {
         ball_reset_player_control(0);
         ball_reset_player_control(1);
         ball_init_match_round();
@@ -977,8 +1079,7 @@ uint32 round_allows_sequence_sound(void)
 }
 
 static const uint16 round_announcer_sounds[10] = {
-    0x8003, 0x1034, 0x1035, 0x1036, 0x1037,
-    0x1038, 0x1039, 0x103D, 0x103E, 0x103A,
+    0x8003, 0x1034, 0x1035, 0x1036, 0x1037, 0x1038, 0x1039, 0x103D, 0x103E, 0x103A,
 };
 
 uint32 round_play_character_cue(const ACTOR_IDENTITY *actor)
@@ -1006,24 +1107,32 @@ uint32 round_play_announcer(void)
     sint32 timer;
     FUNCTION_MARKER(0x8003DA8C, "SLUS_004.02");
     mode = match_control.session.mode;
-    if (mode == 5) {
+    if (mode == 5)
+    {
         round = round_state.number;
         timer = round_state.sim_tick;
-        if (timer == (round == 1 ? 61 : 1)) {
+        if (timer == (round == 1 ? 61 : 1))
+        {
             flag = match_control.human_enabled[0];
             round_play_character_cue(&actor_identity[flag == 0]);
         }
-    } else if (mode == 8) {
+    }
+    else if (mode == 8)
+    {
         round = round_state.number;
         timer = round_state.sim_tick;
-        if (timer == (round == 1 ? 61 : 1)) {
+        if (timer == (round == 1 ? 61 : 1))
+        {
             rec = force_primary_actor();
             round_play_character_cue(&actor_identity[(uint32)rec->side]);
         }
-    } else if (mode != 2 && mode != 4) {
+    }
+    else if (mode != 2 && mode != 4)
+    {
         round = round_state.number;
         timer = round_state.sim_tick;
-        if (timer == (round == 1 ? 61 : 1)) {
+        if (timer == (round == 1 ? 61 : 1))
+        {
             maximum = round_state.round_cap;
             round = round_state.number;
             sound = (sint32)round < (sint32)maximum ? 0x103B : 0x103A;
@@ -1031,10 +1140,12 @@ uint32 round_play_announcer(void)
         }
         round = round_state.number;
         timer = round_state.sim_tick;
-        if (timer == (round == 1 ? 100 : 40)) {
+        if (timer == (round == 1 ? 100 : 40))
+        {
             maximum = round_state.round_cap;
             round = round_state.number;
-            if ((sint32)round < (sint32)maximum) {
+            if ((sint32)round < (sint32)maximum)
+            {
                 XASSERT(round < sizeof(round_announcer_sounds) / sizeof(round_announcer_sounds[0]));
                 sound = round_announcer_sounds[round];
                 sound_play_common(sound);
@@ -1056,7 +1167,8 @@ uint32 round_update_pause_scr(uint32 paused)
     val = frame_clock.catch_up_frame;
     if (val)
         return val;
-    if (round_state.pause.menu_cursor == 255) {
+    if (round_state.pause.menu_cursor == 255)
+    {
         round_state.pause.menu_action = (uint8)0;
         round_state.pause.menu_cursor = (uint8)0;
         round_state.pause.menu_cooldown = (uint8)2;

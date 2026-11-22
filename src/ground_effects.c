@@ -1,8 +1,13 @@
 #include "ground_effects.h"
+#include "hd.h"
 #include "game_functions.h"
 #include "psx_gpu.h"
 
-enum { GROUND_EFFECT_GROUP_COUNT = 3, GROUND_EFFECT_PARTICLE_COUNT = 6 };
+enum
+{
+    GROUND_EFFECT_GROUP_COUNT = 3,
+    GROUND_EFFECT_PARTICLE_COUNT = 6
+};
 
 typedef struct GROUND_EFFECT_GROUP
 {
@@ -28,12 +33,7 @@ typedef union GROUND_OFFSET
 } GROUND_OFFSET;
 
 static const GROUND_OFFSET ground_offsets[6] = {
-    { { 0, 0, 0, 0 } },
-    { { 445, 0, 324, 0 } },
-    { { -124, 0, 380, 0 } },
-    { { -500, 0, 0, 0 } },
-    { { -139, 0, -427, 0 } },
-    { { 486, 0, -354, 0 } },
+    {{0, 0, 0, 0}}, {{445, 0, 324, 0}}, {{-124, 0, 380, 0}}, {{-500, 0, 0, 0}}, {{-139, 0, -427, 0}}, {{486, 0, -354, 0}},
 };
 
 uint32 ground_effects_reset(void)
@@ -41,13 +41,16 @@ uint32 ground_effects_reset(void)
     uint32 grp;
     FUNCTION_MARKER(0x8004A83C, "SLUS_004.02");
     ground_effects.idx = 0;
-    for (grp = 0; grp < GROUND_EFFECT_GROUP_COUNT; ++grp) {
+    for (grp = 0; grp < GROUND_EFFECT_GROUP_COUNT; ++grp)
+    {
         GROUND_EFFECT_GROUP *effect = &ground_effects.grps[grp];
         uint32 idx;
         uint32 row;
-        for (idx = 0; idx < GROUND_EFFECT_PARTICLE_COUNT; ++idx) {
+        for (idx = 0; idx < GROUND_EFFECT_PARTICLE_COUNT; ++idx)
+        {
             PARTICLE *particle = &effect->particles[idx];
             particle_init(particle, 3, 3);
+            hd_restart_particle(PARTICLE_COUNT + grp * GROUND_EFFECT_PARTICLE_COUNT + idx);
             particle->age = 0;
             particle->velocity.z = ((uint32)(0));
             particle->velocity.y = ((uint32)(0));
@@ -56,8 +59,10 @@ uint32 ground_effects_reset(void)
         }
         effect->counter = 0;
         effect->initial_tex_u = ground_effects.grps[0].particles[0].u;
-        for (row = 0; row < 2; ++row) {
-            for (idx = 0; idx < GROUND_EFFECT_PARTICLE_COUNT; ++idx) {
+        for (row = 0; row < 2; ++row)
+        {
+            for (idx = 0; idx < GROUND_EFFECT_PARTICLE_COUNT; ++idx)
+            {
                 POLY_FT4 *packet = &ground_effects.packets[grp][row][idx];
                 setPolyFT4(packet);
                 setSemiTrans(packet, 1);
@@ -89,6 +94,7 @@ uint32 ground_effects_spawn(const uint32 *pos)
     effect->origin.z = (z << 7);
     particle = &effect->particles[0];
     particle_init(particle, 3, 3);
+    hd_restart_particle(PARTICLE_COUNT + idx * GROUND_EFFECT_PARTICLE_COUNT);
     particle->age = 1;
     offset = (sint32)ground_offsets[0].vector.vx;
     origin = effect->origin.x;
@@ -109,20 +115,26 @@ static uint32 ground_effects_update(uint32 update)
     PARTICLE *particle;
     FUNCTION_MARKER(0x8004AA90, "SLUS_004.02");
     update = (sint32)(sint16)update;
-    for (row = 0; row < GROUND_EFFECT_GROUP_COUNT; ++row) {
+    for (row = 0; row < GROUND_EFFECT_GROUP_COUNT; ++row)
+    {
         GROUND_EFFECT_GROUP *effect = &ground_effects.grps[row];
         if ((sint16)effect->counter <= 0)
             continue;
         flags = 0;
-        if (update) {
+        if (update)
+        {
             counter = effect->counter;
-            if (!(counter & 1)) {
+            if (!(counter & 1))
+            {
                 item = ((sint16)counter / 2);
-                if ((sint32)item < GROUND_EFFECT_PARTICLE_COUNT) {
+                if ((sint32)item < GROUND_EFFECT_PARTICLE_COUNT)
+                {
                     particle = &effect->particles[item];
                     particle_init(particle, 3, 3);
+                    hd_restart_particle(PARTICLE_COUNT + row * GROUND_EFFECT_PARTICLE_COUNT + item);
                     particle->age = 1;
-                    for (axis = 0; axis < 3; ++axis) {
+                    for (axis = 0; axis < 3; ++axis)
+                    {
                         offset = ground_offsets[item].component[axis];
                         origin = effect->origin.v[axis];
                         particle->pos.v[axis] = ((uint32)(origin + (offset << 7)));
@@ -134,7 +146,7 @@ static uint32 ground_effects_update(uint32 update)
             flags = 1;
         }
         bank = frame_clock.draw_bank;
-        if (particles_update_and_draw(GROUND_EFFECT_PARTICLE_COUNT, effect->particles, ground_effects.packets[row][bank], flags | 2) == 1)
+        if (particles_update_and_draw(GROUND_EFFECT_PARTICLE_COUNT, effect->particles, ground_effects.packets[row][bank], flags | 2, PARTICLE_COUNT + row * GROUND_EFFECT_PARTICLE_COUNT) == 1)
             effect->counter = 0;
     }
     return 0;

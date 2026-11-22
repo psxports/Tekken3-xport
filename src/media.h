@@ -33,6 +33,8 @@ uint32 music_play(uint32 mode, uint32 val);
 uint32 music_play_selection(sint32 selection, uint32 prepare);
 uint32 music_set_range(uint32 begin, uint32 end);
 void music_update(void);
+void music_stop_playback(void);
+sint32 music_playback_status(uint32 *sector);
 uint32 music_begin_fade(uint32 level);
 uint32 media_is_render_held(void);
 uint32 media_get_series(void);

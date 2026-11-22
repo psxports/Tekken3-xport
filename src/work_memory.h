@@ -9,7 +9,8 @@
 #include "effects.h"
 #include "particles.h"
 
-enum {
+enum
+{
     WORK_GRID_ZERO_CARRY_BYTES = 944,
     WORK_UNALLOCATED_CARRY_BYTES = EFFECT_SLOT_COUNT * EFFECT_STORAGE_BYTES
 };
@@ -21,20 +22,22 @@ typedef union WORK_UNALLOCATED_CARRY
     uint16 reaction_words[21];
     PARTICLE_PROFILE particle_profile;
     BALL_EFFECT_RESOURCE_WIRE ball_effect;
-    struct {
+
+    struct
+    {
         uint8 prefix[BALL_PACKET_OFFSET];
         BALL_RENDER_PACKETS packets;
     } ball_render;
 } WORK_UNALLOCATED_CARRY;
 
-typedef char WORK_UNALLOCATED_CARRY_LAYOUT[
-    (sizeof(WORK_UNALLOCATED_CARRY) == WORK_UNALLOCATED_CARRY_BYTES &&
-     WORK_UNALLOCATED_CARRY_BYTES <= 0x10000 &&
-     WORK_GRID_ZERO_CARRY_BYTES <= WORK_UNALLOCATED_CARRY_BYTES &&
-     offsetof(WORK_UNALLOCATED_CARRY, ball_render.packets) == BALL_PACKET_OFFSET &&
-     BALL_PACKET_OFFSET + sizeof(BALL_RENDER_PACKETS) <= WORK_UNALLOCATED_CARRY_BYTES) ? 1 : -1];
+typedef char WORK_UNALLOCATED_CARRY_LAYOUT[(sizeof(WORK_UNALLOCATED_CARRY) == WORK_UNALLOCATED_CARRY_BYTES && WORK_UNALLOCATED_CARRY_BYTES <= 0x10000 && WORK_GRID_ZERO_CARRY_BYTES <= WORK_UNALLOCATED_CARRY_BYTES && offsetof(WORK_UNALLOCATED_CARRY, ball_render.packets) == BALL_PACKET_OFFSET && BALL_PACKET_OFFSET + sizeof(BALL_RENDER_PACKETS) <= WORK_UNALLOCATED_CARRY_BYTES) ? 1 : -1];
 
-enum { WORK_ORDERING_TAG_COUNT = 1024, WORK_ORDERING_TAG_BYTES = 4096, WORK_ORDERING_TAIL_OFFSET = 4092 };
+enum
+{
+    WORK_ORDERING_TAG_COUNT = 1024,
+    WORK_ORDERING_TAG_BYTES = 4096,
+    WORK_ORDERING_TAIL_OFFSET = 4092
+};
 
 typedef struct WORK_ORDERING_TABLE
 {
@@ -99,11 +102,14 @@ typedef struct WORK_MEMORY_STATE
 extern WORK_MEMORY_STATE work_memory;
 extern WORK_UNALLOCATED_CARRY work_unallocated_carry;
 
+const void *ui_packet_read(uint32 cursor, uint32 size);
 void *ui_packet_view(uint32 cursor, uint32 size);
 uint32 ui_packet_link(uint32 cursor, const void *packet);
 
 uint32 work_memory_configure(uint32 mode);
-enum {
+
+enum
+{
     WORK_RESOURCE_STORAGE_BYTES = 0x14FAB8,
     WORK_SCENE_RESOURCE_OFFSET = 0x8810,
     WORK_SCENE_RESOURCE_BYTES = 2568,
@@ -119,11 +125,7 @@ typedef struct WORK_SCENE_RESOURCE_VIEWS
     UI_PACKET_BANK selection_packets[2];
 } WORK_SCENE_RESOURCE_VIEWS;
 
-typedef char WORK_SCENE_RESOURCE_VIEWS_LAYOUT[
-    (sizeof(UI_PACKET_BANK) == 2 * sizeof(void *) &&
-     offsetof(WORK_SCENE_RESOURCE_VIEWS, selection) == sizeof(void *) &&
-     offsetof(WORK_SCENE_RESOURCE_VIEWS, selection_packets) == 2 * sizeof(void *) &&
-     sizeof(WORK_SCENE_RESOURCE_VIEWS) == 2 * sizeof(void *) + 2 * sizeof(UI_PACKET_BANK)) ? 1 : -1];
+typedef char WORK_SCENE_RESOURCE_VIEWS_LAYOUT[(sizeof(UI_PACKET_BANK) == 2 * sizeof(void *) && offsetof(WORK_SCENE_RESOURCE_VIEWS, selection) == sizeof(void *) && offsetof(WORK_SCENE_RESOURCE_VIEWS, selection_packets) == 2 * sizeof(void *) && sizeof(WORK_SCENE_RESOURCE_VIEWS) == 2 * sizeof(void *) + 2 * sizeof(UI_PACKET_BANK)) ? 1 : -1];
 
 WORK_SCENE_RESOURCE_VIEWS work_resource_scene_views(void);
 struct EXTRAS_BACKGROUND_STATE *work_resource_results_background(void);

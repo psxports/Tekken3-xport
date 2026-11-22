@@ -3,6 +3,7 @@
 
 #include "render_scratch.h"
 #include "game_functions.h"
+#include "hd.h"
 #include "frontend_assets.h"
 #include "psx_gpu.h"
 
@@ -13,7 +14,7 @@ static uint32 selection_scr_draw_result_setting(uint32 *ordering, uint32 packet,
 
 static const uint32 SELECTION_OVERLAY_BASE = 0x800B8D58u;
 
-static const uint16 selection_label_cluts[4] = { 0x7F11, 0x7F13, 0x7F15, 0x7F17 };
+static const uint16 selection_label_cluts[4] = {0x7F11, 0x7F13, 0x7F15, 0x7F17};
 
 typedef struct SELECTION_OVERLAY_PLAYER_TEXTURE
 {
@@ -54,78 +55,22 @@ typedef struct SELECTION_OVERLAY_PLAYER
 } SELECTION_OVERLAY_PLAYER;
 
 static const uint8 selection_overlay_costume_rules[8][2] = {
-    { 0, 0 },
-    { 0, 1 },
-    { 0, 1 },
-    { 0, 1 },
-    { 0, 0 },
-    { 0, 0 },
-    { 1, 1 },
-    { 1, 1 },
+    {0, 0}, {0, 1}, {0, 1}, {0, 1}, {0, 0}, {0, 0}, {1, 1}, {1, 1},
 };
 
 static const uint8 selection_overlay_cursor_rules[8][2] = {
-    { 0, 2 },
-    { 1, 1 },
-    { 0, 3 },
-    { 3, 1 },
-    { 0, 2 },
-    { 0, 3 },
-    { 2, 1 },
-    { 4, 1 },
+    {0, 2}, {1, 1}, {0, 3}, {3, 1}, {0, 2}, {0, 3}, {2, 1}, {4, 1},
 };
 
 static const uint32 selection_overlay_icon_uv[22] = {
-    0x78200000,
-    0x78600020,
-    0x78A00040,
-    0x78E00060,
-    0x79204400,
-    0x79604420,
-    0x79A04440,
-    0x79E04460,
-    0x7A208800,
-    0x7A608820,
-    0x00000000,
-    0x02300056,
-    0x00000000,
-    0x0234004E,
-    0x00000000,
-    0x02000022,
-    0x00170000,
-    0x0200001F,
-    0x00000000,
-    0x0200003E,
-    0x00180000,
-    0x02060008,
+    0x78200000, 0x78600020, 0x78A00040, 0x78E00060, 0x79204400, 0x79604420, 0x79A04440, 0x79E04460, 0x7A208800, 0x7A608820, 0x00000000, 0x02300056, 0x00000000, 0x0234004E, 0x00000000, 0x02000022, 0x00170000, 0x0200001F, 0x00000000, 0x0200003E, 0x00180000, 0x02060008,
 };
 
 static const uint16 selection_overlay_icon_pages[22] = {
-    138,
-    138,
-    138,
-    138,
-    138,
-    138,
-    138,
-    138,
-    138,
-    138,
-    0,
-    0,
-    244,
-    0,
-    322,
-    171,
-    320,
-    0,
-    340,
-    31,
-    356,
-    47,
+    138, 138, 138, 138, 138, 138, 138, 138, 138, 138, 0, 0, 244, 0, 322, 171, 320, 0, 340, 31, 356, 47,
 };
 
-static const uint8 selection_overlay_label_empty[1] = { 0 };
+static const uint8 selection_overlay_label_empty[1] = {0};
 
 static const uint8 selection_overlay_label_format[11] = "%c%f%H%V%s";
 
@@ -133,11 +78,11 @@ static uint32 selection_overlay_draw_roster(void);
 
 static SELECTION_OVERLAY_PLAYER selection_overlay_players[2];
 
-static const uint32 selection_overlay_portrait_flip_defaults[2] = { 0x00000BFC, 0x000004FC };
+static const uint32 selection_overlay_portrait_flip_defaults[2] = {0x00000BFC, 0x000004FC};
 
 static const SELECTION_OVERLAY_PLAYER_TEXTURE selection_overlay_player_texs[2] = {
-    { 33, 97, 769, 256, 32144, 156, 0, 0, { 0x7CA08000, 0x7CA08078 }, { 0x7F1E00D8, 0x7ED200C4 }, 0x00008080, 0, 0 },
-    { 209, 271, 833, 256, 32208, 157, 1, 0, { 0x7CA18028, 0x7CA180A0 }, { 0x7F1F00EC, 0x7ED200C4 }, 0x00004080, 9, 20 },
+    {33, 97, 769, 256, 32144, 156, 0, 0, {0x7CA08000, 0x7CA08078}, {0x7F1E00D8, 0x7ED200C4}, 0x00008080, 0, 0},
+    {209, 271, 833, 256, 32208, 157, 1, 0, {0x7CA18028, 0x7CA180A0}, {0x7F1F00EC, 0x7ED200C4}, 0x00004080, 9, 20},
 };
 
 static uint32 selection_overlay_restore_player(SELECTION_OVERLAY_PLAYER *player, uint32 side);
@@ -155,8 +100,8 @@ SELECTION_OVERLAY_CONTROL selection_overlay_control;
 static uint32 selection_overlay_packets[2][17920 / sizeof(uint32)];
 
 static const SELECTION_OVERLAY_LAYOUT selection_overlay_layouts[2] = {
-    { 0x0000000A, 0x00000030, 0x00000142, 0x00000154, 0x00000171, 0xFFFFFFBC, 0x0000004C, 0xFFFFFFFA, 0xFFFFFFFA, 0x000000F8, 0x00007CA6, 0x0000000B },
-    { 0x00000014, 0x0000000E, 0x00000120, 0x00000132, 0x00000150, 0x0000003E, 0x0000003E, 0xFFFFFFFE, 0xFFFFFFF8, 0x000000C8, 0x00007CA7, 0x0000000A },
+    {0x0000000A, 0x00000030, 0x00000142, 0x00000154, 0x00000171, 0xFFFFFFBC, 0x0000004C, 0xFFFFFFFA, 0xFFFFFFFA, 0x000000F8, 0x00007CA6, 0x0000000B},
+    {0x00000014, 0x0000000E, 0x00000120, 0x00000132, 0x00000150, 0x0000003E, 0x0000003E, 0xFFFFFFFE, 0xFFFFFFF8, 0x000000C8, 0x00007CA7, 0x0000000A},
 };
 
 static const uint8 selection_versus_format[] = "%c%f%H%VVS";
@@ -174,15 +119,7 @@ static const uint8 selection_text_80022988[10] = "PRACTICE!";
 static const uint8 selection_text_80022994[14] = "TEKKEN FORCE!";
 
 static const uint8 *const selection_overlay_mode_labels[9] = {
-    selection_overlay_label_empty,
-    selection_overlay_label_empty,
-    selection_overlay_label_empty,
-    selection_text_8002296c,
-    selection_text_8002297c,
-    selection_text_80022988,
-    selection_overlay_label_empty,
-    selection_overlay_label_empty,
-    selection_text_80022994,
+    selection_overlay_label_empty, selection_overlay_label_empty, selection_overlay_label_empty, selection_text_8002296c, selection_text_8002297c, selection_text_80022988, selection_overlay_label_empty, selection_overlay_label_empty, selection_text_80022994,
 };
 
 static const uint8 selection_text_800229a4[13] = "PLEASE WAIT!";
@@ -208,127 +145,19 @@ typedef struct SELECTION_FLOW
     uint32 label_scroll;
 } SELECTION_FLOW;
 
-static const uint8 selection_help_text[142] = {
-    0x54, 0x45, 0x4B, 0x4B, 0x45, 0x4E, 0x20, 0x46, 0x4F, 0x52, 0x43, 0x45, 0x20, 0x53, 0x45, 0x4C,
-    0x45, 0x43, 0x54, 0x00, 0x54, 0x45, 0x4B, 0x4B, 0x45, 0x4E, 0x20, 0x42, 0x41, 0x4C, 0x4C, 0x20,
-    0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x00, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-    0x20, 0x20, 0x50, 0x55, 0x53, 0x48, 0x20, 0x25, 0x63, 0x53, 0x54, 0x41, 0x52, 0x54, 0x25, 0x63,
-    0x2B, 0x25, 0x63, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x20, 0x25, 0x63, 0x54, 0x4F, 0x20, 0x25,
-    0x63, 0x45, 0x58, 0x49, 0x54, 0x00, 0x00, 0x00, 0x54, 0x45, 0x41, 0x4D, 0x20, 0x42, 0x41, 0x54,
-    0x54, 0x4C, 0x45, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x00, 0x56, 0x53, 0x20, 0x42,
-    0x41, 0x54, 0x54, 0x4C, 0x45, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x00, 0x00, 0x00,
-    0x50, 0x4C, 0x41, 0x59, 0x45, 0x52, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00
-};
+static const uint8 selection_help_text[142] = {0x54, 0x45, 0x4B, 0x4B, 0x45, 0x4E, 0x20, 0x46, 0x4F, 0x52, 0x43, 0x45, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x54, 0x45, 0x4B, 0x4B, 0x45, 0x4E, 0x20, 0x42, 0x41, 0x4C, 0x4C, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x00, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x50, 0x55, 0x53, 0x48, 0x20, 0x25, 0x63, 0x53, 0x54, 0x41, 0x52, 0x54, 0x25, 0x63, 0x2B, 0x25, 0x63, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x20, 0x25, 0x63, 0x54, 0x4F, 0x20, 0x25, 0x63, 0x45, 0x58, 0x49, 0x54, 0x00, 0x00, 0x00, 0x54, 0x45, 0x41, 0x4D, 0x20, 0x42, 0x41, 0x54, 0x54, 0x4C, 0x45, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x00, 0x56, 0x53, 0x20, 0x42, 0x41, 0x54, 0x54, 0x4C, 0x45, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00, 0x00, 0x00, 0x00, 0x50, 0x4C, 0x41, 0x59, 0x45, 0x52, 0x20, 0x53, 0x45, 0x4C, 0x45, 0x43, 0x54, 0x00};
 
-static const uint8 *const selection_help_titles[9] = {
-    selection_help_text + 128,
-    selection_help_text + 108,
-    selection_help_text + 88,
-    selection_help_text + 128,
-    selection_help_text + 128,
-    selection_help_text + 128,
-    selection_help_text + 40,
-    selection_help_text + 20,
-    selection_help_text + 0
-};
+static const uint8 *const selection_help_titles[9] = {selection_help_text + 128, selection_help_text + 108, selection_help_text + 88, selection_help_text + 128, selection_help_text + 128, selection_help_text + 128, selection_help_text + 40, selection_help_text + 20, selection_help_text + 0};
 
-static const uint32 selection_theme_colors[9][2] = {
-    {0x00F84838, 0x000000C0},
-    {0x000000F8, 0x00980028},
-    {0x001830F0, 0x00D00000},
-    {0x00C0C0C0, 0x000000C0},
-    {0x00A0C000, 0x00980028},
-    {0x00C0C000, 0x000080C0},
-    {0x00F84020, 0x00980028},
-    {0x006038F8, 0x00980028},
-    {0x00F87090, 0x000000C0}
-};
+static const uint32 selection_theme_colors[9][2] = {{0x00F84838, 0x000000C0}, {0x000000F8, 0x00980028}, {0x001830F0, 0x00D00000}, {0x00C0C0C0, 0x000000C0}, {0x00A0C000, 0x00980028}, {0x00C0C000, 0x000080C0}, {0x00F84020, 0x00980028}, {0x006038F8, 0x00980028}, {0x00F87090, 0x000000C0}};
 
-static const uint16 selection_grid_pos[21][2] = {
-    {57, 67},
-    {93, 67},
-    {129, 67},
-    {165, 67},
-    {201, 67},
-    {237, 67},
-    {273, 67},
-    {57, 130},
-    {93, 130},
-    {129, 130},
-    {165, 130},
-    {201, 130},
-    {237, 130},
-    {273, 130},
-    {57, 193},
-    {93, 193},
-    {129, 193},
-    {165, 193},
-    {201, 193},
-    {237, 193},
-    {273, 193}
-};
+static const uint16 selection_grid_pos[21][2] = {{57, 67}, {93, 67}, {129, 67}, {165, 67}, {201, 67}, {237, 67}, {273, 67}, {57, 130}, {93, 130}, {129, 130}, {165, 130}, {201, 130}, {237, 130}, {273, 130}, {57, 193}, {93, 193}, {129, 193}, {165, 193}, {201, 193}, {237, 193}, {273, 193}};
 
-static const uint8 selection_grid_characters[21] = {
-    4,
-    56,
-    44,
-    60,
-    40,
-    80,
-    0,
-    28,
-    16,
-    20,
-    52,
-    12,
-    8,
-    36,
-    24,
-    76,
-    48,
-    68,
-    64,
-    72,
-    32
-};
+static const uint8 selection_grid_characters[21] = {4, 56, 44, 60, 40, 80, 0, 28, 16, 20, 52, 12, 8, 36, 24, 76, 48, 68, 64, 72, 32};
 
-static const uint8 selection_costume_rules[16][2] = {
-    {0, 0},
-    {0, 1},
-    {0, 1},
-    {0, 1},
-    {1, 1},
-    {1, 1},
-    {0, 1},
-    {0, 1},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {1, 1},
-    {1, 1},
-    {1, 1},
-    {1, 1},
-    {1, 1}
-};
+static const uint8 selection_costume_rules[16][2] = {{0, 0}, {0, 1}, {0, 1}, {0, 1}, {1, 1}, {1, 1}, {0, 1}, {0, 1}, {0, 0}, {0, 0}, {0, 0}, {1, 1}, {1, 1}, {1, 1}, {1, 1}, {1, 1}};
 
-static const uint8 selection_phase_styles[16][3] = {
-    {0, 4, 0},
-    {0, 1, 1},
-    {1, 2, 2},
-    {1, 2, 3},
-    {2, 3, 0},
-    {0, 0, 0},
-    {0, 5, 0},
-    {3, 2, 3},
-    {0, 4, 0},
-    {0, 4, 0},
-    {0, 5, 0},
-    {2, 3, 0},
-    {2, 3, 0},
-    {4, 3, 0},
-    {2, 3, 0},
-    {2, 3, 0}
-};
+static const uint8 selection_phase_styles[16][3] = {{0, 4, 0}, {0, 1, 1}, {1, 2, 2}, {1, 2, 3}, {2, 3, 0}, {0, 0, 0}, {0, 5, 0}, {3, 2, 3}, {0, 4, 0}, {0, 4, 0}, {0, 5, 0}, {2, 3, 0}, {2, 3, 0}, {4, 3, 0}, {2, 3, 0}, {2, 3, 0}};
 
 typedef struct SELECTION_LAYOUT
 {
@@ -356,15 +185,9 @@ typedef struct SELECTION_LAYOUT
     uint16 team_mode_y;
 } SELECTION_LAYOUT;
 
-static const uint32 selection_layout_words[2][4] = {
-    {0x00000082, 0x7F1E00D8, 0x7ED200C4, 0x0000001C},
-    {0x00000081, 0x7F1F00EC, 0x7ED200C4, 0x00000024}
-};
+static const uint32 selection_layout_words[2][4] = {{0x00000082, 0x7F1E00D8, 0x7ED200C4, 0x0000001C}, {0x00000081, 0x7F1F00EC, 0x7ED200C4, 0x00000024}};
 
-static const uint16 selection_layout_coords[2][18] = {
-    {0x0001, 0x0000, 0x0056, 0x0112, 0x0044, 0x0150, 0x0044, 0x0143, 0x0000, 0x0095, 0x0000, 0x019E, 0xFF81, 0x0178, 0xFF93, 0x018C, 0x000D, 0x0136},
-    {0x0012, 0x0012, 0x011A, 0x0112, 0x0108, 0x0150, 0x0108, 0x0143, 0x0001, 0x00DB, 0x0170, 0x019E, 0x005B, 0x0178, 0x0049, 0x018C, 0x00D4, 0x0136}
-};
+static const uint16 selection_layout_coords[2][18] = {{0x0001, 0x0000, 0x0056, 0x0112, 0x0044, 0x0150, 0x0044, 0x0143, 0x0000, 0x0095, 0x0000, 0x019E, 0xFF81, 0x0178, 0xFF93, 0x018C, 0x000D, 0x0136}, {0x0012, 0x0012, 0x011A, 0x0112, 0x0108, 0x0150, 0x0108, 0x0143, 0x0001, 0x00DB, 0x0170, 0x019E, 0x005B, 0x0178, 0x0049, 0x018C, 0x00D4, 0x0136}};
 
 static void selection_scr_load_layout(uint32 side);
 
@@ -399,57 +222,22 @@ typedef struct SELECTION_SCENE_STATE
     SELECTION_PLAYER_STATE players[2];
 } SELECTION_SCENE_STATE;
 
-typedef char SELECTION_SCENE_LAYOUT_CHECK[
-    (offsetof(SELECTION_FLOW, mode) == 0 &&
-     offsetof(SELECTION_FLOW, idle_ticks) == 4 &&
-     offsetof(SELECTION_FLOW, fade_mode) == 8 &&
-     offsetof(SELECTION_FLOW, fade_level) == 12 &&
-     offsetof(SELECTION_FLOW, background_scroll) == 16 &&
-     offsetof(SELECTION_FLOW, label_scroll) == 20 &&
-     offsetof(SELECTION_PLAYER_STATE, phase) == 0 &&
-     offsetof(SELECTION_PLAYER_STATE, side) == 4 &&
-     offsetof(SELECTION_PLAYER_STATE, column) == 8 &&
-     offsetof(SELECTION_PLAYER_STATE, row) == 12 &&
-     offsetof(SELECTION_PLAYER_STATE, team_x) == 16 &&
-     offsetof(SELECTION_PLAYER_STATE, team_y) == 20 &&
-     offsetof(SELECTION_PLAYER_STATE, cursor_style) == 24 &&
-     offsetof(SELECTION_PLAYER_STATE, label_style) == 28 &&
-     offsetof(SELECTION_PLAYER_STATE, team_style) == 32 &&
-     offsetof(SELECTION_PLAYER_STATE, available_mask) == 36 &&
-     offsetof(SELECTION_PLAYER_STATE, team_size) == 40 &&
-     offsetof(SELECTION_PLAYER_STATE, sel_count) == 44 &&
-     offsetof(SELECTION_PLAYER_STATE, single_selection) == 48 &&
-     offsetof(SELECTION_PLAYER_STATE, team_costume) == 52 &&
-     sizeof(SELECTION_FLOW) == 24 &&
-     offsetof(SELECTION_PLAYER_STATE, fighters) == 56 &&
-     offsetof(SELECTION_PLAYER_STATE, result_setting) == 88 &&
-     offsetof(SELECTION_PLAYER_STATE, result_target_x) == 92 &&
-     offsetof(SELECTION_PLAYER_STATE, result_cur_x) == 96 &&
-     offsetof(SELECTION_PLAYER_STATE, last_packed_character) == 100 &&
-     sizeof(MATCH_COSTUME_CHOICE) == 16 &&
-     offsetof(SELECTION_LAYOUT, cursor_x_offset) == 16 &&
-     sizeof(SELECTION_LAYOUT) == 52 &&
-     offsetof(SELECTION_PLAYER_STATE, costume) == 104 &&
-     offsetof(SELECTION_PLAYER_STATE, layout) == 120 &&
-     sizeof(SELECTION_PLAYER_STATE) == 172 &&
-     offsetof(SELECTION_SCENE_STATE, players) == 24 &&
-     sizeof(SELECTION_SCENE_STATE) == WORK_SELECTION_STATE_BYTES &&
-     sizeof(SELECTION_SCENE_STATE) <= WORK_SCENE_RESOURCE_BYTES) ? 1 : -1];
+typedef char SELECTION_SCENE_LAYOUT_CHECK[(offsetof(SELECTION_FLOW, mode) == 0 && offsetof(SELECTION_FLOW, idle_ticks) == 4 && offsetof(SELECTION_FLOW, fade_mode) == 8 && offsetof(SELECTION_FLOW, fade_level) == 12 && offsetof(SELECTION_FLOW, background_scroll) == 16 && offsetof(SELECTION_FLOW, label_scroll) == 20 && offsetof(SELECTION_PLAYER_STATE, phase) == 0 && offsetof(SELECTION_PLAYER_STATE, side) == 4 && offsetof(SELECTION_PLAYER_STATE, column) == 8 && offsetof(SELECTION_PLAYER_STATE, row) == 12 && offsetof(SELECTION_PLAYER_STATE, team_x) == 16 && offsetof(SELECTION_PLAYER_STATE, team_y) == 20 && offsetof(SELECTION_PLAYER_STATE, cursor_style) == 24 && offsetof(SELECTION_PLAYER_STATE, label_style) == 28 && offsetof(SELECTION_PLAYER_STATE, team_style) == 32 && offsetof(SELECTION_PLAYER_STATE, available_mask) == 36 && offsetof(SELECTION_PLAYER_STATE, team_size) == 40 && offsetof(SELECTION_PLAYER_STATE, sel_count) == 44 && offsetof(SELECTION_PLAYER_STATE, single_selection) == 48 &&
+                                           offsetof(SELECTION_PLAYER_STATE, team_costume) == 52 && sizeof(SELECTION_FLOW) == 24 && offsetof(SELECTION_PLAYER_STATE, fighters) == 56 && offsetof(SELECTION_PLAYER_STATE, result_setting) == 88 && offsetof(SELECTION_PLAYER_STATE, result_target_x) == 92 && offsetof(SELECTION_PLAYER_STATE, result_cur_x) == 96 && offsetof(SELECTION_PLAYER_STATE, last_packed_character) == 100 && sizeof(MATCH_COSTUME_CHOICE) == 16 && offsetof(SELECTION_LAYOUT, cursor_x_offset) == 16 && sizeof(SELECTION_LAYOUT) == 52 && offsetof(SELECTION_PLAYER_STATE, costume) == 104 && offsetof(SELECTION_PLAYER_STATE, layout) == 120 && sizeof(SELECTION_PLAYER_STATE) == 172 && offsetof(SELECTION_SCENE_STATE, players) == 24 && sizeof(SELECTION_SCENE_STATE) == WORK_SELECTION_STATE_BYTES && sizeof(SELECTION_SCENE_STATE) <= WORK_SCENE_RESOURCE_BYTES)
+                                              ? 1
+                                              : -1];
 
 void selection_scr_restore_component(uint32 component)
 {
-    static const struct {
+    static const struct
+    {
         uint32 fade_mode;
         uint32 first_column, first_row;
         uint32 second_column, second_row;
     } defaults[6] = {
-        {0x009C7D90u, 0x00008080u, 0x00000000u, 0x7C2500ABu, 0x00170000u},
-        {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800DB320u, 0x800DB33Cu},
-        {0x00229FE7u, 0x0000C1ECu, 0x001E1E1Eu, 0x00004CDEu, 0x005EC5EBu},
-        {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800D33B0u, 0x800D33E0u},
-        {0x00000001u, 0x0001EF8Cu, 0x0001FCFDu, 0x800B8EC8u, 0x0002D97Du},
-        {0x00000006u, 0x00000000u, 0x800B8DF0u, 0x00000007u, 0x800B8E30u},
+        {0x009C7D90u, 0x00008080u, 0x00000000u, 0x7C2500ABu, 0x00170000u}, {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800DB320u, 0x800DB33Cu}, {0x00229FE7u, 0x0000C1ECu, 0x001E1E1Eu, 0x00004CDEu, 0x005EC5EBu}, {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800D33B0u, 0x800D33E0u}, {0x00000001u, 0x0001EF8Cu, 0x0001FCFDu, 0x800B8EC8u, 0x0002D97Du}, {0x00000006u, 0x00000000u, 0x800B8DF0u, 0x00000007u, 0x800B8E30u},
     };
+
     SELECTION_SCENE_STATE *scene = work_resource_scene_views().selection;
     uint32 idx = component - 4;
 
@@ -474,27 +262,11 @@ typedef struct SELECTION_BORDER_QUAD
     uint32 colors[4];
 } SELECTION_BORDER_QUAD;
 
-static const SELECTION_BORDER_QUAD selection_opaque_border[4] = {
-    {{0x00180000, 0x0018008C, 0x00380000, 0x0038008C},
-     {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}},
-    {{0x001800E4, 0x00180170, 0x003800E4, 0x00380170},
-     {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}},
-    {{0x01150000, 0x01150170, 0x01950000, 0x01950170},
-     {0x00000000, 0x00000000, 0xFFFFFFFF, 0xFFFFFFFF}},
-    {{0x01950000, 0x01950170, 0x01E00000, 0x01E00170},
-     {0xFFFFFFFF, 0xFFFFFFFF, 0x00F8F8F8, 0x00F8F8F8}}
-};
+static const SELECTION_BORDER_QUAD selection_opaque_border[4] = {{{0x00180000, 0x0018008C, 0x00380000, 0x0038008C}, {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}}, {{0x001800E4, 0x00180170, 0x003800E4, 0x00380170}, {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}}, {{0x01150000, 0x01150170, 0x01950000, 0x01950170}, {0x00000000, 0x00000000, 0xFFFFFFFF, 0xFFFFFFFF}}, {{0x01950000, 0x01950170, 0x01E00000, 0x01E00170}, {0xFFFFFFFF, 0xFFFFFFFF, 0x00F8F8F8, 0x00F8F8F8}}};
 
-static const SELECTION_BORDER_QUAD selection_translucent_border[2] = {
-    {{0x00430019, 0x00430039, 0x01010019, 0x01010039},
-     {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}},
-    {{0x00430135, 0x00430155, 0x01010135, 0x01010155},
-     {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}}
-};
+static const SELECTION_BORDER_QUAD selection_translucent_border[2] = {{{0x00430019, 0x00430039, 0x01010019, 0x01010039}, {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}}, {{0x00430135, 0x00430155, 0x01010135, 0x01010155}, {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}}};
 
-static const uint32 selection_background_tiles[7] = {
-    0x7E9A5048, 0x7E9A0060, 0x7E9A2830, 0x7E9A2830, 0x7E9A0060, 0x7E9A2878, 0x7E9AA000
-};
+static const uint32 selection_background_tiles[7] = {0x7E9A5048, 0x7E9A0060, 0x7E9A2830, 0x7E9A2830, 0x7E9A0060, 0x7E9A2878, 0x7E9AA000};
 
 uint32 selection_scr_draw_border(uint32 *ordering_entry, uint32 packet, uint32 translucent, uint32 replacement_color)
 {
@@ -618,404 +390,450 @@ static uint32 selection_scr_update_player(MATCH_SESSION *context, uint32 side)
     layout = &scene->players[side].layout;
     peer_control = &scene->players[opposite];
     phase = selection_control->phase;
-    switch (phase) {
-    case 0:
-        selection_scr_load_layout(side);
-        val = game_settings.character_unlocks;
-        selection_control->available_mask = (val);
-        mode = scene->flow.mode;
-        switch (mode) {
+    switch (phase)
+    {
         case 0:
-        case 6:
-            val = match_selection_status(side);
-            if (val == 2)
-                selection_control->phase = (3);
-            else if (val == 3)
-                selection_control->phase = (11);
-            else if ((sint32)val >= 0 && (sint32)val < 3)
-                selection_control->phase = (8);
-            goto initialize_single;
-        case 1:
-            selection_control->phase = (3);
-            goto initialize_single;
-        case 2:
-            val = match_control.human_enabled[(side * 2) >> 1];
-            selection_control->phase = (val ? 1 : 9);
-            selection_control->sel_count = (0);
-            selection_control->team_size = (4);
-            selection_control->single_selection = (0);
-            selection_control->team_costume = (0);
-            count = 8;
-            do {
-                --count;
-                scene->players[side].fighters[count] = 88;
-            } while (count);
-            code = scene->players[side].fighters[0];
-            val = context->variant.team.team[side].total;
-            selection_control->team_size = (val);
-            goto find_initial_character;
-        case 3:
-        case 4:
-        case 8:
-            val = match_control.human_enabled[(side * 2) >> 1];
-            selection_control->phase = (val ? 3 : 10);
-            goto initialize_single;
-        case 5:
-            val = match_control.human_enabled[(side * 2) >> 1];
-            selection_control->phase = (val ? 3 : 6);
-            goto initialize_single;
-        case 7:
-            val = match_selection_status(side);
-            if (val == 2)
-                selection_control->phase = (3);
-            else if (val == 3)
-                selection_control->phase = (14);
-            else if ((sint32)val >= 0 && (sint32)val < 3)
-                selection_control->phase = (8);
-            goto initialize_single;
-        default:
-            goto publish_selection;
-        }
-initialize_single:
-        selection_control->sel_count = (0);
-        selection_control->team_size = (1);
-        selection_control->single_selection = (1);
-        if (match_control.selection_retained[(side * 2) >> 1]) {
-            selection_control->sel_count = (1);
-            first = match_control.sel_character[(side * 2) >> 1];
-            second = match_control.sel_costume[(side * 2) >> 1];
-            code = first * 4 + second;
-            scene->players[side].fighters[0] = code;
-        } else {
-            code = selection_control->last_packed_character;
-            scene->players[side].fighters[0] = 88;
-        }
-find_initial_character:
-        if ((sint32)code < 88)
-            code &= 0xFFFFFFFC;
-        else
-            code = layout->default_packed_character;
-        for (row = 0; row < 3; ++row) {
-            for (column = 0; column < 7; ++column) {
-                if (code == selection_grid_characters[column + row * 7]) {
-                    selection_control->column = (column);
-                    selection_control->row = (row);
-                    goto initial_character_found;
-                }
+            selection_scr_load_layout(side);
+            val = game_settings.character_unlocks;
+            selection_control->available_mask = (val);
+            mode = scene->flow.mode;
+            switch (mode)
+            {
+                case 0:
+                case 6:
+                    val = match_selection_status(side);
+                    if (val == 2)
+                        selection_control->phase = (3);
+                    else if (val == 3)
+                        selection_control->phase = (11);
+                    else if ((sint32)val >= 0 && (sint32)val < 3)
+                        selection_control->phase = (8);
+                    goto initialize_single;
+                case 1:
+                    selection_control->phase = (3);
+                    goto initialize_single;
+                case 2:
+                    val = match_control.human_enabled[(side * 2) >> 1];
+                    selection_control->phase = (val ? 1 : 9);
+                    selection_control->sel_count = (0);
+                    selection_control->team_size = (4);
+                    selection_control->single_selection = (0);
+                    selection_control->team_costume = (0);
+                    count = 8;
+                    do
+                    {
+                        --count;
+                        scene->players[side].fighters[count] = 88;
+                    } while (count);
+                    code = scene->players[side].fighters[0];
+                    val = context->variant.team.team[side].total;
+                    selection_control->team_size = (val);
+                    goto find_initial_character;
+                case 3:
+                case 4:
+                case 8:
+                    val = match_control.human_enabled[(side * 2) >> 1];
+                    selection_control->phase = (val ? 3 : 10);
+                    goto initialize_single;
+                case 5:
+                    val = match_control.human_enabled[(side * 2) >> 1];
+                    selection_control->phase = (val ? 3 : 6);
+                    goto initialize_single;
+                case 7:
+                    val = match_selection_status(side);
+                    if (val == 2)
+                        selection_control->phase = (3);
+                    else if (val == 3)
+                        selection_control->phase = (14);
+                    else if ((sint32)val >= 0 && (sint32)val < 3)
+                        selection_control->phase = (8);
+                    goto initialize_single;
+                default:
+                    goto publish_selection;
             }
-        }
-        if (selection_control->column >= 7 || selection_control->row >= 3) {
-            for (row = 0; row < 3; ++row) {
-                for (column = 0; column < 7; ++column) {
-                    if (layout->default_packed_character == selection_grid_characters[column + row * 7]) {
-                        selection_control->column = column;
-                        selection_control->row = row;
+        initialize_single:
+            selection_control->sel_count = (0);
+            selection_control->team_size = (1);
+            selection_control->single_selection = (1);
+            if (match_control.selection_retained[(side * 2) >> 1])
+            {
+                selection_control->sel_count = (1);
+                first = match_control.sel_character[(side * 2) >> 1];
+                second = match_control.sel_costume[(side * 2) >> 1];
+                code = first * 4 + second;
+                scene->players[side].fighters[0] = code;
+            }
+            else
+            {
+                code = selection_control->last_packed_character;
+                scene->players[side].fighters[0] = 88;
+            }
+        find_initial_character:
+            if ((sint32)code < 88)
+                code &= 0xFFFFFFFC;
+            else
+                code = layout->default_packed_character;
+            for (row = 0; row < 3; ++row)
+            {
+                for (column = 0; column < 7; ++column)
+                {
+                    if (code == selection_grid_characters[column + row * 7])
+                    {
+                        selection_control->column = (column);
+                        selection_control->row = (row);
                         goto initial_character_found;
                     }
                 }
             }
-        }
-initial_character_found:
-        if (mode == 2) {
-            first = layout->team_mode_x;
-            second = layout->team_mode_y;
-            selection_control->team_x = (first);
-            selection_control->team_y = (second);
-        } else if (mode == 1) {
-            first = layout->single_team_x;
-            second = layout->single_team_y;
-            third = layout->result_team_x;
-            selection_control->team_x = (first);
-            selection_control->team_y = (second);
-            fourth = context->variant.result.player[side].half[1];
-            first = layout->result_team_y;
-            second = layout->idle_setting_x;
-            selection_control->team_x = (third);
-            selection_control->team_y = (first);
-            selection_control->result_target_x = (second);
-            selection_control->result_cur_x = (second);
-            selection_control->result_setting = (fourth);
-        } else if (mode == 7) {
-            first = layout->single_team_x;
-            second = layout->single_team_y;
-            third = layout->idle_setting_x;
-            selection_control->team_x = (first);
-            selection_control->team_y = (second);
-            fourth = context->variant.result.player[side].half[1];
-            first = layout->result_team_x;
-            second = layout->result_team_y;
-            selection_control->result_target_x = (third);
-            selection_control->result_cur_x = (third);
-            selection_control->team_x = (first);
-            selection_control->team_y = (second);
-            selection_control->result_setting = (fourth);
-            selection_scr_set_ball_layout(side);
-        } else {
-            first = layout->single_team_x;
-            second = layout->single_team_y;
-            selection_control->team_x = (first);
-            selection_control->team_y = (second);
-        }
-        break;
-    case 1:
-        held = pad_input.repeated[(side * 2) >> 1];
-        val = selection_control->team_size;
-        delta = ((held >> 13) & 1) - (held >> 15);
-        candidate = val + delta;
-        if (delta && candidate < 9)
-            val = candidate;
-        if (val >= 9)
-            val = 8;
-        if (!val)
-            val = 1;
-        if (selection_control->team_size != val)
-            sound_play_effect(0, 0x55F5, 0);
-        selection_control->team_size = (val);
-        buttons = pad_input.pressed[(side * 2) >> 1];
-        if (buttons & 0x8F0) {
-            selection_control->team_costume = ((buttons & 0x60) != 0);
-            sound_play_effect(0, 0x50F4, 0);
-            selection_control->phase = (2);
-        }
-        break;
-    case 2:
-    case 3:
-        column = selection_control->column;
-        held = pad_input.repeated[(side * 2) >> 1];
-        row = selection_control->row;
-        if (column >= 7)
-            column = 0;
-        if (row >= 3)
-            row = 0;
-        delta = ((held >> 13) & 1) - (held >> 15);
-        candidate = column + delta;
-        if (delta)
-            column = candidate < 7 ? candidate : 6 - column;
-        else {
-            candidate = row + ((held >> 14) & 1) - ((held >> 12) & 1);
-            if (candidate < 3)
-                row = candidate;
-        }
-        if (selection_control->column != column || selection_control->row != row)
-            sound_play_effect(0, 0x55F5, 0);
-        phase = selection_control->phase;
-        selection_control->column = (column);
-        selection_control->row = (row);
-        if (phase == 2) {
-            buttons = pad_input.pressed[(side * 2) >> 1];
-            if (buttons & 0x800) {
-                sound_play_effect(0, 0x50F4, 0);
-                goto character_confirmed;
-            }
-            if (buttons & 0x100) {
-                count = selection_control->sel_count;
-                if ((sint32)count <= 0) {
-                    selection_control->phase = (1);
-                    break;
+            if (selection_control->column >= 7 || selection_control->row >= 3)
+            {
+                for (row = 0; row < 3; ++row)
+                {
+                    for (column = 0; column < 7; ++column)
+                    {
+                        if (layout->default_packed_character == selection_grid_characters[column + row * 7])
+                        {
+                            selection_control->column = column;
+                            selection_control->row = row;
+                            goto initial_character_found;
+                        }
+                    }
                 }
-                --count;
-                slot = &scene->players[side].fighters[count];
-                code = *slot;
-                selection_control->last_packed_character = (code);
-                *slot = 88;
-                mask = selection_control->available_mask;
-                selection_control->sel_count = (count);
-                selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
-                sound_play_effect(0, 0x50F4, 0);
             }
-        }
-        buttons = pad_input.pressed[(side * 2) >> 1];
-        if (selection_scr_accept_buttons(side, buttons))
-            break;
-character_confirmed:
-        switch (scene->flow.mode) {
-        case 0:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 8:
-            selection_control->phase = (11);
+        initial_character_found:
+            if (mode == 2)
+            {
+                first = layout->team_mode_x;
+                second = layout->team_mode_y;
+                selection_control->team_x = (first);
+                selection_control->team_y = (second);
+            }
+            else if (mode == 1)
+            {
+                first = layout->single_team_x;
+                second = layout->single_team_y;
+                third = layout->result_team_x;
+                selection_control->team_x = (first);
+                selection_control->team_y = (second);
+                fourth = context->variant.result.player[side].half[1];
+                first = layout->result_team_y;
+                second = layout->idle_setting_x;
+                selection_control->team_x = (third);
+                selection_control->team_y = (first);
+                selection_control->result_target_x = (second);
+                selection_control->result_cur_x = (second);
+                selection_control->result_setting = (fourth);
+            }
+            else if (mode == 7)
+            {
+                first = layout->single_team_x;
+                second = layout->single_team_y;
+                third = layout->idle_setting_x;
+                selection_control->team_x = (first);
+                selection_control->team_y = (second);
+                fourth = context->variant.result.player[side].half[1];
+                first = layout->result_team_x;
+                second = layout->result_team_y;
+                selection_control->result_target_x = (third);
+                selection_control->result_cur_x = (third);
+                selection_control->team_x = (first);
+                selection_control->team_y = (second);
+                selection_control->result_setting = (fourth);
+                selection_scr_set_ball_layout(side);
+            }
+            else
+            {
+                first = layout->single_team_x;
+                second = layout->single_team_y;
+                selection_control->team_x = (first);
+                selection_control->team_y = (second);
+            }
             break;
         case 1:
-            selection_control->phase = (4);
+            held = pad_input.repeated[(side * 2) >> 1];
+            val = selection_control->team_size;
+            delta = ((held >> 13) & 1) - (held >> 15);
+            candidate = val + delta;
+            if (delta && candidate < 9)
+                val = candidate;
+            if (val >= 9)
+                val = 8;
+            if (!val)
+                val = 1;
+            if (selection_control->team_size != val)
+                sound_play_effect(0, 0x55F5, 0);
+            selection_control->team_size = (val);
+            buttons = pad_input.pressed[(side * 2) >> 1];
+            if (buttons & 0x8F0)
+            {
+                selection_control->team_costume = ((buttons & 0x60) != 0);
+                sound_play_effect(0, 0x50F4, 0);
+                selection_control->phase = (2);
+            }
             break;
         case 2:
-            selection_control->phase = (10);
+        case 3:
+            column = selection_control->column;
+            held = pad_input.repeated[(side * 2) >> 1];
+            row = selection_control->row;
+            if (column >= 7)
+                column = 0;
+            if (row >= 3)
+                row = 0;
+            delta = ((held >> 13) & 1) - (held >> 15);
+            candidate = column + delta;
+            if (delta)
+                column = candidate < 7 ? candidate : 6 - column;
+            else
+            {
+                candidate = row + ((held >> 14) & 1) - ((held >> 12) & 1);
+                if (candidate < 3)
+                    row = candidate;
+            }
+            if (selection_control->column != column || selection_control->row != row)
+                sound_play_effect(0, 0x55F5, 0);
+            phase = selection_control->phase;
+            selection_control->column = (column);
+            selection_control->row = (row);
+            if (phase == 2)
+            {
+                buttons = pad_input.pressed[(side * 2) >> 1];
+                if (buttons & 0x800)
+                {
+                    sound_play_effect(0, 0x50F4, 0);
+                    goto character_confirmed;
+                }
+                if (buttons & 0x100)
+                {
+                    count = selection_control->sel_count;
+                    if ((sint32)count <= 0)
+                    {
+                        selection_control->phase = (1);
+                        break;
+                    }
+                    --count;
+                    slot = &scene->players[side].fighters[count];
+                    code = *slot;
+                    selection_control->last_packed_character = (code);
+                    *slot = 88;
+                    mask = selection_control->available_mask;
+                    selection_control->sel_count = (count);
+                    selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
+                    sound_play_effect(0, 0x50F4, 0);
+                }
+            }
+            buttons = pad_input.pressed[(side * 2) >> 1];
+            if (selection_scr_accept_buttons(side, buttons))
+                break;
+        character_confirmed:
+            switch (scene->flow.mode)
+            {
+                case 0:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 8:
+                    selection_control->phase = (11);
+                    break;
+                case 1:
+                    selection_control->phase = (4);
+                    break;
+                case 2:
+                    selection_control->phase = (10);
+                    break;
+                case 7:
+                    if (match_control.session.variant.result.totals.byte[3])
+                        selection_control->phase = (14);
+                    else
+                    {
+                        match_control.session.variant.result.totals.byte[3] = (uint8)((uint32)1 << (side & 31));
+                        match_control.session.variant.result.totals.byte[0] = (uint8)side;
+                        selection_control->phase = (15);
+                    }
+                    break;
+                default:
+                    break;
+            }
+            break;
+        case 4:
+            val = layout->active_setting_x;
+            selection_control->result_target_x = (val);
+            held = pad_input.repeated[(side * 2) >> 1];
+            val = selection_control->result_setting;
+            delta = ((held >> 13) & 1) - (held >> 15);
+            if (match_control.session.mode == 7)
+                delta <<= 1;
+            if (delta)
+            {
+                if (!layout->reverse_setting)
+                    delta = 0 - delta;
+                candidate = val + delta;
+                if (candidate < 8)
+                    val = candidate;
+            }
+            if (selection_control->result_setting != val)
+                sound_play_effect(0, 0x55F5, 0);
+            selection_control->result_setting = (val);
+            buttons = pad_input.pressed[(side * 2) >> 1];
+            if (buttons & 0x100)
+            {
+                val = layout->idle_setting_x;
+                count = selection_control->sel_count;
+                selection_control->result_target_x = (val);
+                if ((sint32)count > 0)
+                {
+                    --count;
+                    slot = &scene->players[side].fighters[count];
+                    code = *slot;
+                    selection_control->last_packed_character = (code);
+                    *slot = 88;
+                    mask = selection_control->available_mask;
+                    selection_control->sel_count = (count);
+                    selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
+                    sound_play_effect(0, 0x50F4, 0);
+                }
+                selection_control->phase = (3);
+            }
+            else if (buttons & 0xF0)
+            {
+                sound_play_effect(0, 0x50F4, 0);
+                selection_control->phase = (12);
+            }
+            break;
+        case 6:
+            if (peer_control->phase == 11)
+            {
+                val = peer_control->column;
+                selection_control->column = (val);
+                val = peer_control->row;
+                selection_control->phase = (7);
+                selection_control->row = (val);
+            }
             break;
         case 7:
-            if (match_control.session.variant.result.totals.byte[3])
+            column = selection_control->column;
+            held = pad_input.repeated[(opposite * 2) >> 1];
+            row = selection_control->row;
+            if (column >= 7)
+                column = 0;
+            if (row >= 3)
+                row = 0;
+            delta = ((held >> 13) & 1) - (held >> 15);
+            candidate = column + delta;
+            if (delta)
+                column = candidate < 7 ? candidate : 6 - column;
+            else
+            {
+                candidate = row + ((held >> 14) & 1) - ((held >> 12) & 1);
+                if (candidate < 3)
+                    row = candidate;
+            }
+            if (selection_control->column != column || selection_control->row != row)
+                sound_play_effect(0, 0x55F5, 0);
+            selection_control->column = (column);
+            selection_control->row = (row);
+            buttons = pad_input.pressed[(opposite * 2) >> 1];
+            if (buttons & 0x100)
+            {
+                count = peer_control->sel_count;
+                if ((sint32)count > 0)
+                {
+                    --count;
+                    slot = &scene->players[opposite].fighters[count];
+                    code = *slot;
+                    peer_control->last_packed_character = (code);
+                    *slot = 88;
+                    mask = peer_control->available_mask;
+                    peer_control->sel_count = (count);
+                    peer_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
+                    sound_play_effect(0, 0x50F4, 0);
+                }
+                selection_control->phase = (6);
+                val = selection_phase_styles[3][0];
+                peer_control->phase = (3);
+                peer_control->cursor_style = (val);
+                val = selection_phase_styles[3][1];
+                peer_control->label_style = (val);
+                val = selection_phase_styles[3][2];
+                peer_control->team_style = (val);
+            }
+            else
+            {
+                buttons = pad_input.pressed[(opposite * 2) >> 1];
+                if (!selection_scr_accept_buttons(side, buttons))
+                    selection_control->phase = (13);
+            }
+            break;
+        case 9:
+            val = peer_control->team_size;
+            selection_control->team_size = (val);
+            goto check_join;
+        case 8:
+        check_join:
+            if (match_control.session.options.data.join_enabled && match_accept_challenger(side))
+            {
+                selection_control->phase = (0);
+                sound_play_effect(0, 0x49A1, 0);
+            }
+            else
+                complete = 1;
+            break;
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+            complete = 1;
+            break;
+        case 14:
+            if (pad_input.pressed[(side * 2) >> 1] & 0x100)
+            {
+                count = selection_control->sel_count;
+                if ((sint32)count > 0)
+                {
+                    --count;
+                    slot = &scene->players[side].fighters[count];
+                    code = *slot;
+                    selection_control->last_packed_character = (code);
+                    *slot = 88;
+                    mask = selection_control->available_mask;
+                    selection_control->sel_count = (count);
+                    selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
+                    sound_play_effect(0, 0x50F4, 0);
+                }
+                selection_control->phase = (3);
+                val = match_control.session.variant.result.totals.byte[3];
+                if (val == ((uint32)1 << (side & 31)))
+                    match_control.session.variant.result.totals.byte[3] = (uint8)0;
+            }
+            else
+                complete = 1;
+            break;
+        case 15:
+            val = ball_update_selection();
+            if (val == 1)
                 selection_control->phase = (14);
-            else {
-                match_control.session.variant.result.totals.byte[3] = (uint8)((uint32)1 << (side & 31));
-                match_control.session.variant.result.totals.byte[0] = (uint8)side;
-                selection_control->phase = (15);
+            else if (val == 0xFFFFFFFF)
+            {
+                count = selection_control->sel_count;
+                if ((sint32)count > 0)
+                {
+                    --count;
+                    slot = &scene->players[side].fighters[count];
+                    code = *slot;
+                    selection_control->last_packed_character = (code);
+                    *slot = 88;
+                    mask = selection_control->available_mask;
+                    selection_control->sel_count = (count);
+                    selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
+                    sound_play_effect(0, 0x50F4, 0);
+                }
+                selection_control->phase = (3);
+                match_control.session.variant.result.totals.byte[3] = (uint8)0;
             }
             break;
         default:
             break;
-        }
-        break;
-    case 4:
-        val = layout->active_setting_x;
-        selection_control->result_target_x = (val);
-        held = pad_input.repeated[(side * 2) >> 1];
-        val = selection_control->result_setting;
-        delta = ((held >> 13) & 1) - (held >> 15);
-        if (match_control.session.mode == 7)
-            delta <<= 1;
-        if (delta) {
-            if (!layout->reverse_setting)
-                delta = 0 - delta;
-            candidate = val + delta;
-            if (candidate < 8)
-                val = candidate;
-        }
-        if (selection_control->result_setting != val)
-            sound_play_effect(0, 0x55F5, 0);
-        selection_control->result_setting = (val);
-        buttons = pad_input.pressed[(side * 2) >> 1];
-        if (buttons & 0x100) {
-            val = layout->idle_setting_x;
-            count = selection_control->sel_count;
-            selection_control->result_target_x = (val);
-            if ((sint32)count > 0) {
-                --count;
-                slot = &scene->players[side].fighters[count];
-                code = *slot;
-                selection_control->last_packed_character = (code);
-                *slot = 88;
-                mask = selection_control->available_mask;
-                selection_control->sel_count = (count);
-                selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
-                sound_play_effect(0, 0x50F4, 0);
-            }
-            selection_control->phase = (3);
-        } else if (buttons & 0xF0) {
-            sound_play_effect(0, 0x50F4, 0);
-            selection_control->phase = (12);
-        }
-        break;
-    case 6:
-        if (peer_control->phase == 11) {
-            val = peer_control->column;
-            selection_control->column = (val);
-            val = peer_control->row;
-            selection_control->phase = (7);
-            selection_control->row = (val);
-        }
-        break;
-    case 7:
-        column = selection_control->column;
-        held = pad_input.repeated[(opposite * 2) >> 1];
-        row = selection_control->row;
-        if (column >= 7)
-            column = 0;
-        if (row >= 3)
-            row = 0;
-        delta = ((held >> 13) & 1) - (held >> 15);
-        candidate = column + delta;
-        if (delta)
-            column = candidate < 7 ? candidate : 6 - column;
-        else {
-            candidate = row + ((held >> 14) & 1) - ((held >> 12) & 1);
-            if (candidate < 3)
-                row = candidate;
-        }
-        if (selection_control->column != column || selection_control->row != row)
-            sound_play_effect(0, 0x55F5, 0);
-        selection_control->column = (column);
-        selection_control->row = (row);
-        buttons = pad_input.pressed[(opposite * 2) >> 1];
-        if (buttons & 0x100) {
-            count = peer_control->sel_count;
-            if ((sint32)count > 0) {
-                --count;
-                slot = &scene->players[opposite].fighters[count];
-                code = *slot;
-                peer_control->last_packed_character = (code);
-                *slot = 88;
-                mask = peer_control->available_mask;
-                peer_control->sel_count = (count);
-                peer_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
-                sound_play_effect(0, 0x50F4, 0);
-            }
-            selection_control->phase = (6);
-            val = selection_phase_styles[3][0];
-            peer_control->phase = (3);
-            peer_control->cursor_style = (val);
-            val = selection_phase_styles[3][1];
-            peer_control->label_style = (val);
-            val = selection_phase_styles[3][2];
-            peer_control->team_style = (val);
-        } else {
-            buttons = pad_input.pressed[(opposite * 2) >> 1];
-            if (!selection_scr_accept_buttons(side, buttons))
-                selection_control->phase = (13);
-        }
-        break;
-    case 9:
-        val = peer_control->team_size;
-        selection_control->team_size = (val);
-        goto check_join;
-    case 8:
-check_join:
-        if (match_control.session.options.data.join_enabled && match_accept_challenger(side)) {
-            selection_control->phase = (0);
-            sound_play_effect(0, 0x49A1, 0);
-        } else
-            complete = 1;
-        break;
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-        complete = 1;
-        break;
-    case 14:
-        if (pad_input.pressed[(side * 2) >> 1] & 0x100) {
-            count = selection_control->sel_count;
-            if ((sint32)count > 0) {
-                --count;
-                slot = &scene->players[side].fighters[count];
-                code = *slot;
-                selection_control->last_packed_character = (code);
-                *slot = 88;
-                mask = selection_control->available_mask;
-                selection_control->sel_count = (count);
-                selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
-                sound_play_effect(0, 0x50F4, 0);
-            }
-            selection_control->phase = (3);
-            val = match_control.session.variant.result.totals.byte[3];
-            if (val == ((uint32)1 << (side & 31)))
-                match_control.session.variant.result.totals.byte[3] = (uint8)0;
-        } else
-            complete = 1;
-        break;
-    case 15:
-        val = ball_update_selection();
-        if (val == 1)
-            selection_control->phase = (14);
-        else if (val == 0xFFFFFFFF) {
-            count = selection_control->sel_count;
-            if ((sint32)count > 0) {
-                --count;
-                slot = &scene->players[side].fighters[count];
-                code = *slot;
-                selection_control->last_packed_character = (code);
-                *slot = 88;
-                mask = selection_control->available_mask;
-                selection_control->sel_count = (count);
-                selection_control->available_mask = (mask | ((uint32)1 << (((sint32)code >> 2) & 31)));
-                sound_play_effect(0, 0x50F4, 0);
-            }
-            selection_control->phase = (3);
-            match_control.session.variant.result.totals.byte[3] = (uint8)0;
-        }
-        break;
-    default:
-        break;
     }
 publish_selection:
     phase = selection_control->phase;
@@ -1169,10 +987,10 @@ static uint32 selection_scr_draw_cursors(void)
     ordering = graphics_ui_ordering_entry(12);
     packet = work_memory.packet_cursor;
     for (idx = 0; idx < 4; ++idx)
-        packet = graphics_append_native_draw_area(ordering + idx, packet,
-            &render_viewport);
+        packet = graphics_append_native_draw_area(ordering + idx, packet, &render_viewport);
     pulse = graphics_triangle_wave(frame_clock.sampled_tick << 4);
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         selection_control = &scene->players[side];
         layout = &scene->players[side].layout;
         row = selection_control->row;
@@ -1182,46 +1000,51 @@ static uint32 selection_scr_draw_cursors(void)
         x = selection_grid_pos[cell][0];
         y = selection_grid_pos[cell][1];
         /* The caller supplies styles 0 through 4 from the phase table */
-        switch (style) {
-        case 0:
-            continue;
-        case 1:
-            flags = layout->cursor_flags | 0x10;
-            goto pulse_cursor;
-        case 3:
-            flags = 0x93;
-pulse_cursor:
-            color = graphics_scale_rgb(0xFFFFFF, pulse);
-            row = selection_control->row;
-            column = selection_control->column;
-            cell = column + row * 7;
-            code = selection_grid_characters[cell];
-            ordering_grp = 2;
-            mask = selection_control->available_mask;
-            mask &= (uint32)1 << ((code >> 2) & 31);
-            if (!mask) {
-                mask = game_settings.character_unlocks;
-                code = mask & ((uint32)1 << ((code >> 2) & 31)) ? 89 : 88;
-            }
-            if ((sint32)code >= 88)
-                flags = 0x90;
-            break;
-        case 2:
-            flags = layout->cursor_flags;
-            color = 0x808080;
-            ordering_grp = 0;
-            break;
-        case 4:
-            flags = 0x83;
-            color = 0x808080;
-            ordering_grp = 0;
-            break;
+        switch (style)
+        {
+            case 0:
+                continue;
+            case 1:
+                flags = layout->cursor_flags | 0x10;
+                goto pulse_cursor;
+            case 3:
+                flags = 0x93;
+            pulse_cursor:
+                color = graphics_scale_rgb(0xFFFFFF, pulse);
+                row = selection_control->row;
+                column = selection_control->column;
+                cell = column + row * 7;
+                code = selection_grid_characters[cell];
+                ordering_grp = 2;
+                mask = selection_control->available_mask;
+                mask &= (uint32)1 << ((code >> 2) & 31);
+                if (!mask)
+                {
+                    mask = game_settings.character_unlocks;
+                    code = mask & ((uint32)1 << ((code >> 2) & 31)) ? 89 : 88;
+                }
+                if ((sint32)code >= 88)
+                    flags = 0x90;
+                break;
+            case 2:
+                flags = layout->cursor_flags;
+                color = 0x808080;
+                ordering_grp = 0;
+                break;
+            case 4:
+                flags = 0x83;
+                color = 0x808080;
+                ordering_grp = 0;
+                break;
         }
         style = selection_control->cursor_style;
-        if (style - 3 < 2) {
+        if (style - 3 < 2)
+        {
             offset = layout->confirmed_cursor_x_offset;
             uv = layout->confirmed_uv;
-        } else {
+        }
+        else
+        {
             offset = layout->cursor_x_offset;
             uv = layout->cursor_uv;
         }
@@ -1232,7 +1055,8 @@ pulse_cursor:
         rect.y = (sint16)y;
         rect.w = 18;
         rect.h = 64;
-        for (idx = 0; idx < 2; ++idx) {
+        for (idx = 0; idx < 2; ++idx)
+        {
             entry = ordering + ordering_grp;
             if (idx == side)
                 entry += 1;
@@ -1254,8 +1078,7 @@ static uint32 selection_scr_append_label_backdrop(uint32 *ordering, uint32 packe
     tex = (selection_label_cluts[pal] << 16) | 0xA8DC;
     right = (x + width) & 0xFFFF;
     left = x & 0xFFFF;
-    return graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top,
-        left | bottom, right | bottom, tex, 0xDA8DE, 0xB2DEB2DC);
+    return graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, tex, 0xDA8DE, 0xB2DEB2DC);
 }
 
 static uint32 selection_scr_draw_player_labels(void)
@@ -1288,125 +1111,138 @@ static uint32 selection_scr_draw_player_labels(void)
     const uint8 *native_text = NULL;
 
     FUNCTION_MARKER(0x80054694, "SLUS_004.02");
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         selection_control = &scene->players[side];
         layout = &scene->players[side].layout;
         x = layout->label_x;
         style = selection_control->label_style;
         y = layout->label_y;
-        switch (style) {
-        case 1:
-            x = selection_control->team_x + 8;
-            base_y = selection_control->team_y;
-            sel = selection_control->team_size - 1;
-            y = base_y + 24;
-            tail = text_copy_to_buffer(text_buffer, text_format_prefix);
-            tail[1] = 0;
-            for (idx = 0; idx < 8; ++idx) {
-                color = 10;
-                if (sel == idx) {
-                    packet = work_memory.packet_cursor;
-                    ordering = graphics_ui_ordering_entry(28);
-                    packet = graphics_append_native_three_word_packet(ordering, packet, 0x600000FF,
-                        ((x - 2) & 0xFFFF) | ((base_y + 52) << 16), 0x00040011);
-                    frame = frame_clock.sampled_tick;
-                    work_memory.packet_cursor = packet;
-                    color = frame & 2 ? 1 : 6;
-                }
-                tail[0] = (idx + '1');
-                text_render_native(text_buffer, color, 1, x, y);
-                x += 16;
-            }
-            x = selection_control->team_x;
-            base_y = selection_control->team_y;
-            count = selection_control->team_size;
-            native_text = count < 2 ? selection_text_80022944 : selection_text_8002294c;
-            count = selection_control->team_size;
-            text_render_native_strings(selection_text_80022954, 5, 1, x + 12, base_y + 72, count, native_text);
-            break;
-        case 2:
-            row = selection_control->row;
-            column = selection_control->column;
-            code = selection_grid_characters[column + row * 7];
-            mask = (uint32)1 << ((code >> 2) & 31);
-            if (!(selection_control->available_mask & mask))
-                code = game_settings.character_unlocks & mask ? 89 : 88;
-            goto draw_character_name;
-        case 3:
-            sel = selection_control->sel_count;
-            count = selection_control->team_size;
-            if (sel < count) {
-                if ((sint32)sel > 0)
-                    --sel;
-            } else
-                sel = count - 1;
-            code = scene->players[side].fighters[sel];
-draw_character_name:
-            tail = text_copy_to_buffer(text_buffer, text_format_prefix);
-            if ((sint32)code < 88) {
-                has_character = 1;
-                native_text = actor_get_character_rec_by_key(code)->name.native;
-                color = 6;
-            } else if (code == 88) {
-                has_character = 0;
-                native_text = selection_text_8002292c;
-                color = 9;
-            } else {
-                has_character = 0;
-                native_text = selection_text_80022938;
-                color = 5;
-            }
-            text_copy_to_buffer(tail, native_text);
-            width = (uint32)strlen((const char *)tail) * 13;
-            x -= (uint32)((sint32)width >> 1);
-            text_render_native(text_buffer, color, 1, x, y);
-            if (has_character) {
-                ordering = graphics_ui_ordering_entry(0);
-                packet = work_memory.packet_cursor;
-                packet = selection_scr_append_label_backdrop(ordering, packet, x - 4, y + 18, width + 10, code & 3);
-                work_memory.packet_cursor = packet;
-            }
-            break;
-        case 4:
-            scr_draw_pad_prompt(side, x, y + 4, 10);
-            break;
-        case 5:
-            mode = scene->flow.mode;
-            /* The selection constructor supplies game modes 0 through 8 */
-            switch (mode) {
-            case 0:
+        switch (style)
+        {
             case 1:
-            case 2:
-            case 6:
-            case 7:
-                native_text = selection_text_800229a4;
+                x = selection_control->team_x + 8;
+                base_y = selection_control->team_y;
+                sel = selection_control->team_size - 1;
+                y = base_y + 24;
+                tail = text_copy_to_buffer(text_buffer, text_format_prefix);
+                tail[1] = 0;
+                for (idx = 0; idx < 8; ++idx)
+                {
+                    color = 10;
+                    if (sel == idx)
+                    {
+                        packet = work_memory.packet_cursor;
+                        ordering = graphics_ui_ordering_entry(28);
+                        packet = graphics_append_native_three_word_packet(ordering, packet, 0x600000FF, ((x - 2) & 0xFFFF) | ((base_y + 52) << 16), 0x00040011);
+                        frame = frame_clock.sampled_tick;
+                        work_memory.packet_cursor = packet;
+                        color = frame & 2 ? 1 : 6;
+                    }
+                    tail[0] = (idx + '1');
+                    text_render_native(text_buffer, color, 1, x, y);
+                    x += 16;
+                }
+                x = selection_control->team_x;
+                base_y = selection_control->team_y;
+                count = selection_control->team_size;
+                native_text = count < 2 ? selection_text_80022944 : selection_text_8002294c;
+                count = selection_control->team_size;
+                text_render_native_strings(selection_text_80022954, 5, 1, x + 12, base_y + 72, count, native_text);
                 break;
+            case 2:
+                row = selection_control->row;
+                column = selection_control->column;
+                code = selection_grid_characters[column + row * 7];
+                mask = (uint32)1 << ((code >> 2) & 31);
+                if (!(selection_control->available_mask & mask))
+                    code = game_settings.character_unlocks & mask ? 89 : 88;
+                goto draw_character_name;
             case 3:
-                native_text = selection_text_8002296c;
+                sel = selection_control->sel_count;
+                count = selection_control->team_size;
+                if (sel < count)
+                {
+                    if ((sint32)sel > 0)
+                        --sel;
+                }
+                else
+                    sel = count - 1;
+                code = scene->players[side].fighters[sel];
+            draw_character_name:
+                tail = text_copy_to_buffer(text_buffer, text_format_prefix);
+                if ((sint32)code < 88)
+                {
+                    has_character = 1;
+                    native_text = actor_get_character_rec_by_key(code)->name.native;
+                    color = 6;
+                }
+                else if (code == 88)
+                {
+                    has_character = 0;
+                    native_text = selection_text_8002292c;
+                    color = 9;
+                }
+                else
+                {
+                    has_character = 0;
+                    native_text = selection_text_80022938;
+                    color = 5;
+                }
+                text_copy_to_buffer(tail, native_text);
+                width = (uint32)strlen((const char *)tail) * 13;
+                x -= (uint32)((sint32)width >> 1);
+                text_render_native(text_buffer, color, 1, x, y);
+                if (has_character)
+                {
+                    ordering = graphics_ui_ordering_entry(0);
+                    packet = work_memory.packet_cursor;
+                    packet = selection_scr_append_label_backdrop(ordering, packet, x - 4, y + 18, width + 10, code & 3);
+                    work_memory.packet_cursor = packet;
+                }
                 break;
             case 4:
-                native_text = selection_text_8002297c;
+                scr_draw_pad_prompt(side, x, y + 4, 10);
                 break;
             case 5:
-                native_text = selection_text_80022988;
-                break;
-            case 8:
-                native_text = selection_text_80022994;
-                break;
-            }
-            width = (uint32)strlen((const char *)native_text) * 13;
-            x -= (uint32)((sint32)width >> 1);
-            right = x + width;
-            if ((sint32)x < 8) {
-                x = 8;
+                mode = scene->flow.mode;
+                /* The selection constructor supplies game modes 0 through 8 */
+                switch (mode)
+                {
+                    case 0:
+                    case 1:
+                    case 2:
+                    case 6:
+                    case 7:
+                        native_text = selection_text_800229a4;
+                        break;
+                    case 3:
+                        native_text = selection_text_8002296c;
+                        break;
+                    case 4:
+                        native_text = selection_text_8002297c;
+                        break;
+                    case 5:
+                        native_text = selection_text_80022988;
+                        break;
+                    case 8:
+                        native_text = selection_text_80022994;
+                        break;
+                }
+                width = (uint32)strlen((const char *)native_text) * 13;
+                x -= (uint32)((sint32)width >> 1);
                 right = x + width;
-            }
-            if ((sint32)right >= 361)
-                x = 360 - width;
-            text_render_native_strings(selection_text_800229b4, 5, 1, x, y, native_text);
-            break;
-        default:
-            break;
+                if ((sint32)x < 8)
+                {
+                    x = 8;
+                    right = x + width;
+                }
+                if ((sint32)right >= 361)
+                    x = 360 - width;
+                text_render_native_strings(selection_text_800229b4, 5, 1, x, y, native_text);
+                break;
+            default:
+                break;
         }
     }
     return 0;
@@ -1532,11 +1368,13 @@ static uint32 selection_scr_draw_background(void)
     packet = work_memory.packet_cursor;
     mode = scene->flow.mode;
     color = selection_theme_colors[mode][1];
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         quad = &selection_translucent_border[idx];
         for (corner = 0; corner < 4; ++corner)
             colors[corner] = quad->colors[corner];
-        for (corner = 0; corner < 4; ++corner) {
+        for (corner = 0; corner < 4; ++corner)
+        {
             if (colors[corner] == 0xFFFFFFFF)
                 colors[corner] = color;
         }
@@ -1545,79 +1383,87 @@ static uint32 selection_scr_draw_background(void)
         xy1 = quad->packed_xy[1];
         xy2 = quad->packed_xy[2];
         xy3 = quad->packed_xy[3];
-        packet = graphics_append_native_gouraud_quad(ordering, packet, colors[0], colors[1], colors[2], colors[3],
-            xy0, xy1, xy2, xy3);
+        packet = graphics_append_native_gouraud_quad(ordering, packet, colors[0], colors[1], colors[2], colors[3], xy0, xy1, xy2, xy3);
     }
     packet = graphics_append_native_draw_mode(ordering, packet, 32);
     val = scene->flow.background_scroll + 383;
     scroll = ((sint32)val % 384);
     start = scroll - 384;
     scene->flow.background_scroll = scroll;
-    for (idx = 0; idx < 7; ++idx) {
+    hd_ui_translate(0.0f, 0.0f, 1.0f, 0.0f);
+    for (idx = 0; idx < 7; ++idx)
+    {
         x = start;
         tex = selection_background_tiles[idx];
         v = (tex >> 8) & 0xFF;
-        if ((sint32)start < 368) {
+        if ((sint32)start < 368)
+        {
             u = tex & 0xFF;
             top_v = v << 8;
             right_u = (u + 24) & 0xFF;
-            do {
-                if ((sint32)x >= -47) {
+            do
+            {
+                if ((sint32)x >= -47)
+                {
                     right_x = (x + 48) & 0xFFFF;
                     bottom_v = ((v + 40) & 0xFF) << 8;
-                    packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-                        (x & 0xFFFF) | 0x005F0000, right_x | 0x005F0000,
-                        (x & 0xFFFF) | 0x00AF0000, right_x | 0x00AF0000,
-                        u | top_v | (tex & 0xFFFF0000), right_u | top_v | 0x006E0000,
-                        u | bottom_v | ((right_u | bottom_v) << 16));
+                    hd_ui_backdrop_region((uint16)(u | top_v), 24, 40, 0);
+                    packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, (x & 0xFFFF) | 0x005F0000, right_x | 0x005F0000, (x & 0xFFFF) | 0x00AF0000, right_x | 0x00AF0000, u | top_v | (tex & 0xFFFF0000), right_u | top_v | 0x006E0000, u | bottom_v | ((right_u | bottom_v) << 16));
                 }
                 x += 384;
             } while ((sint32)x < 368);
         }
         start += 48;
     }
+    hd_ui_backdrop_end();
     val = scene->flow.label_scroll + 834;
     work_memory.packet_cursor = packet;
     scroll = val % 836;
     x = scroll - 836;
     scene->flow.label_scroll = scroll;
-    while ((sint32)x < 368) {
+    hd_ui_translate(0.0f, 0.0f, 2.0f, 0.0f);
+    while ((sint32)x < 368)
+    {
         text_render_native_strings(selection_marquee_format, (uint32)0, (uint32)6, (uint32)2, x, (uint32)203, selection_marquee_text);
         x += 836;
     }
+    hd_ui_translate(0.0f, 0.0f, 0.0f, 0.0f);
     mode = scene->flow.mode;
     packet = work_memory.packet_cursor;
     color = selection_theme_colors[mode][0];
-    switch (mode) {
-    case 0:
-    case 3:
-    case 4:
-    case 6:
-        packet = selection_scr_draw_standard_shading(ordering, packet);
-        break;
-    case 1:
-        packet = selection_scr_draw_versus_shading(ordering, packet);
-        break;
-    case 2:
-        packet = selection_scr_draw_team_panels(ordering, packet);
-        break;
-    case 5:
-        packet = training_draw_selection_shading(ordering, packet);
-        break;
-    case 7:
-        packet = ball_draw_selection_panel(ordering, packet);
-        break;
-    case 8:
-        packet = force_draw_selection_shading(ordering, packet);
-        break;
-    default:
-        break;
+    switch (mode)
+    {
+        case 0:
+        case 3:
+        case 4:
+        case 6:
+            packet = selection_scr_draw_standard_shading(ordering, packet);
+            break;
+        case 1:
+            packet = selection_scr_draw_versus_shading(ordering, packet);
+            break;
+        case 2:
+            packet = selection_scr_draw_team_panels(ordering, packet);
+            break;
+        case 5:
+            packet = training_draw_selection_shading(ordering, packet);
+            break;
+        case 7:
+            packet = ball_draw_selection_panel(ordering, packet);
+            break;
+        case 8:
+            packet = force_draw_selection_shading(ordering, packet);
+            break;
+        default:
+            break;
     }
-    for (idx = 0; idx < 4; ++idx) {
+    for (idx = 0; idx < 4; ++idx)
+    {
         quad = &selection_opaque_border[idx];
         for (corner = 0; corner < 4; ++corner)
             colors[corner] = quad->colors[corner];
-        for (corner = 0; corner < 4; ++corner) {
+        for (corner = 0; corner < 4; ++corner)
+        {
             if (colors[corner] == 0xFFFFFFFF)
                 colors[corner] = color;
         }
@@ -1626,10 +1472,9 @@ static uint32 selection_scr_draw_background(void)
         xy1 = quad->packed_xy[1];
         xy2 = quad->packed_xy[2];
         xy3 = quad->packed_xy[3];
-        packet = graphics_append_native_gouraud_quad(ordering, packet, colors[0], colors[1], colors[2], colors[3],
-            xy0, xy1, xy2, xy3);
+        packet = graphics_append_native_gouraud_quad(ordering, packet, colors[0], colors[1], colors[2], colors[3], xy0, xy1, xy2, xy3);
     }
-    packet = graphics_append_native_three_word_packet(ordering, packet, 0x60000000, 0, 0x01E00170);
+    packet = scr_append_opaque_backdrop(ordering, packet, 0);
     work_memory.packet_cursor = packet;
     return packet;
 }
@@ -1655,52 +1500,55 @@ uint32 selection_scr_update(void)
 
     FUNCTION_MARKER(0x80055590, "SLUS_004.02");
     phase = (sint16)game_flow.phase;
-    if (phase && !scene->flow.fade_mode && game_flow_poll_frontend_reset()) {
+    if (phase && !scene->flow.fade_mode && game_flow_poll_frontend_reset())
+    {
         return 1;
     }
     phase = (sint16)game_flow.phase;
-    switch (phase) {
-    case 0:
-        val = frame_clock_set_manual(0);
-        game_flow.phase = (uint16)1;
-        return val;
-    case 1:
-        mode = context->mode;
-        scene->flow.fade_mode = 1;
-        scene->flow.fade_level = 0;
-        scene->flow.idle_ticks = 0;
-        scene->flow.background_scroll = 0;
-        scene->flow.label_scroll = 0;
-        scene->flow.mode = mode;
-        for (side = 0; side < 2; ++side) {
-            selection_control = &scene->players[side];
-            selection_control->phase = (0);
-            selection_control->side = (side);
-            val = game_settings.cursor[side];
-            selection_control->last_packed_character = (val);
-            selection_scr_update_player(context, side);
-        }
-        if (context->mode == 7)
-            ball_init_selection_view();
-        music_play(1, 0);
-        sound_stop_unreserved_voices(0);
-        game_flow.phase = (uint16)2;
-        break;
-    case 2:
-        first = selection_scr_update_player(context, 0);
-        second = selection_scr_update_player(context, 1);
-        if (first & second)
-            game_flow.phase = (uint16)3;
-        break;
-    case 3:
-        selection_scr_publish(context);
-        first = context->selection_layout;
-        second = context->selection_phase;
-        game_flow.scr = (uint16)first;
-        game_flow.phase = (uint16)second;
-        break;
-    default:
-        break;
+    switch (phase)
+    {
+        case 0:
+            val = frame_clock_set_manual(0);
+            game_flow.phase = (uint16)1;
+            return val;
+        case 1:
+            mode = context->mode;
+            scene->flow.fade_mode = 1;
+            scene->flow.fade_level = 0;
+            scene->flow.idle_ticks = 0;
+            scene->flow.background_scroll = 0;
+            scene->flow.label_scroll = 0;
+            scene->flow.mode = mode;
+            for (side = 0; side < 2; ++side)
+            {
+                selection_control = &scene->players[side];
+                selection_control->phase = (0);
+                selection_control->side = (side);
+                val = game_settings.cursor[side];
+                selection_control->last_packed_character = (val);
+                selection_scr_update_player(context, side);
+            }
+            if (context->mode == 7)
+                ball_init_selection_view();
+            music_play(1, 0);
+            sound_stop_unreserved_voices(0);
+            game_flow.phase = (uint16)2;
+            break;
+        case 2:
+            first = selection_scr_update_player(context, 0);
+            second = selection_scr_update_player(context, 1);
+            if (first & second)
+                game_flow.phase = (uint16)3;
+            break;
+        case 3:
+            selection_scr_publish(context);
+            first = context->selection_layout;
+            second = context->selection_phase;
+            game_flow.scr = (uint16)first;
+            game_flow.phase = (uint16)second;
+            break;
+        default:
+            break;
     }
     bank = frame_clock.draw_bank;
     saved_packet = work_memory.packet_cursor;
@@ -1710,7 +1558,8 @@ uint32 selection_scr_update(void)
     work_memory.ui_packet_bank = &packet_bank;
     packet = 0;
     work_memory.packet_cursor = 0;
-    if (val == 1) {
+    if (val == 1)
+    {
         ordering = graphics_ui_ordering_entry(0);
         fade = scene->flow.fade_level;
         packet = scr_append_fade(ordering + 7, packet, fade);
@@ -1721,25 +1570,26 @@ uint32 selection_scr_update(void)
         scene->flow.fade_level = fade;
     }
     mode = scene->flow.mode;
-    switch (mode) {
-    case 0:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 8:
-        text_render_native(selection_versus_format, (uint32)7, (uint32)2, (uint32)161, (uint32)348);
-        break;
-    case 1:
-        selection_scr_draw_result_options();
-        selection_scr_draw_versus_scores(context);
-        break;
-    case 7:
-        ball_draw_selection();
-        break;
-    default:
-        break;
+    switch (mode)
+    {
+        case 0:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 8:
+            text_render_native(selection_versus_format, (uint32)7, (uint32)2, (uint32)161, (uint32)348);
+            break;
+        case 1:
+            selection_scr_draw_result_options();
+            selection_scr_draw_versus_scores(context);
+            break;
+        case 7:
+            ball_draw_selection();
+            break;
+        default:
+            break;
     }
     selection_scr_draw_teams();
     selection_scr_draw_cursors();
@@ -1773,18 +1623,23 @@ static uint32 selection_scr_draw_result_options(void)
     FUNCTION_MARKER(0x800B2D3C, "SLUS_004.02-BNS-logical-00");
     ordering = graphics_ui_ordering_entry(28);
     packet = work_memory.packet_cursor;
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         rec_control = &scene->players[side];
         rec_layout = &scene->players[side].layout;
         pos = rec_control->result_cur_x;
         target = rec_control->result_target_x;
-        if (pos != target) {
-            if ((sint32)target < (sint32)pos) {
+        if (pos != target)
+        {
+            if ((sint32)target < (sint32)pos)
+            {
                 if ((sint32)(pos - target) < 24)
                     pos = target;
                 else
                     pos -= 24;
-            } else {
+            }
+            else
+            {
                 if ((sint32)(target - pos) < 24)
                     pos = target;
                 else
@@ -1796,12 +1651,12 @@ static uint32 selection_scr_draw_result_options(void)
         x = rec_layout->reverse_setting;
         rec_control->result_cur_x = (pos);
         sel = scene->players[side].phase == 4;
-        packet = selection_scr_draw_result_setting(ordering, packet,
-            pos, y, x, type, sel);
+        packet = selection_scr_draw_result_setting(ordering, packet, pos, y, x, type, sel);
     }
     work_memory.packet_cursor = packet;
     suffix = text_copy_to_buffer(text_buffer, text_format_prefix);
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         rec_control = &scene->players[side];
         rec_layout = &scene->players[side].layout;
         x = (sint16)rec_layout->setting_prefix_x;
@@ -1830,11 +1685,11 @@ static uint32 selection_scr_draw_team_panels(uint32 *ordering, uint32 packet)
     uint32 y;
 
     FUNCTION_MARKER(0x800B31B4, "SLUS_004.02-BNS-logical-00");
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         y = scene->players[side].team_y;
         x = (uint16)scene->players[side].team_x;
-        packet = graphics_append_native_three_word_packet(ordering, packet, 0x62000000,
-            x | (y << 16), 0x00800090);
+        packet = graphics_append_native_three_word_packet(ordering, packet, 0x62000000, x | (y << 16), 0x00800090);
     }
     return graphics_append_native_draw_mode(ordering, packet, 0);
 }
@@ -1871,8 +1726,8 @@ static void selection_scr_load_layout(uint32 side)
     SELECTION_SCENE_STATE *scene = work_resource_scene_views().selection;
     SELECTION_LAYOUT *layout = &scene->players[side].layout;
     uint32 field;
-    uint32 *words[4] = { &layout->cursor_flags, &layout->cursor_uv, &layout->confirmed_uv, &layout->default_packed_character };
-    uint16 *coords[18] = { &layout->cursor_x_offset, &layout->confirmed_cursor_x_offset, &layout->label_x, &layout->label_y, &layout->single_team_x, &layout->single_team_y, &layout->result_team_x, &layout->result_team_y, &layout->reverse_setting, &layout->active_setting_x, &layout->idle_setting_x, &layout->setting_panel_y, &layout->setting_prefix_x, &layout->setting_prefix_y, &layout->setting_name_x, &layout->setting_name_y, &layout->team_mode_x, &layout->team_mode_y };
+    uint32 *words[4] = {&layout->cursor_flags, &layout->cursor_uv, &layout->confirmed_uv, &layout->default_packed_character};
+    uint16 *coords[18] = {&layout->cursor_x_offset, &layout->confirmed_cursor_x_offset, &layout->label_x, &layout->label_y, &layout->single_team_x, &layout->single_team_y, &layout->result_team_x, &layout->result_team_y, &layout->reverse_setting, &layout->active_setting_x, &layout->idle_setting_x, &layout->setting_panel_y, &layout->setting_prefix_x, &layout->setting_prefix_y, &layout->setting_name_x, &layout->setting_name_y, &layout->team_mode_x, &layout->team_mode_y};
     FUNCTION_MARKER(0x8004CCF4, "SLUS_004.02");
     for (field = 0; field < 4; ++field)
         *words[field] = selection_layout_words[side][field];
@@ -1881,10 +1736,10 @@ static void selection_scr_load_layout(uint32 side)
 }
 
 static const uint32 selection_overlay_portrait_sections[4][3] = {
-    { 0x0000001E, 0x000000A2, 0x0000003C },
-    { 0x0000001E, 0x000000B0, 0x0000002E },
-    { 0x00000000, 0x000000C0, 0x0000003C },
-    { 0x00000000, 0x000000CE, 0x0000002E },
+    {0x0000001E, 0x000000A2, 0x0000003C},
+    {0x0000001E, 0x000000B0, 0x0000002E},
+    {0x00000000, 0x000000C0, 0x0000003C},
+    {0x00000000, 0x000000CE, 0x0000002E},
 };
 
 static const uint32 selection_overlay_portrait_shades[4] = {
@@ -1895,27 +1750,11 @@ static const uint32 selection_overlay_portrait_shades[4] = {
 };
 
 static const uint8 selection_overlay_background_rows[8][8] = {
-    { 1, 1, 1, 1, 1, 1, 1, 1 },
-    { 1, 1, 1, 1, 1, 1, 1, 1 },
-    { 0, 4, 5, 5, 5, 5, 5, 5 },
-    { 8, 8, 8, 0, 2, 3, 3, 3 },
-    { 6, 6, 6, 6, 6, 6, 6, 6 },
-    { 7, 7, 7, 7, 7, 7, 7, 7 },
-    { 7, 7, 7, 7, 7, 7, 7, 7 },
-    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {0, 4, 5, 5, 5, 5, 5, 5}, {8, 8, 8, 0, 2, 3, 3, 3}, {6, 6, 6, 6, 6, 6, 6, 6}, {7, 7, 7, 7, 7, 7, 7, 7}, {7, 7, 7, 7, 7, 7, 7, 7}, {0, 0, 0, 0, 0, 0, 0, 0},
 };
 
 static const uint32 selection_overlay_background_texs[10] = {
-    0x7CE00000,
-    0x7CE10030,
-    0x7CE20060,
-    0x7CE30090,
-    0x7CE400C0,
-    0x7CE54000,
-    0x7CE64030,
-    0x7CE74060,
-    0x7CE84090,
-    0x7CE940C0,
+    0x7CE00000, 0x7CE10030, 0x7CE20060, 0x7CE30090, 0x7CE400C0, 0x7CE54000, 0x7CE64030, 0x7CE74060, 0x7CE84090, 0x7CE940C0,
 };
 
 typedef struct SELECTION_DECORATION
@@ -1932,42 +1771,42 @@ typedef struct SELECTION_DECORATION
 
 static const SELECTION_DECORATION selection_overlay_decorations[2][17] = {
     {
-        { 0, 0, 0, 12, 86, 560, 0, 31776 },
-        { 0, 0, 244, 6, 78, 564, 0, 31776 },
-        { 0, 0, 322, 184, 34, 512, 171, 31781 },
-        { 0, 23, 320, 144, 31, 512, 0, 31778 },
-        { 0, 0, 340, 24, 62, 512, 31, 31779 },
-        { 0, 24, 356, 160, 8, 518, 47, 31779 },
-        { 0, 0, 404, 12, 76, 512, 95, 31780 },
-        { 0, 12, 440, 172, 40, 515, 131, 31780 },
-        { 0, 356, 0, 12, 86, 624, 0, 31776 },
-        { 0, 362, 244, 6, 78, 628, 0, 31776 },
-        { 0, 184, 322, 184, 34, 576, 171, 31845 },
-        { 0, 199, 320, 144, 31, 576, 0, 31842 },
-        { 0, 344, 340, 24, 62, 616, 31, 31843 },
-        { 0, 184, 356, 160, 8, 576, 47, 31843 },
-        { 0, 356, 404, 12, 76, 619, 95, 31844 },
-        { 0, 184, 440, 172, 40, 576, 131, 31844 },
-        { 65535, 0, 0, 0, 0, 0, 0, 0 },
+        {0, 0, 0, 12, 86, 560, 0, 31776},
+        {0, 0, 244, 6, 78, 564, 0, 31776},
+        {0, 0, 322, 184, 34, 512, 171, 31781},
+        {0, 23, 320, 144, 31, 512, 0, 31778},
+        {0, 0, 340, 24, 62, 512, 31, 31779},
+        {0, 24, 356, 160, 8, 518, 47, 31779},
+        {0, 0, 404, 12, 76, 512, 95, 31780},
+        {0, 12, 440, 172, 40, 515, 131, 31780},
+        {0, 356, 0, 12, 86, 624, 0, 31776},
+        {0, 362, 244, 6, 78, 628, 0, 31776},
+        {0, 184, 322, 184, 34, 576, 171, 31845},
+        {0, 199, 320, 144, 31, 576, 0, 31842},
+        {0, 344, 340, 24, 62, 616, 31, 31843},
+        {0, 184, 356, 160, 8, 576, 47, 31843},
+        {0, 356, 404, 12, 76, 619, 95, 31844},
+        {0, 184, 440, 172, 40, 576, 131, 31844},
+        {65535, 0, 0, 0, 0, 0, 0, 0},
     },
     {
-        { 0, 0, 0, 12, 86, 568, 0, 31777 },
-        { 0, 0, 210, 6, 78, 572, 0, 31777 },
-        { 0, 0, 288, 184, 34, 512, 205, 31782 },
-        { 0, 23, 286, 144, 31, 512, 0, 31778 },
-        { 0, 0, 306, 24, 62, 512, 31, 31779 },
-        { 0, 24, 322, 160, 8, 518, 47, 31779 },
-        { 0, 0, 424, 12, 76, 512, 95, 31780 },
-        { 0, 12, 460, 172, 40, 515, 131, 31780 },
-        { 0, 356, 0, 12, 86, 632, 0, 31777 },
-        { 0, 362, 210, 6, 78, 636, 0, 31777 },
-        { 0, 184, 288, 184, 34, 576, 205, 31846 },
-        { 0, 199, 286, 144, 31, 576, 0, 31842 },
-        { 0, 344, 306, 24, 62, 616, 31, 31843 },
-        { 0, 184, 322, 160, 8, 576, 47, 31843 },
-        { 0, 356, 424, 12, 76, 619, 95, 31844 },
-        { 0, 184, 460, 172, 40, 576, 131, 31844 },
-        { 65535, 0, 0, 0, 0, 0, 0, 0 },
+        {0, 0, 0, 12, 86, 568, 0, 31777},
+        {0, 0, 210, 6, 78, 572, 0, 31777},
+        {0, 0, 288, 184, 34, 512, 205, 31782},
+        {0, 23, 286, 144, 31, 512, 0, 31778},
+        {0, 0, 306, 24, 62, 512, 31, 31779},
+        {0, 24, 322, 160, 8, 518, 47, 31779},
+        {0, 0, 424, 12, 76, 512, 95, 31780},
+        {0, 12, 460, 172, 40, 515, 131, 31780},
+        {0, 356, 0, 12, 86, 632, 0, 31777},
+        {0, 362, 210, 6, 78, 636, 0, 31777},
+        {0, 184, 288, 184, 34, 576, 205, 31846},
+        {0, 199, 286, 144, 31, 576, 0, 31842},
+        {0, 344, 306, 24, 62, 616, 31, 31843},
+        {0, 184, 322, 160, 8, 576, 47, 31843},
+        {0, 356, 424, 12, 76, 619, 95, 31844},
+        {0, 184, 460, 172, 40, 576, 131, 31844},
+        {65535, 0, 0, 0, 0, 0, 0, 0},
     },
 };
 
@@ -2165,6 +2004,7 @@ static uint32 selection_overlay_draw_background(void)
     height = 64 - crop;
     tile_row = 7 - (uint32)((sint32)(shift - 1) >> 6);
     selection_overlay_control.background_scroll = (scroll);
+    hd_ui_translate(0.0f, 0.0f, 0.0f, 8.0f);
     while ((sint32)y < 341)
     {
         table = selection_overlay_background_rows[tile_row & 7];
@@ -2175,11 +2015,16 @@ static uint32 selection_overlay_draw_background(void)
         {
             tex = *table++;
             tex = selection_overlay_background_texs[tex];
+            uint32 native_tex = tex + inset;
+            const void *native_packet = ui_packet_read(packet, sizeof(SPRT));
+
+            hd_ui_backdrop_region((uint16)tex, 48, 64, 0);
             if (inset != 0)
                 tex += inset;
             if (crop != 0)
                 tex += crop << 8;
             packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | (y << 16), width | (height << 16), tex);
+            hd_capture_ui_rectangle(native_packet, sizeof(SPRT), 0x65000000, (x & 0xffff) | ((y - crop) << 16), width | (64 << 16), native_tex, 0, 1);
             x += width;
             width = 48;
             inset = 0;
@@ -2189,6 +2034,8 @@ static uint32 selection_overlay_draw_background(void)
         crop = 0;
         ++tile_row;
     }
+    hd_ui_backdrop_end();
+    hd_ui_translate(0.0f, 0.0f, 0.0f, 0.0f);
     packet = graphics_append_native_draw_mode(ordering, packet, 24);
     first = ((uint16)render_viewport.y);
     second = (uint16)selection_overlay_control.layout.content_bottom_y;
@@ -2479,7 +2326,11 @@ static uint32 selection_overlay_update(void)
         selection_overlay_draw_decorations();
         val = selection_overlay_control.redraw_ticks;
         if ((sint32)val > 0)
+        {
+            if (val == 1 && phase == 1)
+                frame_clock.retained_ui_y = -((sint32)selection_overlay_control.layout.content_bottom_y + 1);
             selection_overlay_control.redraw_ticks = (val - 1);
+        }
         else
         {
             words[0] = ((uint32)(uint16)render_viewport.x | ((uint32)(uint16)render_viewport.y << 16));
@@ -2495,6 +2346,12 @@ static uint32 selection_overlay_update(void)
             rect.h = (sint16)(val - other);
             packet = graphics_append_native_draw_area(ordering, packet, &rect);
             work_memory.packet_cursor = packet;
+            // both initial draw banks have seeded the area below the content
+            if (phase == 1)
+            {
+                frame_clock.rebuild_scene = FRAME_REBUILD_SELECTION;
+                frame_clock.retained_ui_y = val + 1;
+            }
         }
         selection_overlay_draw_portrait_backgrounds();
         selection_overlay_draw_background();
@@ -2636,119 +2493,119 @@ static uint32 selection_overlay_update_player(uint32 side)
     phase = player->phase;
     switch (phase)
     {
-    case 0:
-        player->tex = selection_overlay_player_texs[side];
-        player->name_width = (0);
-        player->name_tex = (0);
-        val = selection_overlay_control.available_character_count;
-        val = (sint32)val >= 11 ? (val - 10) * 3 + 60 : 60;
-        selection_overlay_control.countdown_period = (val);
-        selection_overlay_control.selection_countdown = (val * 20);
-        player->confirm_ticks = (0);
-        player->portrait_reveal_ticks = (0);
-        if (match_control.selection_retained[(side * 2) >> 1] != 0)
-        {
-            player->confirm_ticks = (90);
-            player->portrait_reveal_ticks = (28);
-        }
-        selection_overlay_restore_player(player, side);
-        val = selection_overlay_control.mode;
-        if (val == 3 || val == 4 || val == 8)
-            player->phase = (match_control.human_enabled[(side * 2) >> 1] != 0 ? 1 : 5);
-        else if (val == 5)
-            player->phase = (match_control.human_enabled[(side * 2) >> 1] != 0 ? 1 : 2);
-        else
-        {
-            val = match_selection_status(side);
-            if (val == 2)
-                player->phase = (1);
-            else if (val == 3)
-                player->phase = (6);
-            else
-                player->phase = (4);
-        }
-        break;
-    case 1:
-    case 3:
-        pad = phase == 1 ? side : other_side;
-        idx = player->navigation_idx;
-        held = pad_input.repeated[(pad * 2) >> 1];
-        pressed = pad_input.pressed[(pad * 2) >> 1];
-        dir = (held & 0xAFFF) | (pressed & 0x5000);
-        if ((dir & 0xA000) != 0)
-            dir &= 0xA000;
-        target = 22;
-        if (dir == 0x2000)
-            target = selection_navigation[idx].neighbor[3];
-        else if (dir == 0x1000)
-            target = selection_navigation[idx].neighbor[0];
-        else if (dir == 0x4000)
-            target = selection_navigation[idx].neighbor[1];
-        else if (dir == 0x8000)
-            target = selection_navigation[idx].neighbor[2];
-        if (target != 22)
-        {
-            player->navigation_idx = (target);
-            player->costume = (uint32)0;
-            selection_overlay_control.redraw_ticks = (2);
-            sound_play_effect(0, 0x55F5, 0);
-        }
-        idx = player->navigation_idx;
-        val = selection_navigation[idx].character;
-        player->character = (val);
-        if (phase == 3)
-        {
-            pressed = pad_input.pressed[(pad * 2) >> 1];
-            if ((pressed & 0x100) != 0)
-            {
-                other->phase = (1);
-                player->phase = (2);
-                selection_overlay_control.redraw_ticks = (2);
-                player->character = (uint32)22;
-                player->costume = (uint32)0;
-                sound_play_effect(0, 0x50F4, 0);
-                break;
-            }
-        }
-        pressed = pad_input.pressed[(pad * 2) >> 1];
-        if (selection_overlay_accept_buttons(player, pressed) == 0)
-        {
-            player->confirm_ticks = (90);
-            player->portrait_reveal_ticks = (28);
-            player->phase = (phase == 1 ? 6 : 7);
-        }
-        break;
-    case 2:
-        if (other->phase == 6)
-        {
-            val = other->navigation_idx;
-            player->phase = (3);
-            player->navigation_idx = (val);
-        }
-        break;
-    case 4:
-        if (match_control.session.options.data.join_enabled != 0 && match_accept_challenger(side) != 0)
-        {
-            player->phase = (0);
-            sound_play_effect(0, 0x49A1, 0);
-        }
-        else
-            finished = 1;
-        break;
-    case 5:
-        finished = 1;
-        break;
-    case 6:
-    case 7:
-        pad = phase == 6 ? side : other_side;
-        if ((pad_input.pressed[(pad * 2) >> 1] & 0x800) != 0)
+        case 0:
+            player->tex = selection_overlay_player_texs[side];
+            player->name_width = (0);
+            player->name_tex = (0);
+            val = selection_overlay_control.available_character_count;
+            val = (sint32)val >= 11 ? (val - 10) * 3 + 60 : 60;
+            selection_overlay_control.countdown_period = (val);
+            selection_overlay_control.selection_countdown = (val * 20);
             player->confirm_ticks = (0);
-        val = player->confirm_ticks;
-        if ((sint32)val > 0)
-            player->confirm_ticks = (val - 1);
-        else
+            player->portrait_reveal_ticks = (0);
+            if (match_control.selection_retained[(side * 2) >> 1] != 0)
+            {
+                player->confirm_ticks = (90);
+                player->portrait_reveal_ticks = (28);
+            }
+            selection_overlay_restore_player(player, side);
+            val = selection_overlay_control.mode;
+            if (val == 3 || val == 4 || val == 8)
+                player->phase = (match_control.human_enabled[(side * 2) >> 1] != 0 ? 1 : 5);
+            else if (val == 5)
+                player->phase = (match_control.human_enabled[(side * 2) >> 1] != 0 ? 1 : 2);
+            else
+            {
+                val = match_selection_status(side);
+                if (val == 2)
+                    player->phase = (1);
+                else if (val == 3)
+                    player->phase = (6);
+                else
+                    player->phase = (4);
+            }
+            break;
+        case 1:
+        case 3:
+            pad = phase == 1 ? side : other_side;
+            idx = player->navigation_idx;
+            held = pad_input.repeated[(pad * 2) >> 1];
+            pressed = pad_input.pressed[(pad * 2) >> 1];
+            dir = (held & 0xAFFF) | (pressed & 0x5000);
+            if ((dir & 0xA000) != 0)
+                dir &= 0xA000;
+            target = 22;
+            if (dir == 0x2000)
+                target = selection_navigation[idx].neighbor[3];
+            else if (dir == 0x1000)
+                target = selection_navigation[idx].neighbor[0];
+            else if (dir == 0x4000)
+                target = selection_navigation[idx].neighbor[1];
+            else if (dir == 0x8000)
+                target = selection_navigation[idx].neighbor[2];
+            if (target != 22)
+            {
+                player->navigation_idx = (target);
+                player->costume = (uint32)0;
+                selection_overlay_control.redraw_ticks = (2);
+                sound_play_effect(0, 0x55F5, 0);
+            }
+            idx = player->navigation_idx;
+            val = selection_navigation[idx].character;
+            player->character = (val);
+            if (phase == 3)
+            {
+                pressed = pad_input.pressed[(pad * 2) >> 1];
+                if ((pressed & 0x100) != 0)
+                {
+                    other->phase = (1);
+                    player->phase = (2);
+                    selection_overlay_control.redraw_ticks = (2);
+                    player->character = (uint32)22;
+                    player->costume = (uint32)0;
+                    sound_play_effect(0, 0x50F4, 0);
+                    break;
+                }
+            }
+            pressed = pad_input.pressed[(pad * 2) >> 1];
+            if (selection_overlay_accept_buttons(player, pressed) == 0)
+            {
+                player->confirm_ticks = (90);
+                player->portrait_reveal_ticks = (28);
+                player->phase = (phase == 1 ? 6 : 7);
+            }
+            break;
+        case 2:
+            if (other->phase == 6)
+            {
+                val = other->navigation_idx;
+                player->phase = (3);
+                player->navigation_idx = (val);
+            }
+            break;
+        case 4:
+            if (match_control.session.options.data.join_enabled != 0 && match_accept_challenger(side) != 0)
+            {
+                player->phase = (0);
+                sound_play_effect(0, 0x49A1, 0);
+            }
+            else
+                finished = 1;
+            break;
+        case 5:
             finished = 1;
-        break;
+            break;
+        case 6:
+        case 7:
+            pad = phase == 6 ? side : other_side;
+            if ((pad_input.pressed[(pad * 2) >> 1] & 0x800) != 0)
+                player->confirm_ticks = (0);
+            val = player->confirm_ticks;
+            if ((sint32)val > 0)
+                player->confirm_ticks = (val - 1);
+            else
+                finished = 1;
+            break;
     }
     val = selection_overlay_cursor_rules[player->phase][0];
     player->cursor_style = (val);
@@ -2862,8 +2719,7 @@ static void selection_overlay_update_portrait(void)
     bytes = selection_portrait_assets[portrait].bytes;
     compressed = selection_portrait_assets[portrait].data;
     size = tim_decompress(compressed, bytes, scratch);
-    if (size < 8 || scratch[0] != 16 || scratch[1] || scratch[2] || scratch[3] ||
-        !gpu_decode_tim_body(scratch + 4, size - 4, &image) || !image.clut_data)
+    if (size < 8 || scratch[0] != 16 || scratch[1] || scratch[2] || scratch[3] || !gpu_decode_tim_body(scratch + 4, size - 4, &image) || !image.clut_data)
         abort();
     image.pixels.x = ((uint16)image_x);
     image.pixels.y = ((uint16)image_y);
@@ -3083,9 +2939,17 @@ static uint32 selection_overlay_draw_extra_prompt(void)
             color = shade | (shade << 8) | (shade << 16) | 0x64000000;
             if (motion >= 17)
                 motion = 31 - motion;
+            float native_motion = (float)motion * 0.5f;
+            uint32 previous = (frame - 1) & 31;
+            if (previous >= 17)
+                previous = 31 - previous;
+            float native_previous = (float)previous * 0.5f;
             motion >>= 1;
+            hd_ui_translate((float)motion - native_motion, 0, native_motion - native_previous, 0);
             packet = graphics_append_native_four_word_packet(ordering, packet, color, ((12 - motion) & 0xFFFF) | y, 0x10000A, 0x7E1500E0);
+            hd_ui_translate(native_motion - (float)motion, 0, native_previous - native_motion, 0);
             packet = graphics_append_native_four_word_packet(ordering, packet, color, ((motion + 346) & 0xFFFF) | y, 0x10000A, 0x7E1500EA);
+            hd_ui_translate(0, 0, 0, 0);
             packet = graphics_append_native_draw_mode(ordering, packet, 25);
         }
     }
@@ -3149,30 +3013,19 @@ static const uint8 selection_score_separator[] = "%c%f%H%V-";
 
 static const uint8 selection_score_draw_label[] = "%c%f%H%VDRAW";
 
-static const uint8 selection_player_score_colors[4] = { 2, 7, 4, 1 };
+static const uint8 selection_player_score_colors[4] = {2, 7, 4, 1};
 
-static const uint8 selection_total_score_colors[4] = { 1, 8, 9, 6 };
+static const uint8 selection_total_score_colors[4] = {1, 8, 9, 6};
 
 static const SELECTION_SETTING_SEGMENT selection_setting_segs[8] = {
-    { 62, 0x7EDC, 0x7EDC },
-    { 9, 0x7EDC, 0x7EDE },
-    { 9, 0x7EDC, 0x7EDE },
-    { 9, 0x7EDC, 0x7EDE },
-    { 9, 0x7EDD, 0x7EDF },
-    { 9, 0x7EDD, 0x7EDF },
-    { 9, 0x7EDD, 0x7EDF },
-    { 9, 0x7EDD, 0x7EDF },
+    {62, 0x7EDC, 0x7EDC}, {9, 0x7EDC, 0x7EDE}, {9, 0x7EDC, 0x7EDE}, {9, 0x7EDC, 0x7EDE}, {9, 0x7EDD, 0x7EDF}, {9, 0x7EDD, 0x7EDF}, {9, 0x7EDD, 0x7EDF}, {9, 0x7EDD, 0x7EDF},
 };
 
 static uint32 selection_scr_draw_standard_shading(uint32 *ordering, uint32 packet)
 {
     FUNCTION_MARKER(0x800B2F04, "SLUS_004.02-BNS-logical-00");
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A000000, 0x00282828, 0, 0x00808080,
-        0x01400050, 0x01400094, 0x01B00050, 0x01B00094);
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A282828, 0, 0x00808080, 0,
-        0x014000DC, 0x01400120, 0x01B000DC, 0x01B00120);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A000000, 0x00282828, 0, 0x00808080, 0x01400050, 0x01400094, 0x01B00050, 0x01B00094);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A282828, 0, 0x00808080, 0, 0x014000DC, 0x01400120, 0x01B000DC, 0x01B00120);
     return graphics_append_native_draw_mode(ordering, packet, 64);
 }
 
@@ -3180,19 +3033,11 @@ static uint32 selection_scr_draw_versus_shading(uint32 *ordering, uint32 packet)
 {
     FUNCTION_MARKER(0x800B2FE0, "SLUS_004.02-BNS-logical-00");
     packet = graphics_append_native_three_word_packet(ordering, packet, 0x62404040, 0x013B0058, 0x005000C0);
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A000000, 0x00404040, 0, 0x00404040,
-        0x013B0030, 0x013B0058, 0x018B0030, 0x018B0058);
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A404040, 0, 0x00404040, 0,
-        0x013B0118, 0x013B0140, 0x018B0118, 0x018B0140);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A000000, 0x00404040, 0, 0x00404040, 0x013B0030, 0x013B0058, 0x018B0030, 0x018B0058);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A404040, 0, 0x00404040, 0, 0x013B0118, 0x013B0140, 0x018B0118, 0x018B0140);
     packet = graphics_append_native_three_word_packet(ordering, packet, 0x62404040, 0x018B00A8, 0x00160020);
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A404040, 0x00404040, 0x00404040, 0x00404040,
-        0x018B009A, 0x018B00A8, 0x01A100A6, 0x01A100A8);
-    packet = graphics_append_native_gouraud_quad(ordering, packet,
-        0x3A404040, 0x00404040, 0x00404040, 0x00404040,
-        0x018B00C8, 0x018B00D6, 0x01A100C8, 0x01A100CA);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A404040, 0x00404040, 0x00404040, 0x00404040, 0x018B009A, 0x018B00A8, 0x01A100A6, 0x01A100A8);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A404040, 0x00404040, 0x00404040, 0x00404040, 0x018B00C8, 0x018B00D6, 0x01A100C8, 0x01A100CA);
     return graphics_append_native_draw_mode(ordering, packet, 64);
 }
 
@@ -3204,20 +3049,15 @@ static uint32 selection_scr_draw_versus_scores(MATCH_SESSION *context)
     FUNCTION_MARKER(0x800B287C, "SLUS_004.02-BNS-logical-00");
     val = context->variant.result.player[0].half[0];
     pal = selection_player_score_colors[(val / 100) & 3];
-    text_render_native(selection_score_format, pal, (uint32)2,
-        (uint32)120, (uint32)334, val % 100);
+    text_render_native(selection_score_format, pal, (uint32)2, (uint32)120, (uint32)334, val % 100);
     val = context->variant.result.player[1].half[0];
     pal = selection_player_score_colors[(val / 100) & 3];
-    text_render_native(selection_score_format, pal, (uint32)2,
-        (uint32)204, (uint32)334, val % 100);
+    text_render_native(selection_score_format, pal, (uint32)2, (uint32)204, (uint32)334, val % 100);
     val = context->variant.result.totals.half[0];
     pal = selection_total_score_colors[(val / 100) & 3];
-    text_render_native(selection_score_format, pal, (uint32)1,
-        (uint32)171, (uint32)385, val % 100);
-    text_render_native(selection_score_separator, (uint32)7, (uint32)2,
-        (uint32)173, (uint32)334);
-    return text_render_native(selection_score_draw_label, (uint32)7, (uint32)0,
-        (uint32)166, (uint32)365);
+    text_render_native(selection_score_format, pal, (uint32)1, (uint32)171, (uint32)385, val % 100);
+    text_render_native(selection_score_separator, (uint32)7, (uint32)2, (uint32)173, (uint32)334);
+    return text_render_native(selection_score_draw_label, (uint32)7, (uint32)0, (uint32)166, (uint32)365);
 }
 
 static uint32 selection_scr_draw_result_setting(uint32 *ordering, uint32 packet, uint32 pos, uint32 y, uint32 side, uint32 type, uint32 sel)
@@ -3241,22 +3081,25 @@ static uint32 selection_scr_draw_result_setting(uint32 *ordering, uint32 packet,
     else
         color = 0x00808080;
     x = side ? pos + 87 : pos - 95;
-    packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000,
-        (x & 0xFFFF) | (y << 16), 0x000A0008, 0x7E55B6D6);
+    packet = graphics_append_native_four_word_packet(ordering, packet, 0x65000000, (x & 0xFFFF) | (y << 16), 0x000A0008, 0x7E55B6D6);
     cursor = side == 1 ? pos + 2 : pos - 1;
     top = (y + 4) << 16;
     bottom = (y + 20) << 16;
-    for (idx = 0; idx < 8; ++idx) {
+    for (idx = 0; idx < 8; ++idx)
+    {
         const SELECTION_SETTING_SEGMENT *seg = &selection_setting_segs[idx];
         if (idx == 0 && match_control.session.mode == 7)
             width = 62;
         else
             width = seg->width;
         left = cursor - width;
-        if (side == 1) {
+        if (side == 1)
+        {
             left = cursor;
             cursor += width;
-        } else {
+        }
+        else
+        {
             cursor = left;
         }
         if ((sint32)type < (sint32)idx)
@@ -3265,25 +3108,18 @@ static uint32 selection_scr_draw_result_setting(uint32 *ordering, uint32 packet,
             uv = seg->sel_clut;
         right = (left + width - 1) & 0xFFFF;
         left &= 0xFFFF;
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | top, right | top, left | bottom, right | bottom,
-            (uv << 16) | 0xACE8, 0x000DACE9, 0xBCE9BCE8);
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, (uv << 16) | 0xACE8, 0x000DACE9, 0xBCE9BCE8);
     }
     if (side == 0)
         pos -= 128;
-    packet = graphics_append_native_three_word_packet(ordering, packet, 0x60000000,
-        ((pos + 2) & 0xFFFF) | ((y + 4) << 16), 0x0010007C);
+    packet = graphics_append_native_three_word_packet(ordering, packet, 0x60000000, ((pos + 2) & 0xFFFF) | ((y + 4) << 16), 0x0010007C);
     top = y << 16;
-    packet = graphics_append_native_four_word_packet(ordering, packet, color | 0x64000000,
-        (pos & 0xFFFF) | top, 0x00180008, 0x7EDCA8E0);
-    packet = graphics_append_native_four_word_packet(ordering, packet, color | 0x64000000,
-        ((pos + 120) & 0xFFFF) | top, 0x00180008, 0x7EDCA8E8);
+    packet = graphics_append_native_four_word_packet(ordering, packet, color | 0x64000000, (pos & 0xFFFF) | top, 0x00180008, 0x7EDCA8E0);
+    packet = graphics_append_native_four_word_packet(ordering, packet, color | 0x64000000, ((pos + 120) & 0xFFFF) | top, 0x00180008, 0x7EDCA8E8);
     left = (pos + 8) & 0xFFFF;
     right = (pos + 120) & 0xFFFF;
     bottom = (y + 24) << 16;
-    return graphics_append_native_textured_quad(ordering, packet, color | 0x2C000000,
-        left | top, right | top, left | bottom, right | bottom,
-        0x7EDCA8E6, 0x000DA8EA, 0xC0EAC0E6);
+    return graphics_append_native_textured_quad(ordering, packet, color | 0x2C000000, left | top, right | top, left | bottom, right | bottom, 0x7EDCA8E6, 0x000DA8EA, 0xC0EAC0E6);
 }
 
 void selection_overlay_dispatch(void)

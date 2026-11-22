@@ -1,6 +1,7 @@
 #include <stdarg.h>
 
 #include "game_functions.h"
+#include "hd.h"
 #include "render_scratch.h"
 #include "command_text.h"
 
@@ -10,17 +11,15 @@ const uint8 command_text_pos_format[5] = {255, 72, 255, 86, 0};
 
 const uint8 command_text_footer_format[8] = {255, 72, 255, 86, 255, 112, 1, 0};
 
-typedef struct {
+typedef struct
+{
     uint16 origin[2], cursor[2];
     uint32 color, font;
 } COMMAND_TEXT_STATE;
 
 static COMMAND_TEXT_STATE command_text_state;
 
-static const uint16 command_font_profiles[2][5] = {
-    {6, 12, 6, 12, 39},
-    {6, 12, 6, 12, 39}
-};
+static const uint16 command_font_profiles[2][5] = {{6, 12, 6, 12, 39}, {6, 12, 6, 12, 39}};
 
 const uint8 command_small_widths[32] = {0, 17, 13, 4, 7, 5, 4, 3, 3, 4, 6, 6, 5, 4, 5, 5, 4, 5, 5, 10, 5, 10, 8, 5, 7, 6, 5, 9, 4, 4, 6, 8};
 
@@ -28,17 +27,7 @@ static const uint8 command_extended_widths[35] = {7, 8, 9, 10, 6, 5, 9, 5, 6, 5,
 
 static const uint16 command_icon_tex_page[1] = {6};
 
-static const uint16 command_icon_metadata[9][2] = {
-    {0xE03C, 0x0000},
-    {0xE050, 0x0000},
-    {0xE03C, 0x0001},
-    {0xE064, 0x0000},
-    {0xE064, 0x0001},
-    {0xE03C, 0x0002},
-    {0xE050, 0x0003},
-    {0xE03C, 0x0003},
-    {0xE028, 0x0000}
-};
+static const uint16 command_icon_metadata[9][2] = {{0xE03C, 0x0000}, {0xE050, 0x0000}, {0xE03C, 0x0001}, {0xE064, 0x0000}, {0xE064, 0x0001}, {0xE03C, 0x0002}, {0xE050, 0x0003}, {0xE03C, 0x0003}, {0xE028, 0x0000}};
 
 static uint32 command_text_draw_icon(uint32 *ordering_entry, uint32 packet, COMMAND_TEXT_SCRATCH *cursor, uint32 flags)
 {
@@ -95,6 +84,7 @@ static uint32 command_text_draw_icon(uint32 *ordering_entry, uint32 packet, COMM
     polygon->tag = (tag & 0xFFFFFF) | 0x09000000;
     tag = *ordering_header;
     *ordering_header = ui_packet_link(packet, polygon) | (tag & 0xFF000000);
+    hd_capture_ui_polygon(polygon, sizeof(*polygon), 4, (uint32[]){polygon->rgbc.rgbc, polygon->rgbc.rgbc, polygon->rgbc.rgbc, polygon->rgbc.rgbc}, (uint32[]){polygon->p[0].xy.xy, polygon->p[1].xy.xy, polygon->p[2].xy.xy, polygon->p[3].xy.xy}, (uint32[]){polygon->p[0].uv_attr, polygon->p[1].uv_attr, polygon->p[2].uv_attr, polygon->p[3].uv_attr}, polygon->p[1].attr, polygon->p[0].attr);
     return packet + sizeof(*polygon);
 }
 
@@ -125,94 +115,101 @@ static uint32 command_text_vrender(const uint8 *text, va_list *arguments)
     scratch->size.half[1] = (uint16)(font[3]);
     ordering_entry = graphics_ui_ordering_entry(4);
     scratch->tex_page = (uint16)(font[4]);
-    for (;;) {
+    for (;;)
+    {
         character = text[offset];
         ++offset;
         if (!character)
             break;
-        if (character == 255) {
-            if (!command) {
+        if (character == 255)
+        {
+            if (!command)
+            {
                 command = 1;
                 continue;
             }
             command = 0;
         }
-        if (command) {
+        if (command)
+        {
             uint32 val;
             command = 0;
-            switch (character) {
-            case 'H':
-            case 'h':
-                val = va_arg(*arguments, uint32);
-                if (character == 'h')
-                    val *= (uint32)(sint16)scratch->step[0];
-                scratch->cursor.half[0] = (uint16)(val);
-                scratch->origin[0] = (uint16)(val);
-                continue;
-            case 'V':
-            case 'v':
-                val = va_arg(*arguments, uint32);
-                if (character == 'v')
-                    val *= (uint32)(sint16)scratch->step[1];
-                scratch->cursor.half[1] = (uint16)(val);
-                scratch->origin[1] = (uint16)(val);
-                continue;
-            case 'i':
-                scratch->color = (uint32)(va_arg(*arguments, uint32));
-                continue;
-            case 'n':
-                goto command_newline;
-            case 'p':
-                val = va_arg(*arguments, uint32);
-                packet = graphics_append_native_draw_mode(ordering_entry, packet, scratch->tex_page);
-                ordering_entry = graphics_ui_ordering_entry(val * 4);
-                continue;
-            case 't':
-                val = va_arg(*arguments, uint32);
-                packet = graphics_append_native_draw_mode(ordering_entry, packet, scratch->tex_page);
-                font = command_font_profiles[val];
-                scratch->step[0] = (uint16)(font[0]);
-                scratch->step[1] = (uint16)(font[1]);
-                scratch->size.half[0] = (uint16)(font[2]);
-                scratch->size.half[1] = (uint16)(font[3]);
-                command_text_state.font = (uint32)(val);
-                scratch->tex_page = (uint16)(font[4]);
-                continue;
-            case 's':
+            switch (character)
             {
-                const uint8 *string = va_arg(*arguments, const uint8 *);
+                case 'H':
+                case 'h':
+                    val = va_arg(*arguments, uint32);
+                    if (character == 'h')
+                        val *= (uint32)(sint16)scratch->step[0];
+                    scratch->cursor.half[0] = (uint16)(val);
+                    scratch->origin[0] = (uint16)(val);
+                    continue;
+                case 'V':
+                case 'v':
+                    val = va_arg(*arguments, uint32);
+                    if (character == 'v')
+                        val *= (uint32)(sint16)scratch->step[1];
+                    scratch->cursor.half[1] = (uint16)(val);
+                    scratch->origin[1] = (uint16)(val);
+                    continue;
+                case 'i':
+                    scratch->color = (uint32)(va_arg(*arguments, uint32));
+                    continue;
+                case 'n':
+                    goto command_newline;
+                case 'p':
+                    val = va_arg(*arguments, uint32);
+                    packet = graphics_append_native_draw_mode(ordering_entry, packet, scratch->tex_page);
+                    ordering_entry = graphics_ui_ordering_entry(val * 4);
+                    continue;
+                case 't':
+                    val = va_arg(*arguments, uint32);
+                    packet = graphics_append_native_draw_mode(ordering_entry, packet, scratch->tex_page);
+                    font = command_font_profiles[val];
+                    scratch->step[0] = (uint16)(font[0]);
+                    scratch->step[1] = (uint16)(font[1]);
+                    scratch->size.half[0] = (uint16)(font[2]);
+                    scratch->size.half[1] = (uint16)(font[3]);
+                    command_text_state.font = (uint32)(val);
+                    scratch->tex_page = (uint16)(font[4]);
+                    continue;
+                case 's':
+                {
+                    const uint8 *string = va_arg(*arguments, const uint8 *);
 
-                XASSERT(string != NULL);
-                character = *string++;
-                while (character) {
-                    uint32 glyph = character - 32;
-                    uint32 pos = scratch->cursor.word;
-                    uint32 dimensions;
-                    SPRT *spr = (SPRT *)ui_packet_view(packet, sizeof(*spr));
-                    uint32 *ordering_header;
-                    spr->rgbc.rgbc = scratch->color | 0x64000000;
-                    spr->p[0].xy.xy = pos;
-                    x = scratch->step[0];
-                    dimensions = scratch->size.word;
-                    scratch->cursor.half[0] = (uint16)(x + pos);
-                    spr->w = (sint16)dimensions;
-                    spr->h = (sint16)(dimensions >> 16);
-                    spr->p[0].uv_attr = (((12 * (glyph >> 6) + 16) & 255) << 8)
-                        + 6 * (glyph & 15) + 64 | (((glyph & 48) >> 4) | 0x7ED8) << 16;
-                    ordering_header = ordering_entry;
-                    spr->tag = (*ordering_header & 0xFFFFFF) | 0x04000000;
-                    *ordering_header = ui_packet_link(packet, spr) | (*ordering_header & 0xFF000000);
-                    packet += sizeof(*spr);
+                    XASSERT(string != NULL);
                     character = *string++;
+                    while (character)
+                    {
+                        uint32 glyph = character - 32;
+                        uint32 pos = scratch->cursor.word;
+                        uint32 dimensions;
+                        SPRT *spr = (SPRT *)ui_packet_view(packet, sizeof(*spr));
+                        uint32 *ordering_header;
+                        spr->rgbc.rgbc = scratch->color | 0x64000000;
+                        spr->p[0].xy.xy = pos;
+                        x = scratch->step[0];
+                        dimensions = scratch->size.word;
+                        scratch->cursor.half[0] = (uint16)(x + pos);
+                        spr->w = (sint16)dimensions;
+                        spr->h = (sint16)(dimensions >> 16);
+                        spr->p[0].uv_attr = (((12 * (glyph >> 6) + 16) & 255) << 8) + 6 * (glyph & 15) + 64 | (((glyph & 48) >> 4) | 0x7ED8) << 16;
+                        ordering_header = ordering_entry;
+                        spr->tag = (*ordering_header & 0xFFFFFF) | 0x04000000;
+                        *ordering_header = ui_packet_link(packet, spr) | (*ordering_header & 0xFF000000);
+                        hd_capture_ui_rectangle(spr, sizeof(*spr), spr->rgbc.rgbc, spr->p[0].xy.xy, (uint16)spr->w | ((uint32)(uint16)spr->h << 16), spr->p[0].uv_attr, 0, 1);
+                        packet += sizeof(*spr);
+                        character = *string++;
+                    }
+                    continue;
                 }
-                continue;
-            }
-            default:
-                game_exit(0);
-                break;
+                default:
+                    game_exit(0);
+                    break;
             }
         }
-        if (((character + 111) & 255) < 16) {
+        if (((character + 111) & 255) < 16)
+        {
             uint32 icon = character + 111;
             uint32 pos;
             uint32 next;
@@ -234,6 +231,7 @@ static uint32 command_text_vrender(const uint8 *text, va_list *arguments)
             ordering_header = ordering_entry;
             spr0->tag = (*ordering_header & 0xFFFFFF) | 0x04000000;
             *ordering_header = ui_packet_link(packet, spr0) | (*ordering_header & 0xFF000000);
+            hd_capture_ui_rectangle(spr0, sizeof(*spr0), spr0->rgbc.rgbc, spr0->p[0].xy.xy, (uint16)spr0->w | ((uint32)(uint16)spr0->h << 16), spr0->p[0].uv_attr, 0, 1);
             color = scratch->color;
             spr1 = (SPRT *)ui_packet_view(packet + sizeof(*spr0), sizeof(*spr1));
             spr1->p[0].uv_attr = 0x7FB1E014;
@@ -243,6 +241,7 @@ static uint32 command_text_vrender(const uint8 *text, va_list *arguments)
             spr1->rgbc.rgbc = color | 0x64000000;
             spr1->tag = (*ordering_header & 0xFFFFFF) | 0x04000000;
             *ordering_header = ui_packet_link(packet + sizeof(*spr0), spr1) | (*ordering_header & 0xFF000000);
+            hd_capture_ui_rectangle(spr1, sizeof(*spr1), spr1->rgbc.rgbc, spr1->p[0].xy.xy, (uint16)spr1->w | ((uint32)(uint16)spr1->h << 16), spr1->p[0].uv_attr, 0, 1);
             scratch->cursor.half[0] = (uint16)(pos + 20);
             icons = 1;
             next = text[offset];
@@ -253,21 +252,25 @@ static uint32 command_text_vrender(const uint8 *text, va_list *arguments)
         }
         if (!icons)
             packet = graphics_append_native_draw_mode(ordering_entry, packet, scratch->tex_page);
-        if (((character + 128) & 255) < 17) {
+        if (((character + 128) & 255) < 17)
+        {
             icons = 1;
             packet = graphics_append_native_draw_mode(ordering_entry, packet, scratch->tex_page);
             packet = command_text_draw_icon(ordering_entry, packet, scratch, (character + 128) & 255);
             continue;
         }
         icons = 0;
-        if (character == 252) {
-command_newline:
+        if (character == 252)
+        {
+        command_newline:
             y = scratch->origin[1] + scratch->step[1];
             x = scratch->origin[0];
             scratch->cursor.half[0] = (uint16)(x);
             scratch->origin[1] = (uint16)(y);
             scratch->cursor.half[1] = (uint16)(y);
-        } else if (character == 32 || character == 251 || character == 253 || character == 254) {
+        }
+        else if (character == 32 || character == 251 || character == 253 || character == 254)
+        {
             uint32 advance;
             if (character == 251)
                 advance = (uint32)(sint16)scratch->step[0] * 10;
@@ -276,13 +279,16 @@ command_newline:
             else
                 advance = scratch->step[0];
             scratch->cursor.half[0] = (uint16)(scratch->cursor.half[0] + advance);
-        } else {
+        }
+        else
+        {
             uint32 glyph = character - 32;
             uint32 pos;
             uint32 tex;
             SPRT *spr = (SPRT *)ui_packet_view(packet, sizeof(*spr));
             uint32 *ordering_header;
-            if ((glyph & 255) < 129) {
+            if ((glyph & 255) < 129)
+            {
                 color = scratch->color;
                 pos = scratch->cursor.word;
                 spr->rgbc.rgbc = color | 0x64000000;
@@ -294,7 +300,9 @@ command_newline:
                 spr->h = (sint16)(y >> 16);
                 tex = (((12 * (glyph >> 6) + 16) & 255) << 8) + 6 * (glyph & 15) + 64;
                 tex |= (((glyph & 48) >> 4) | 0x7ED8) << 16;
-            } else {
+            }
+            else
+            {
                 uint32 advance;
                 const uint8 *widths = character < 32 ? command_small_widths : command_extended_widths;
                 uint32 width_idx = character < 32 ? character : character - 161;
@@ -309,21 +317,29 @@ command_newline:
                 scratch->cursor.half[0] = (uint16)(advance + pos);
                 spr->w = (sint16)advance;
                 spr->h = (sint16)y;
-                if (character < 32) {
-                    if (character - 1 < 34) {
+                if (character < 32)
+                {
+                    if (character - 1 < 34)
+                    {
                         page = ((character + 5) >> 2) * 3072 + 4096;
                         column = ((character + 1) & 3) | 0x7ED8;
                         tex = 0x40;
-                    } else {
+                    }
+                    else
+                    {
                         page = ((character - 27) >> 2) * 3072 + 4096;
                         column = ((character - 35) & 3) | 0x7ED8;
                         tex = 0x7C;
                     }
-                } else if (character - 130 < 34) {
+                }
+                else if (character - 130 < 34)
+                {
                     page = ((character - 124) >> 2) * 3072 + 4096;
                     column = ((character - 128) & 3) | 0x7ED8;
                     tex = 0x40;
-                } else {
+                }
+                else
+                {
                     page = ((character - 156) >> 2) * 3072 + 4096;
                     column = ((character - 164) & 3) | 0x7ED8;
                     tex = 0x7C;
@@ -334,6 +350,7 @@ command_newline:
             ordering_header = ordering_entry;
             spr->tag = (*ordering_header & 0xFFFFFF) | 0x04000000;
             *ordering_header = ui_packet_link(packet, spr) | (*ordering_header & 0xFF000000);
+            hd_capture_ui_rectangle(spr, sizeof(*spr), spr->rgbc.rgbc, spr->p[0].xy.xy, (uint16)spr->w | ((uint32)(uint16)spr->h << 16), spr->p[0].uv_attr, 0, 1);
             packet += sizeof(*spr);
         }
     }

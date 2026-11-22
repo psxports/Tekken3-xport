@@ -302,6 +302,8 @@ static uint32 match_update_frame(void)
     if (mode == 8 && force_update())
         round_state.phase = (7);
 finish:
+    if (!frame_clock.catch_up_frame)
+        frame_clock.rebuild_scene = FRAME_REBUILD_MATCH;
     if (match_control.session.mode == 5)
         round_state.training_pause_result = (training_update());
     return (sint16)round_state.phase;
@@ -322,6 +324,8 @@ uint32 match_update(void)
     saved_bank = work_memory.ui_packet_bank;
     val = work_memory.draw_banks[idx].shared.address;
     state = (sint16)game_flow.phase;
+    if (state >= 3 && state <= 7)
+        frame_clock.retained_ui_y = FRAME_RETAIN_UI_FULL;
     packet_bank.size = PSX_DRAM_SIZE - (val & (PSX_DRAM_SIZE - 1u));
     packet_bank.words = (uint32 *)work_memory.draw_banks[idx].shared.data;
     work_memory.ui_packet_bank = &packet_bank;
@@ -455,16 +459,8 @@ wait_initialization:
                 break;
             }
         }
-        frame_clock.catch_up_frame = 0;
-        for (;;) {
-            val = match_update_frame();
-            if (val != 1 || frame_clock.catch_up_frame || !frame_clock_has_late_frame())
-                break;
-            frame_clock.catch_up_frame = val;
-            pad_update(1);
-        }
+        val = match_update_frame();
         mode = match_control.session.mode;
-        frame_clock.catch_up_frame = 0;
         if (mode == 6 && (sint32)val >= 3) {
             game_flow.phase = (uint16)(24);
             break;

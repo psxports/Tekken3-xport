@@ -1,7 +1,9 @@
 #include <string.h>
+#include <math.h>
 
 #include "camera.h"
 #include "game_functions.h"
+#include "hd.h"
 
 static uint32 camera_blend_intro(void);
 static uint32 camera_blend_views(void);
@@ -31,10 +33,147 @@ static uint32 camera_update_result_drift(const ACTOR_IDENTITY *actor);
 static uint32 camera_init_result_drift(const ACTOR_IDENTITY *actor);
 static uint32 camera_update_result_follow(const ACTOR_IDENTITY *actor);
 static void camera_clear_track_samples(void);
-static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent,
-    uint32 incoming_heading, uint32 incoming_result);
+static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, uint32 incoming_heading, uint32 incoming_result);
 
 CAMERA_STATE camera_state;
+
+typedef struct CAMERA_RENDER_STATE
+{
+    VECTORF eye, target, angles, velocity;
+    uint32 active;
+} CAMERA_RENDER_STATE;
+
+static CAMERA_RENDER_STATE camera_render;
+
+int camera_render_pose(VECTORF *angles, VECTORF *position)
+{
+    if (!camera_render.active)
+        return 0;
+    *angles = camera_render.angles;
+    *position = camera_render.eye;
+    return 1;
+}
+
+static VECTORF camera_render_root(const ACTOR_IDENTITY *actor)
+{
+    const uint32 *pose = actor_pose_root[(uint32)(actor - actor_identity)].word;
+
+    return (VECTORF){(float)(sint32)pose[5], (float)(sint32)pose[6], (float)(sint32)pose[7]};
+}
+
+static VECTORF camera_render_aim(const VECTORF *eye, const VECTORF *target)
+{
+    float x = target->vx - eye->vx, y = target->vy - eye->vy, z = target->vz - eye->vz;
+
+    return (VECTORF){atan2f(y, sqrtf(x * x + z * z)), atan2f(z, x) - RAD12 * 1024.0f, 0.0f};
+}
+
+static float camera_render_angle_step(float before, float current, float divisor)
+{
+    float turn = RAD12 * 4096.0f, delta = current - before;
+
+    delta -= floorf((delta + turn * 0.5f) / turn) * turn;
+    return before + delta / divisor;
+}
+
+static VECTORF camera_render_actor_aim(const ACTOR_IDENTITY *actor)
+{
+    VECTORF target = camera_render_root(actor);
+    VECTORF aim = camera_render_aim(&camera_render.eye, &target);
+
+    target.vy = (float)(sint32)actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[2].world.word[6] - 290.0f;
+    VECTORF upper = camera_render_aim(&camera_render.eye, &target);
+    float bound = upper.vx + RAD12 * (4004.0f / 64.0f);
+
+    if (aim.vx > bound)
+        aim.vx = bound;
+    target.vy = 0.0f;
+    VECTORF ground = camera_render_aim(&camera_render.eye, &target);
+
+    bound = ground.vx - RAD12 * (6917.0f / 64.0f);
+    if (aim.vx > bound)
+        aim.vx = bound;
+    if ((sint16)camera_state.track_policy && aim.vx < 0.0f)
+        aim.vx = 0.0f;
+    return aim;
+}
+
+static void camera_render_result_begin(const ACTOR_IDENTITY *actor)
+{
+    const CAMERA_TRANSFORM *view = &camera_state.result_view[camera_state.result_view_variant != 0].transform;
+
+    camera_render.eye = (VECTORF){(float)view->data.pos.x, (float)view->data.pos.y, (float)view->data.pos.z};
+    camera_render.angles = camera_render_actor_aim(actor);
+    float heading = RAD12 * (1024.0f - (float)(sint16)actor_transform[(uint32)(actor - actor_identity)].angle[1] / 16.0f);
+
+    camera_render.velocity = (VECTORF){-8.0f * cosf(heading), 0.0f, -8.0f * sinf(heading)};
+}
+
+static void camera_render_result_step(const ACTOR_IDENTITY *actor)
+{
+    VECTORF target = camera_render_root(actor);
+    sint32 drift = camera_state.result_view_variant != 0;
+
+    camera_render.active = 1;
+    if (drift)
+    {
+        camera_render.eye.vx += camera_render.velocity.vx;
+        camera_render.eye.vz += camera_render.velocity.vz;
+    }
+    float x = target.vx - camera_render.eye.vx, y = target.vy - camera_render.eye.vy, z = target.vz - camera_render.eye.vz;
+    float distance = sqrtf(x * x + y * y + z * z);
+
+    if (drift && distance < 2308.0f)
+    {
+        float horizontal = sqrtf(x * x + z * z);
+
+        if (horizontal > 0.0f)
+        {
+            float amount = (2308.0f - distance) / (horizontal * 16.0f);
+
+            camera_render.eye.vx -= x * amount;
+            camera_render.eye.vz -= z * amount;
+        }
+    }
+    else if (!drift && distance > 2513.0f)
+    {
+        camera_render.eye.vx += x * (8.0f / distance);
+        camera_render.eye.vy += y * (8.0f / distance);
+        camera_render.eye.vz += z * (8.0f / distance);
+    }
+    VECTORF aim = camera_render_actor_aim(actor);
+
+    camera_render.angles.vx = camera_render_angle_step(camera_render.angles.vx, aim.vx, 32.0f);
+    camera_render.angles.vy = camera_render_angle_step(camera_render.angles.vy, aim.vy, drift ? 16.0f : 32.0f);
+    if (drift && camera_render.angles.vx > 0.0f)
+    {
+        float bound = -7500.0f * sinf(camera_render.angles.vx);
+
+        if (bound < camera_render.eye.vy)
+            camera_render.eye.vy += (bound - camera_render.eye.vy) / 16.0f;
+    }
+}
+
+static void camera_render_finish_step(const ACTOR_IDENTITY *actor)
+{
+    VECTORF root = camera_render_root(actor);
+    float x = camera_render.target.vx - camera_render.eye.vx, z = camera_render.target.vz - camera_render.eye.vz;
+    float distance = sqrtf(x * x + z * z);
+
+    if (distance > ((sint16)actor->motion_character == 11 ? 6282.0f : 3664.0f))
+    {
+        camera_render.eye.vx += x * (2.0f / distance);
+        camera_render.eye.vz += z * (2.0f / distance);
+    }
+    root.vy = (float)(sint32)actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[2].world.word[6];
+    camera_render.target.vx += (root.vx - camera_render.target.vx) * (6.0f / 128.0f);
+    camera_render.target.vy += (root.vy - camera_render.target.vy) * (6.0f / 128.0f);
+    camera_render.target.vz += (root.vz - camera_render.target.vz) * (6.0f / 128.0f);
+    if ((sint16)camera_state.track_policy == 2 && camera_render.target.vy > camera_render.eye.vy + 400.0f)
+        camera_render.target.vy = camera_render.eye.vy + 400.0f;
+    camera_render.angles = camera_render_aim(&camera_render.eye, &camera_render.target);
+    camera_render.active = 1;
+}
 
 typedef struct CAMERA_ACTION_PROFILE
 {
@@ -44,41 +183,13 @@ typedef struct CAMERA_ACTION_PROFILE
     sint16 angle[4];
 } CAMERA_ACTION_PROFILE;
 
-static const sint16 camera_track_kinds[30] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 };
+static const sint16 camera_track_kinds[30] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30};
 
-static const sint16 camera_return_prefix[2] = { -32762, -32762 };
+static const sint16 camera_return_prefix[2] = {-32762, -32762};
 
 static const CAMERA_ACTION_PROFILE camera_action_profiles[30] = {
-    {35, 35, {0, 0, 0, 0}, {341, 341, 341, 341}},
-    {35, 35, {0, 0, 0, 0}, {682, 682, 682, 682}},
-    {35, 35, {0, 0, 0, 0}, {0, 0, 0, 0}},
-    {35, 35, {0, 0, 0, 0}, {-341, -341, -341, -341}},
-    {35, 35, {0, 0, 0, 0}, {-682, -682, -682, -682}},
-    {35, 35, {-102, -102, -102, -102}, {341, 341, 341, 341}},
-    {35, 35, {-102, -102, -102, -102}, {682, 682, 682, 682}},
-    {35, 35, {-102, -102, -102, -102}, {0, 0, 0, 0}},
-    {35, 35, {-102, -102, -102, -102}, {-341, -341, -341, -341}},
-    {35, 35, {-102, -102, -102, -102}, {-682, -682, -682, -682}},
-    {35, 35, {113, 284, 455, 341}, {341, 341, 341, 341}},
-    {35, 35, {113, 284, 455, 341}, {682, 682, 682, 682}},
-    {35, 35, {113, 284, 455, 341}, {0, 0, 0, 0}},
-    {35, 35, {113, 284, 455, 341}, {-341, -341, -341, -341}},
-    {35, 35, {113, 284, 455, 341}, {-682, -682, -682, -682}},
-    {1, 1, {0, 0, 0, 0}, {341, 341, 341, 341}},
-    {1, 1, {0, 0, 0, 0}, {682, 682, 682, 682}},
-    {1, 1, {0, 0, 0, 0}, {0, 0, 0, 0}},
-    {1, 1, {0, 0, 0, 0}, {-341, -341, -341, -341}},
-    {1, 1, {0, 0, 0, 0}, {-682, -682, -682, -682}},
-    {1, 1, {-102, -102, -102, -102}, {341, 341, 341, 341}},
-    {1, 1, {-102, -102, -102, -102}, {682, 682, 682, 682}},
-    {1, 1, {-102, -102, -102, -102}, {0, 0, 0, 0}},
-    {1, 1, {-102, -102, -102, -102}, {-341, -341, -341, -341}},
-    {1, 1, {-102, -102, -102, -102}, {-682, -682, -682, -682}},
-    {1, 1, {113, 284, 455, 341}, {341, 341, 341, 341}},
-    {1, 1, {113, 284, 455, 341}, {682, 682, 682, 682}},
-    {1, 1, {113, 284, 455, 341}, {0, 0, 0, 0}},
-    {1, 1, {113, 284, 455, 341}, {-341, -341, -341, -341}},
-    {1, 1, {113, 284, 455, 341}, {-682, -682, -682, -682}},
+    {35, 35, {0, 0, 0, 0}, {341, 341, 341, 341}}, {35, 35, {0, 0, 0, 0}, {682, 682, 682, 682}}, {35, 35, {0, 0, 0, 0}, {0, 0, 0, 0}}, {35, 35, {0, 0, 0, 0}, {-341, -341, -341, -341}}, {35, 35, {0, 0, 0, 0}, {-682, -682, -682, -682}}, {35, 35, {-102, -102, -102, -102}, {341, 341, 341, 341}}, {35, 35, {-102, -102, -102, -102}, {682, 682, 682, 682}}, {35, 35, {-102, -102, -102, -102}, {0, 0, 0, 0}}, {35, 35, {-102, -102, -102, -102}, {-341, -341, -341, -341}}, {35, 35, {-102, -102, -102, -102}, {-682, -682, -682, -682}}, {35, 35, {113, 284, 455, 341}, {341, 341, 341, 341}}, {35, 35, {113, 284, 455, 341}, {682, 682, 682, 682}}, {35, 35, {113, 284, 455, 341}, {0, 0, 0, 0}}, {35, 35, {113, 284, 455, 341}, {-341, -341, -341, -341}}, {35, 35, {113, 284, 455, 341}, {-682, -682, -682, -682}},
+    {1, 1, {0, 0, 0, 0}, {341, 341, 341, 341}},   {1, 1, {0, 0, 0, 0}, {682, 682, 682, 682}},   {1, 1, {0, 0, 0, 0}, {0, 0, 0, 0}},   {1, 1, {0, 0, 0, 0}, {-341, -341, -341, -341}},   {1, 1, {0, 0, 0, 0}, {-682, -682, -682, -682}},   {1, 1, {-102, -102, -102, -102}, {341, 341, 341, 341}},   {1, 1, {-102, -102, -102, -102}, {682, 682, 682, 682}},   {1, 1, {-102, -102, -102, -102}, {0, 0, 0, 0}},   {1, 1, {-102, -102, -102, -102}, {-341, -341, -341, -341}},   {1, 1, {-102, -102, -102, -102}, {-682, -682, -682, -682}},   {1, 1, {113, 284, 455, 341}, {341, 341, 341, 341}},   {1, 1, {113, 284, 455, 341}, {682, 682, 682, 682}},   {1, 1, {113, 284, 455, 341}, {0, 0, 0, 0}},   {1, 1, {113, 284, 455, 341}, {-341, -341, -341, -341}},   {1, 1, {113, 284, 455, 341}, {-682, -682, -682, -682}},
 };
 
 typedef struct CAMERA_TRACK_CHOICE
@@ -88,8 +199,7 @@ typedef struct CAMERA_TRACK_CHOICE
     uint32 track;
 } CAMERA_TRACK_CHOICE;
 
-typedef char CAMERA_TRACK_CHOICE_LAYOUT[(sizeof(CAMERA_TRACK_CHOICE) == 8 &&
-    offsetof(CAMERA_TRACK_CHOICE, track) == 4) ? 1 : -1];
+typedef char CAMERA_TRACK_CHOICE_LAYOUT[(sizeof(CAMERA_TRACK_CHOICE) == 8 && offsetof(CAMERA_TRACK_CHOICE, track) == 4) ? 1 : -1];
 
 typedef struct CAMERA_TRACK_CHOICE_INPUT
 {
@@ -101,70 +211,20 @@ typedef struct CAMERA_TRACK_CHOICE_INPUT
 static CAMERA_TRACK_CHOICE_INPUT camera_track_choice_input(uint32 category, uint32 side);
 
 static const CAMERA_TRACK_CHOICE camera_track_choices[53] = {
-    {0, 4096, 4096},
-    {1, 4095, 15},
-    {0, 4096, 4096},
-    {1, 2047, 20},
-    {1, 4095, 21},
-    {0, 4096, 4096},
-    {1, 2047, 25},
-    {1, 4095, 26},
-    {0, 4096, 4096},
-    {1, 4095, 15},
-    {0, 4096, 4096},
-    {1, 2047, 20},
-    {1, 4095, 25},
-    {0, 4096, 4096},
-    {1, 4095, 15},
-    {0, 4096, 4096},
-    {1, 3185, 20},
-    {1, 4095, 15},
-    {0, 4096, 4096},
-    {1, 1365, 25},
-    {1, 4095, 15},
-    {0, 4096, 4096},
-    {1, 2047, 25},
-    {1, 4095, 26},
-    {0, 4096, 4096},
-    {1, 2047, 25},
-    {1, 4095, 26},
-    {0, 4096, 4096},
-    {1, 2047, 25},
-    {1, 4095, 26},
-    {0, 4096, 4096},
-    {1, 2047, 25},
-    {1, 4095, 26},
-    {0, 4096, 4096},
-    {1, 2047, 25},
-    {1, 4095, 26},
-    {0, 0, 0},
-    {60, 0, 2147631564},
-    {16844, 32770, 2147631564},
-    {17004, 32770, 60},
-    {16876, 32770, 2147631596},
-    {16876, 32770, 2147631724},
-    {30, 0, 2147631628},
-    {16908, 32770, 2147631628},
-    {17004, 32770, 60},
-    {16812, 32770, 2147631532},
-    {16908, 32770, 2147631724},
-    {60, 0, 2147631692},
-    {16972, 32770, 2147631692},
-    {17004, 32770, 0},
-    {0, 0, 58036},
-    {375, 59536, 24582000},
-    {0, 59536, 375},
+    {0, 4096, 4096}, {1, 4095, 15}, {0, 4096, 4096}, {1, 2047, 20}, {1, 4095, 21}, {0, 4096, 4096}, {1, 2047, 25}, {1, 4095, 26}, {0, 4096, 4096}, {1, 4095, 15}, {0, 4096, 4096}, {1, 2047, 20}, {1, 4095, 25}, {0, 4096, 4096}, {1, 4095, 15}, {0, 4096, 4096}, {1, 3185, 20}, {1, 4095, 15}, {0, 4096, 4096}, {1, 1365, 25}, {1, 4095, 15}, {0, 4096, 4096}, {1, 2047, 25}, {1, 4095, 26}, {0, 4096, 4096}, {1, 2047, 25}, {1, 4095, 26}, {0, 4096, 4096}, {1, 2047, 25}, {1, 4095, 26}, {0, 4096, 4096}, {1, 2047, 25}, {1, 4095, 26}, {0, 4096, 4096}, {1, 2047, 25}, {1, 4095, 26}, {0, 0, 0}, {60, 0, 2147631564}, {16844, 32770, 2147631564}, {17004, 32770, 60}, {16876, 32770, 2147631596}, {16876, 32770, 2147631724}, {30, 0, 2147631628}, {16908, 32770, 2147631628}, {17004, 32770, 60}, {16812, 32770, 2147631532}, {16908, 32770, 2147631724}, {60, 0, 2147631692}, {16972, 32770, 2147631692}, {17004, 32770, 0}, {0, 0, 58036}, {375, 59536, 24582000}, {0, 59536, 375},
 };
 
 static int camera_read_track_choice(const CAMERA_TRACK_CHOICE_INPUT *input, CAMERA_TRACK_CHOICE *result)
 {
     uint32 offset = input->byte_offset;
 
-    if (input->builtin) {
+    if (input->builtin)
+    {
         uint32 idx;
         CAMERA_TRACK_CHOICE choice;
 
-        if (offset == 0xFFFFFFF8u) {
+        if (offset == 0xFFFFFFF8u)
+        {
             *result = (CAMERA_TRACK_CHOICE){0, 0, camera_state.vertical_fit_offset};
             return 1;
         }
@@ -175,21 +235,32 @@ static int camera_read_track_choice(const CAMERA_TRACK_CHOICE_INPUT *input, CAME
         choice = camera_track_choices[idx];
         switch (idx)
         {
-        case 37: choice.type = camera_hit_weights.cumulative[0]; break;
-        case 39: choice.track = (choice.track & 0xFFFF0000u) | camera_hit_weights.cumulative[1]; break;
-        case 42: choice.type = camera_hit_weights.cumulative[2]; break;
-        case 44: choice.track = (choice.track & 0xFFFF0000u) | camera_hit_weights.cumulative[3]; break;
-        case 47: choice.type = camera_hit_weights.cumulative[4]; break;
-        case 49: choice.track = camera_hit_weights.ready; break;
-        default: break;
+            case 37:
+                choice.type = camera_hit_weights.cumulative[0];
+                break;
+            case 39:
+                choice.track = (choice.track & 0xFFFF0000u) | camera_hit_weights.cumulative[1];
+                break;
+            case 42:
+                choice.type = camera_hit_weights.cumulative[2];
+                break;
+            case 44:
+                choice.track = (choice.track & 0xFFFF0000u) | camera_hit_weights.cumulative[3];
+                break;
+            case 47:
+                choice.type = camera_hit_weights.cumulative[4];
+                break;
+            case 49:
+                choice.track = camera_hit_weights.ready;
+                break;
+            default:
+                break;
         }
         *result = choice;
         return 1;
     }
-    XASSERT(input->bytes.data != NULL && offset <= input->bytes.size &&
-        sizeof(*result) <= input->bytes.size - offset);
-    if (!input->bytes.data || offset > input->bytes.size ||
-        sizeof(*result) > input->bytes.size - offset)
+    XASSERT(input->bytes.data != NULL && offset <= input->bytes.size && sizeof(*result) <= input->bytes.size - offset);
+    if (!input->bytes.data || offset > input->bytes.size || sizeof(*result) > input->bytes.size - offset)
         return 0;
     memcpy(result, input->bytes.data + offset, sizeof(*result));
     return 1;
@@ -209,7 +280,8 @@ static uint32 camera_choose_track(uint32 category, uint32 alternate, uint32 side
     input = camera_track_choice_input(category, side);
     if (!camera_read_track_choice(&input, &choice))
         return 0xFFFFFFFF;
-    while (choice.threshold < random_val) {
+    while (choice.threshold < random_val)
+    {
         input.byte_offset += 8;
         if (!camera_read_track_choice(&input, &choice))
             return 0xFFFFFFFF;
@@ -218,7 +290,8 @@ static uint32 camera_choose_track(uint32 category, uint32 alternate, uint32 side
     *sel = idx;
     camera_state.mirror_track = (uint16)0;
     result = choice.track;
-    if (choice.type != 1 && alternate) {
+    if (choice.type != 1 && alternate)
+    {
         CAMERA_TRACK_CHOICE next;
         input.byte_offset += 8;
         if (!camera_read_track_choice(&input, &next))
@@ -228,7 +301,8 @@ static uint32 camera_choose_track(uint32 category, uint32 alternate, uint32 side
         else
             result = next.track;
     }
-    if ((sint32)result < 0 && result != 0xFFFFFFFF) {
+    if ((sint32)result < 0 && result != 0xFFFFFFFF)
+    {
         result = (result & 0xFFFF) + actor_motion.banks[side].header->wire->sections[MOTION_RESOURCE_CAMERA_TRACKS];
     }
     return result;
@@ -238,10 +312,13 @@ static uint32 camera_choose_sequence_track(uint32 mode, uint32 idx, uint32 side,
 {
     uint32 sel;
     FUNCTION_MARKER(0x80067070, "SLUS_004.02");
-    if (!mode) {
+    if (!mode)
+    {
         side = 0;
         category = (idx << 1) + 43;
-    } else if (mode == 1) {
+    }
+    else if (mode == 1)
+    {
         if (idx)
             return 0;
         category = 75;
@@ -276,7 +353,8 @@ static uint32 camera_resolve_action_track(const ACTOR_IDENTITY *actor)
     if (!camera_read_track_choice(&input, &choice))
         return 0xFFFFFFFF;
     result = choice.track;
-    if (choice.type != 1 && alternate) {
+    if (choice.type != 1 && alternate)
+    {
         CAMERA_TRACK_CHOICE next;
         input.byte_offset += 8;
         if (!camera_read_track_choice(&input, &next))
@@ -286,7 +364,8 @@ static uint32 camera_resolve_action_track(const ACTOR_IDENTITY *actor)
         else
             result = next.track;
     }
-    if ((sint32)result < 0 && result != 0xFFFFFFFF) {
+    if ((sint32)result < 0 && result != 0xFFFFFFFF)
+    {
         result = (result & 0xFFFF) + actor_motion.banks[(uint32)identity].header->wire->sections[MOTION_RESOURCE_CAMERA_TRACKS];
     }
     return result;
@@ -313,7 +392,8 @@ static uint32 camera_select_actor_track(const ACTOR_IDENTITY *actor, const ACTOR
     sint32 duration;
 
     FUNCTION_MARKER(0x800676A0, "SLUS_004.02");
-    if (camera_state.track_key != 0xFFFFFFFF) {
+    if (camera_state.track_key != 0xFFFFFFFF)
+    {
         camera_reset();
         return 0xFFFFFFFF;
     }
@@ -330,7 +410,8 @@ static uint32 camera_select_actor_track(const ACTOR_IDENTITY *actor, const ACTOR
     else
         kind = (sint32)sequence < 0 && sequence <= 0x87FFFFFF ? -1 : 0;
     camera_state.track_kind = (sint16)((uint32)kind);
-    if (kind < 0) {
+    if (kind < 0)
+    {
         animation = actor_motion.playback[(uint32)(chosen - actor_identity)].animation;
         camera_state.short_track = (uint16)0;
         camera_state.track_animation_identity = actor_motion_animation_identity(&animation);
@@ -363,7 +444,8 @@ static uint32 camera_reselect_actor_track(const ACTOR_IDENTITY *actor, uint32 st
     FUNCTION_MARKER(0x8006782C, "SLUS_004.02");
     const ACTOR_IDENTITY *identity_actor = actor;
     const ACTOR_MOTION_PLAYBACK *motion_playback_actor = &actor_motion.playback[(uint32)(actor - actor_identity)];
-    if (camera_state.track_key == 0xFFFFFFFF) {
+    if (camera_state.track_key == 0xFFFFFFFF)
+    {
         camera_reset();
         return 0xFFFFFFFF;
     }
@@ -381,7 +463,8 @@ static uint32 camera_reselect_actor_track(const ACTOR_IDENTITY *actor, uint32 st
     else
         kind = (sint32)sequence < 0 && sequence <= 0x87FFFFFF ? -1 : 0;
     camera_state.track_kind = (sint16)((uint32)kind);
-    if (kind < 0) {
+    if (kind < 0)
+    {
         animation = motion_playback_actor->animation;
         camera_state.short_track = (uint16)0;
         camera_state.track_animation_identity = actor_motion_animation_identity(&animation);
@@ -423,7 +506,11 @@ static uint32 camera_choose_action_offsets(uint32 idx, uint32 *distance, uint32 
     return val;
 }
 
-enum { CAMERA_INTRO_ORIGIN = 9, CAMERA_INTRO_OFFSET_COUNT = 20 };
+enum
+{
+    CAMERA_INTRO_ORIGIN = 9,
+    CAMERA_INTRO_OFFSET_COUNT = 20
+};
 
 typedef struct CAMERA_INTRO_OFFSET
 {
@@ -431,26 +518,7 @@ typedef struct CAMERA_INTRO_OFFSET
 } CAMERA_INTRO_OFFSET;
 
 static const CAMERA_INTRO_OFFSET camera_intro_offsets[CAMERA_INTRO_OFFSET_COUNT] = {
-    {-32766, 16908, -32766},
-    {17004, -32766, 60},
-    {0, 16812, -32766},
-    {16812, -32766, 16908},
-    {-32766, 17004, -32766},
-    {60, 0, 16972},
-    {-32766, 16972, -32766},
-    {16972, -32766, 17004},
-    {-32766, 0, 0},
-    {0, 0, -7500},
-    {0, 375, -6000},
-    {6000, 375, 0},
-    {-6000, 375, 0},
-    {11250, 0, 0},
-    {-11250, 0, 0},
-    {9000, 0, 7500},
-    {-9000, 0, 7500},
-    {7500, -6000, -3750},
-    {-7500, -6000, -3750},
-    {0, 0, 3750},
+    {-32766, 16908, -32766}, {17004, -32766, 60}, {0, 16812, -32766}, {16812, -32766, 16908}, {-32766, 17004, -32766}, {60, 0, 16972}, {-32766, 16972, -32766}, {16972, -32766, 17004}, {-32766, 0, 0}, {0, 0, -7500}, {0, 375, -6000}, {6000, 375, 0}, {-6000, 375, 0}, {11250, 0, 0}, {-11250, 0, 0}, {9000, 0, 7500}, {-9000, 0, 7500}, {7500, -6000, -3750}, {-7500, -6000, -3750}, {0, 0, 3750},
 };
 
 static const uint16 camera_cycle_phases[7] = {9, 586, 301, 10, 20, 30, 40};
@@ -469,65 +537,17 @@ CAMERA_HIT_WEIGHT_STATE camera_hit_weights;
 const CAMERA_HIT_WEIGHT_STATE camera_hit_weight_defaults = {{60, 60, 30, 60, 60}, 0};
 
 static const ACTOR_AI_CHARACTER_CONFIG camera_actor_ai_configs[42] = {
-    {{0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000}},
-    {{0x0000, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x0FFF, 0x000F, 0x0000, 0x0000, 0x1000}},
-    {{0x1000, 0x0000, 0x0001, 0x07FF, 0x0014, 0x0000}},
-    {{0x0001, 0x0FFF, 0x0015, 0x0000, 0x0000, 0x1000}},
-    {{0x1000, 0x0000, 0x0001, 0x07FF, 0x0019, 0x0000}},
-    {{0x0001, 0x0FFF, 0x001A, 0x0000, 0x0000, 0x1000}},
-    {{0x1000, 0x0000, 0x0001, 0x0FFF, 0x000F, 0x0000}},
-    {{0x0000, 0x1000, 0x1000, 0x0000, 0x0001, 0x07FF}},
-    {{0x0014, 0x0000, 0x0001, 0x0FFF, 0x0019, 0x0000}},
-    {{0x0000, 0x1000, 0x1000, 0x0000, 0x0001, 0x0FFF}},
-    {{0x000F, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x0C71, 0x0014, 0x0000, 0x0001, 0x0FFF}},
-    {{0x000F, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x0555, 0x0019, 0x0000, 0x0001, 0x0FFF}},
-    {{0x000F, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}},
-    {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}},
-    {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}},
-    {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}},
-    {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
-    {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}},
-    {{0x001A, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000}},
-    {{0x003C, 0x0000, 0x41CC, 0x8002, 0x41CC, 0x8002}},
-    {{0x41CC, 0x8002, 0x426C, 0x8002, 0x003C, 0x0000}},
-    {{0x41EC, 0x8002, 0x41EC, 0x8002, 0x41EC, 0x8002}},
-    {{0x426C, 0x8002, 0x001E, 0x0000, 0x420C, 0x8002}},
-    {{0x420C, 0x8002, 0x420C, 0x8002, 0x426C, 0x8002}},
-    {{0x003C, 0x0000, 0x41AC, 0x8002, 0x41AC, 0x8002}},
-    {{0x420C, 0x8002, 0x426C, 0x8002, 0x003C, 0x0000}},
-    {{0x424C, 0x8002, 0x424C, 0x8002, 0x424C, 0x8002}},
-    {{0x426C, 0x8002, 0x0000, 0x0000, 0x0000, 0x0000}},
-    {{0xE2B4, 0x0000, 0x0177, 0xE890, 0x1770, 0x0177}},
-    {{0x0000, 0xE890, 0x0177, 0x0000, 0x2BF2, 0x0000}},
-    {{0x0000, 0xD40E, 0x0000, 0x0000, 0x2328, 0x0000}},
-    {{0x1D4C, 0xDCD8, 0x0000, 0x1D4C, 0x1D4C, 0xE890}},
-    {{0xF15A, 0xE2B4, 0xE890, 0xF15A, 0x0000, 0x0000}},
-    {{0x0EA6, 0x0000, 0x0000, 0x0000, 0x03C0, 0xFC40}},
-    {{0x0780, 0xF880, 0x0F00, 0xF100, 0x1680, 0xE980}},
+    {{0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000}}, {{0x0000, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x0FFF, 0x000F, 0x0000, 0x0000, 0x1000}}, {{0x1000, 0x0000, 0x0001, 0x07FF, 0x0014, 0x0000}}, {{0x0001, 0x0FFF, 0x0015, 0x0000, 0x0000, 0x1000}}, {{0x1000, 0x0000, 0x0001, 0x07FF, 0x0019, 0x0000}}, {{0x0001, 0x0FFF, 0x001A, 0x0000, 0x0000, 0x1000}}, {{0x1000, 0x0000, 0x0001, 0x0FFF, 0x000F, 0x0000}}, {{0x0000, 0x1000, 0x1000, 0x0000, 0x0001, 0x07FF}}, {{0x0014, 0x0000, 0x0001, 0x0FFF, 0x0019, 0x0000}}, {{0x0000, 0x1000, 0x1000, 0x0000, 0x0001, 0x0FFF}}, {{0x000F, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x0C71, 0x0014, 0x0000, 0x0001, 0x0FFF}}, {{0x000F, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}},
+    {{0x0001, 0x0555, 0x0019, 0x0000, 0x0001, 0x0FFF}}, {{0x000F, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}}, {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}}, {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}}, {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}}, {{0x001A, 0x0000, 0x0000, 0x1000, 0x1000, 0x0000}}, {{0x0001, 0x07FF, 0x0019, 0x0000, 0x0001, 0x0FFF}}, {{0x001A, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000}}, {{0x003C, 0x0000, 0x41CC, 0x8002, 0x41CC, 0x8002}}, {{0x41CC, 0x8002, 0x426C, 0x8002, 0x003C, 0x0000}},
+    {{0x41EC, 0x8002, 0x41EC, 0x8002, 0x41EC, 0x8002}}, {{0x426C, 0x8002, 0x001E, 0x0000, 0x420C, 0x8002}}, {{0x420C, 0x8002, 0x420C, 0x8002, 0x426C, 0x8002}}, {{0x003C, 0x0000, 0x41AC, 0x8002, 0x41AC, 0x8002}}, {{0x420C, 0x8002, 0x426C, 0x8002, 0x003C, 0x0000}}, {{0x424C, 0x8002, 0x424C, 0x8002, 0x424C, 0x8002}}, {{0x426C, 0x8002, 0x0000, 0x0000, 0x0000, 0x0000}}, {{0xE2B4, 0x0000, 0x0177, 0xE890, 0x1770, 0x0177}}, {{0x0000, 0xE890, 0x0177, 0x0000, 0x2BF2, 0x0000}}, {{0x0000, 0xD40E, 0x0000, 0x0000, 0x2328, 0x0000}}, {{0x1D4C, 0xDCD8, 0x0000, 0x1D4C, 0x1D4C, 0xE890}}, {{0xF15A, 0xE2B4, 0xE890, 0xF15A, 0x0000, 0x0000}}, {{0x0EA6, 0x0000, 0x0000, 0x0000, 0x03C0, 0xFC40}}, {{0x0780, 0xF880, 0x0F00, 0xF100, 0x1680, 0xE980}},
 };
 
 static const CAMERA_RETURN_TRACK camera_return_tracks[6] = {
-    {-1, 0, 0, 0, 0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}},
-    {0, 40, 0, 0, 0, 0, {0, 0, 102, -102}, {-796, -796, -796, -796}},
-    {0, 40, 0, 0, 0, 0, {0, 0, 102, -102}, {796, 796, 796, 796}},
-    {1, 20, 5, 0, 5000, 5000, {0, 0, 102, -102}, {-227, -227, -227, -227}},
-    {1, 40, 5, 0, 7000, 7000, {204, 204, 204, 204}, {-455, -455, -455, -455}},
-    {0, 100, 0, 0, 0, 0, {0, 0, 102, -102}, {796, 455, 568, 682}},
+    {-1, 0, 0, 0, 0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}}, {0, 40, 0, 0, 0, 0, {0, 0, 102, -102}, {-796, -796, -796, -796}}, {0, 40, 0, 0, 0, 0, {0, 0, 102, -102}, {796, 796, 796, 796}}, {1, 20, 5, 0, 5000, 5000, {0, 0, 102, -102}, {-227, -227, -227, -227}}, {1, 40, 5, 0, 7000, 7000, {204, 204, 204, 204}, {-455, -455, -455, -455}}, {0, 100, 0, 0, 0, 0, {0, 0, 102, -102}, {796, 455, 568, 682}},
 };
 
 static const CAMERA_RETURN_TRACK *const camera_hit_tracks[CAMERA_HIT_CHOICE_COUNT][4] = {
-    {&camera_return_tracks[1], &camera_return_tracks[1], &camera_return_tracks[1], &camera_return_tracks[5]},
-    {&camera_return_tracks[2], &camera_return_tracks[2], &camera_return_tracks[2], &camera_return_tracks[5]},
-    {&camera_return_tracks[3], &camera_return_tracks[3], &camera_return_tracks[3], &camera_return_tracks[5]},
-    {&camera_return_tracks[0], &camera_return_tracks[0], &camera_return_tracks[3], &camera_return_tracks[5]},
-    {&camera_return_tracks[4], &camera_return_tracks[4], &camera_return_tracks[4], &camera_return_tracks[5]},
+    {&camera_return_tracks[1], &camera_return_tracks[1], &camera_return_tracks[1], &camera_return_tracks[5]}, {&camera_return_tracks[2], &camera_return_tracks[2], &camera_return_tracks[2], &camera_return_tracks[5]}, {&camera_return_tracks[3], &camera_return_tracks[3], &camera_return_tracks[3], &camera_return_tracks[5]}, {&camera_return_tracks[0], &camera_return_tracks[0], &camera_return_tracks[3], &camera_return_tracks[5]}, {&camera_return_tracks[4], &camera_return_tracks[4], &camera_return_tracks[4], &camera_return_tracks[5]},
 };
 
 static const CAMERA_HIT_GROUP camera_hit_grps[CAMERA_HIT_GROUP_COUNT] = {
@@ -560,11 +580,13 @@ static uint32 camera_update_sel_action(const ACTOR_IDENTITY *first, const ACTOR_
     sint32 kind;
     FUNCTION_MARKER(0x80066280, "SLUS_004.02");
     kind = camera_state.track_kind;
-    if (kind < 0) {
+    if (kind < 0)
+    {
         val = mode ? camera_state.track_key : 0;
         return camera_update_actor_action_track(val, actor, opponent, incoming_heading, incoming_result);
     }
-    if (!kind) {
+    if (!kind)
+    {
         camera_reset();
         return 0;
     }
@@ -619,12 +641,15 @@ static uint32 camera_should_return_from_action(const ACTOR_IDENTITY *first, cons
     first_frame = (sint16)motion_playback_first->frame;
     second_frame = (sint16)motion_playback_second->frame;
     second_script = animation_record_field(second_animation, frame_events);
-    if (animation_record_field(second_animation, action_flags) & 0x400000) {
+    if (animation_record_field(second_animation, action_flags) & 0x400000)
+    {
         return 1;
     }
     first_event = first_script ? actor_frame_events(animation_resource_payload_input(&first_src, first_script), first_script) : (ACTOR_FRAME_EVENT_INPUT){0};
-    if (first_event.events && actor_frame_event_field(first_event, first_event_idx, ACTOR_EVENT_FRAME)) {
-        do {
+    if (first_event.events && actor_frame_event_field(first_event, first_event_idx, ACTOR_EVENT_FRAME))
+    {
+        do
+        {
             command = actor_frame_event_field(first_event, first_event_idx, ACTOR_EVENT_COMMAND);
             if ((command & 0xFF00) == 0xB00)
                 first_remaining = (sint32)actor_frame_event_field(first_event, first_event_idx, ACTOR_EVENT_FRAME) - first_frame;
@@ -632,8 +657,10 @@ static uint32 camera_should_return_from_action(const ACTOR_IDENTITY *first, cons
         } while (actor_frame_event_field(first_event, first_event_idx, ACTOR_EVENT_FRAME));
     }
     second_event = second_script ? actor_frame_events(animation_resource_payload_input(&second_src, second_script), second_script) : (ACTOR_FRAME_EVENT_INPUT){0};
-    if (second_event.events && actor_frame_event_field(second_event, second_event_idx, ACTOR_EVENT_FRAME)) {
-        do {
+    if (second_event.events && actor_frame_event_field(second_event, second_event_idx, ACTOR_EVENT_FRAME))
+    {
+        do
+        {
             command = actor_frame_event_field(second_event, second_event_idx, ACTOR_EVENT_COMMAND);
             if ((command & 0xFF00) == 0xC00)
                 second_remaining = (sint32)actor_frame_event_field(second_event, second_event_idx, ACTOR_EVENT_FRAME) - second_frame;
@@ -642,10 +669,13 @@ static uint32 camera_should_return_from_action(const ACTOR_IDENTITY *first, cons
     }
     if (first_remaining < 0 && second_remaining < 0)
         return 0;
-    if (second_remaining < first_remaining) {
+    if (second_remaining < first_remaining)
+    {
         if (first_remaining)
             return 0;
-    } else if (second_remaining) {
+    }
+    else if (second_remaining)
+    {
         return 0;
     }
     return (sint16)transition_first->kind != 33;
@@ -661,16 +691,19 @@ void camera_update(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, 
     const ACTOR_IDENTITY *result_actor;
     const ACTOR_IDENTITY *finish_actor;
     FUNCTION_MARKER(0x800630D8, "SLUS_004.02");
+    camera_render.active = 0;
     const ACTOR_MOTION_PLAYBACK *motion_playback_opponent = &actor_motion.playback[(uint32)(opponent - actor_identity)];
     const ACTOR_MOTION_PLAYBACK *motion_playback_actor = &actor_motion.playback[(uint32)(actor - actor_identity)];
     mode = match_control.session.mode;
     owner = -1;
-    if ((sint16)actor_identity[0].motion_character == 4) {
+    if ((sint16)actor_identity[0].motion_character == 4)
+    {
         animation = actor_motion.playback[0].animation;
         if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) == 83)
             owner = 0;
     }
-    if (owner != 0 && (sint16)actor_identity[1].motion_character == 4) {
+    if (owner != 0 && (sint16)actor_identity[1].motion_character == 4)
+    {
         animation = actor_motion.playback[1].animation;
         if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) == 83)
             owner = 1;
@@ -681,25 +714,31 @@ void camera_update(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, 
         mode = 6;
     if (mode > 8)
         return;
-    if (mode == 6) {
+    if (mode == 6)
+    {
         counter = (sint16)camera_state.manual_phase;
-        if (!counter) {
+        if (!counter)
+        {
             camera_reset();
             camera_init_view_cycle(&actor_identity[0], &actor_identity[1]);
             camera_init_views(&actor_identity[0], &actor_identity[1]);
             camera_clear_track_samples();
             camera_disable_approach_view();
             camera_state.manual_phase = (uint16)1;
-        } else if (counter != 1) {
+        }
+        else if (counter != 1)
+        {
             camera_state.manual_phase = (uint16)0;
             return;
         }
         camera_update_view_cycle(&actor_identity[0], &actor_identity[1]);
         return;
     }
-    if (mode == 8) {
+    if (mode == 8)
+    {
         phase = *presentation_phase;
-        if (!phase) {
+        if (!phase)
+        {
             camera_reset();
             camera_init_view_cycle(&actor_identity[0], &actor_identity[1]);
             camera_init_views(&actor_identity[0], &actor_identity[1]);
@@ -707,340 +746,383 @@ void camera_update(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, 
             camera_disable_approach_view();
             force_camera_init();
             *presentation_phase = 2;
-        } else if (phase != 2) {
+        }
+        else if (phase != 2)
+        {
             return;
         }
         force_camera_update();
         return;
     }
     phase = *presentation_phase;
-    switch (phase) {
-    case 0:
-        camera_reset();
-        camera_init_view_cycle(&actor_identity[0], &actor_identity[1]);
-        camera_init_views(&actor_identity[0], &actor_identity[1]);
-        camera_clear_track_samples();
-        camera_disable_approach_view();
-        camera_init_intro(1, &actor_identity[0], &actor_identity[1]);
-        camera_clear_track_key();
-        camera_clear_track_state();
-        *presentation_phase = 1;
-        goto initial_blend;
-    case 1:
-initial_blend:
-        if ((sint16)camera_state.enabled) {
-            camera_update_actor_samples(&actor_identity[0], &actor_identity[1], 0);
-            camera_state.track_key = (0xFFFFFFFF);
-            camera_clear_track_state();
-            val = camera_blend_intro();
-            blend = 4096 - val;
-            camera_state.blend_weight[0] = (uint16)blend;
-            camera_state.blend_weight[2] = (uint16)val;
-            if ((sint32)(blend << 16) > 0)
-                camera_update_ordinary(&actor_identity[0], &actor_identity[1], (sint16)camera_state.prev_blend_weight[0] < 1, 5517);
-            camera_blend_views();
-            if ((sint16)camera_state.blend_weight[2] <= 0) {
-                camera_state.action_mode = (uint16)1;
-                *presentation_phase = 2;
-            }
-        }
-        return;
-    case 2:
-        val = (sint16)camera_state.enabled;
-        if (!val)
-            return;
-        camera_update_actor_samples(&actor_identity[0], &actor_identity[1], 0);
-        owner = (sint16)camera_state.tracked_actor;
-        if ((!owner && !(sint16)motion_playback_actor->mode) ||
-            (owner == 1 && !(sint16)motion_playback_opponent->mode))
-            camera_state.tracked_actor = (uint16)0xFFFF;
-        sel = camera_state.action_mode;
-        switch ((sint16)(sel - 1)) {
+    switch (phase)
+    {
         case 0:
-            counter = (sint16)camera_state.action_enabled;
-            camera_state.track_key = (0xFFFFFFFF);
-            camera_state.blend_ticks = (uint16)0xFFFF;
-            camera_state.return_duration = (uint16)0xFFFF;
-            if (!counter)
-                break;
-            if ((sint16)camera_state.tracked_actor < 0) {
-                first_status = (sint16)motion_playback_actor->mode;
-                if (first_status > 0 || (sint16)motion_playback_opponent->mode > 0) {
-                    sel = first_status < 1;
-                    camera_state.action_owner = (uint16)sel;
-                    camera_state.tracked_actor = (uint16)sel;
+            camera_reset();
+            camera_init_view_cycle(&actor_identity[0], &actor_identity[1]);
+            camera_init_views(&actor_identity[0], &actor_identity[1]);
+            camera_clear_track_samples();
+            camera_disable_approach_view();
+            camera_init_intro(1, &actor_identity[0], &actor_identity[1]);
+            camera_clear_track_key();
+            camera_clear_track_state();
+            *presentation_phase = 1;
+            goto initial_blend;
+        case 1:
+        initial_blend:
+            if ((sint16)camera_state.enabled)
+            {
+                camera_update_actor_samples(&actor_identity[0], &actor_identity[1], 0);
+                camera_state.track_key = (0xFFFFFFFF);
+                camera_clear_track_state();
+                val = camera_blend_intro();
+                blend = 4096 - val;
+                camera_state.blend_weight[0] = (uint16)blend;
+                camera_state.blend_weight[2] = (uint16)val;
+                if ((sint32)(blend << 16) > 0)
+                    camera_update_ordinary(&actor_identity[0], &actor_identity[1], (sint16)camera_state.prev_blend_weight[0] < 1, 5517);
+                camera_blend_views();
+                if ((sint16)camera_state.blend_weight[2] <= 0)
+                {
+                    camera_state.action_mode = (uint16)1;
+                    *presentation_phase = 2;
+                }
+            }
+            return;
+        case 2:
+            val = (sint16)camera_state.enabled;
+            if (!val)
+                return;
+            camera_update_actor_samples(&actor_identity[0], &actor_identity[1], 0);
+            owner = (sint16)camera_state.tracked_actor;
+            if ((!owner && !(sint16)motion_playback_actor->mode) || (owner == 1 && !(sint16)motion_playback_opponent->mode))
+                camera_state.tracked_actor = (uint16)0xFFFF;
+            sel = camera_state.action_mode;
+            switch ((sint16)(sel - 1))
+            {
+                case 0:
+                    counter = (sint16)camera_state.action_enabled;
+                    camera_state.track_key = (0xFFFFFFFF);
+                    camera_state.blend_ticks = (uint16)0xFFFF;
+                    camera_state.return_duration = (uint16)0xFFFF;
+                    if (!counter)
+                        break;
+                    if ((sint16)camera_state.tracked_actor < 0)
+                    {
+                        first_status = (sint16)motion_playback_actor->mode;
+                        if (first_status > 0 || (sint16)motion_playback_opponent->mode > 0)
+                        {
+                            sel = first_status < 1;
+                            camera_state.action_owner = (uint16)sel;
+                            camera_state.tracked_actor = (uint16)sel;
+                            first = (camera_state.actor_sample[0].side_key);
+                            second = (camera_state.actor_sample[1].side_key);
+                            if (first == second)
+                            {
+                                first = (camera_state.actor_sample[2].side_key);
+                                second = (camera_state.actor_sample[3].side_key);
+                            }
+                            dir = !((sint32)first < (sint32)second);
+                            if (sel)
+                                dir = 1 - dir;
+                            cur_result = 0x800B0000;
+                            owner = (sint16)camera_state.action_owner;
+                            camera_state.action_dir = (uint16)dir;
+                            camera_state.return_duration = (uint16)0xFFFF;
+                            duration = camera_select_actor_track(&actor_identity[0], &actor_identity[1], owner, dir);
+                            if ((sint32)duration < 0)
+                            {
+                                camera_state.track_key = (0xFFFFFFFF);
+                            }
+                            else
+                            {
+                                if (camera_state.track_kind >= 0)
+                                {
+                                    camera_prepare_action(actor, opponent);
+                                    camera_state.action_phase = (uint16)16;
+                                    sel = 3;
+                                }
+                                else
+                                {
+                                    sel = 6;
+                                    camera_state.action_phase = (uint16)0xFFFF;
+                                }
+                                camera_state.action_mode = (uint16)sel;
+                                camera_state.blend_duration = (uint16)duration;
+                                camera_state.blend_ticks = (uint16)duration;
+                            }
+                            break;
+                        }
+                    }
+                    sel = camera_choose_hit_track(&actor_identity[0], &actor_identity[1]);
+                    if ((sint32)sel < 0)
+                        break;
                     first = (camera_state.actor_sample[0].side_key);
                     second = (camera_state.actor_sample[1].side_key);
-                    if (first == second) {
+                    camera_state.action_owner = (uint16)sel;
+                    if (first == second)
+                    {
                         first = (camera_state.actor_sample[2].side_key);
                         second = (camera_state.actor_sample[3].side_key);
                     }
                     dir = !((sint32)first < (sint32)second);
                     if (sel)
                         dir = 1 - dir;
-                    cur_result = 0x800B0000;
-                    owner = (sint16)camera_state.action_owner;
                     camera_state.action_dir = (uint16)dir;
-                    camera_state.return_duration = (uint16)0xFFFF;
-                    duration = camera_select_actor_track(&actor_identity[0], &actor_identity[1], owner, dir);
-                    if ((sint32)duration < 0) {
-                        camera_state.track_key = (0xFFFFFFFF);
-                    } else {
-                        if (camera_state.track_kind >= 0) {
-                            camera_prepare_action(actor, opponent);
-                            camera_state.action_phase = (uint16)16;
-                            sel = 3;
-                        } else {
-                            sel = 6;
-                            camera_state.action_phase = (uint16)0xFFFF;
-                        }
-                        camera_state.action_mode = (uint16)sel;
+                    duration = camera_prepare_return();
+                    if ((sint32)duration >= 0 && camera_state.track_kind >= 0)
+                    {
+                        camera_state.action_mode = (uint16)8;
                         camera_state.blend_duration = (uint16)duration;
                         camera_state.blend_ticks = (uint16)duration;
+                        val = camera_return_interval();
+                        camera_state.return_duration = (uint16)val;
+                        camera_state.return_ticks = (uint16)val;
                     }
-                    break;
-                }
-            }
-            sel = camera_choose_hit_track(&actor_identity[0], &actor_identity[1]);
-            if ((sint32)sel < 0)
-                break;
-            first = (camera_state.actor_sample[0].side_key);
-            second = (camera_state.actor_sample[1].side_key);
-            camera_state.action_owner = (uint16)sel;
-            if (first == second) {
-                first = (camera_state.actor_sample[2].side_key);
-                second = (camera_state.actor_sample[3].side_key);
-            }
-            dir = !((sint32)first < (sint32)second);
-            if (sel)
-                dir = 1 - dir;
-            camera_state.action_dir = (uint16)dir;
-            duration = camera_prepare_return();
-            if ((sint32)duration >= 0 && camera_state.track_kind >= 0) {
-                camera_state.action_mode = (uint16)8;
-                camera_state.blend_duration = (uint16)duration;
-                camera_state.blend_ticks = (uint16)duration;
-                val = camera_return_interval();
-                camera_state.return_duration = (uint16)val;
-                camera_state.return_ticks = (uint16)val;
-            }
-            goto save_duration;
-        case 1:
-            owner = (sint16)camera_state.action_owner;
-            camera_state.blend_weight[1] = (uint16)4096;
-            camera_state.blend_weight[2] = (uint16)0;
-            camera_state.blend_weight[0] = (uint16)0;
-            if (!owner && camera_should_return_from_action(&actor_identity[0], &actor_identity[1]))
-                goto start_return_blend;
-            if ((sint16)camera_state.action_owner != 1 || !camera_should_return_from_action(&actor_identity[1], &actor_identity[0]))
-                break;
-start_return_blend:
-            duration = camera_choose_return_duration();
-            camera_state.action_mode = (uint16)4;
-save_duration:
-            camera_state.blend_duration = (uint16)duration;
-            camera_state.blend_ticks = (uint16)duration;
-            break;
-        case 2:
-            counter = (sint16)camera_state.action_phase;
-            val = camera_state.action_phase;
-            if (counter >= 0) {
-                camera_state.action_phase = (uint16)(val - 1);
-                animation = motion_playback_actor->animation;
-                if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9) {
-                    animation = motion_playback_opponent->animation;
-                    if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9)
-                        break;
-                }
-                camera_state.track_key = (0xFFFFFFFF);
-                camera_state.action_phase = (uint16)0xFFFF;
-                camera_state.action_mode = (uint16)1;
-                break;
-            }
-            numerator = (sint16)camera_state.blend_ticks;
-            denominator = (sint16)camera_state.blend_duration;
-            numerator <<= 12;
-            quotient = denominator ? (uint32)((sint32)numerator / denominator) :
-                ((sint32)numerator < 0 ? 1 : 0xFFFFFFFF);
-            owner = (sint16)camera_state.action_owner;
-            camera_state.blend_weight[0] = (uint16)quotient;
-            camera_state.blend_weight[1] = (uint16)(4096 - quotient);
-            if (!owner && camera_should_return_from_action(&actor_identity[0], &actor_identity[1]))
-                goto interrupt_blend;
-            if ((sint16)camera_state.action_owner == 1 && camera_should_return_from_action(&actor_identity[1], &actor_identity[0])) {
-interrupt_blend:
-                duration = camera_choose_return_duration();
-                counter = (sint16)camera_state.blend_weight[1];
-                camera_state.blend_duration = (uint16)duration;
-                camera_state.blend_ticks = (uint16)duration;
-                if (!counter) {
-                    camera_state.action_mode = (uint16)1;
-                } else if (!(sint16)camera_state.blend_weight[0]) {
-                    camera_state.action_mode = (uint16)4;
-                } else {
-                    camera_state.blend_weight[4] = (uint16)4096;
-                    camera_state.blend_weight[1] = (uint16)0;
+                    goto save_duration;
+                case 1:
+                    owner = (sint16)camera_state.action_owner;
+                    camera_state.blend_weight[1] = (uint16)4096;
+                    camera_state.blend_weight[2] = (uint16)0;
                     camera_state.blend_weight[0] = (uint16)0;
-                    camera_state.action_mode = (uint16)5;
-                    camera_snapshot_view(3);
-                }
-            } else {
-                val = camera_state.blend_ticks - 1;
-                camera_state.blend_ticks = (uint16)val;
-                if ((sint32)(val << 16) < 0)
-                    camera_state.action_mode = (uint16)2;
-            }
-            break;
-        case 3:
-        case 4:
-            numerator = (sint16)camera_state.blend_ticks;
-            denominator = (sint16)camera_state.blend_duration;
-            numerator <<= 12;
-            quotient = denominator ? (uint32)((sint32)numerator / denominator) :
-                ((sint32)numerator < 0 ? 1 : 0xFFFFFFFF);
-            elapsed = camera_state.blend_ticks - 1;
-            camera_state.blend_ticks = (uint16)elapsed;
-            if ((sint16)(sel - 1) == 3) {
-                camera_state.blend_weight[0] = (uint16)(4096 - quotient);
-                camera_state.blend_weight[1] = (uint16)quotient;
-                if ((sint32)(elapsed << 16) < 0) {
-                    camera_state.blend_duration = (uint16)0xFFFF;
-                    camera_state.blend_ticks = (uint16)0xFFFF;
-                    camera_state.action_mode = (uint16)1;
-                }
-            } else {
-                camera_state.blend_weight[4] = (uint16)quotient;
-                camera_state.blend_weight[0] = (uint16)(4096 - quotient);
-                if ((sint32)(elapsed << 16) < 0)
-                    camera_state.action_mode = (uint16)1;
-            }
-            break;
-        case 5:
-            reset = 0;
-            if ((sint16)camera_state.track_reset) {
-                camera_state.action_phase = (uint16)0xFFFD;
-                camera_state.track_reset = (uint16)0;
-            } else if ((sint16)camera_state.action_phase == -1) {
-                reset = 1;
-                camera_state.action_phase = (uint16)0xFFFE;
-            }
-            owner = (sint16)camera_state.action_owner;
-            duration = camera_update_sel_action(actor, opponent, reset, 5517, owner, cur_result, owner ? 0x800AAAB4 : 0x800A9228);
-            if ((sint32)duration < 0)
-                return;
-            cur_result = 4096;
-            numerator = duration << 12;
-            camera_state.blend_weight[1] = (uint16)0;
-            quotient = ((sint32)numerator / 320);
-            camera_state.blend_weight[0] = (uint16)quotient;
-            camera_state.blend_weight[2] = (uint16)(4096 - quotient);
-            animation = motion_playback_actor->animation;
-            if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9) {
-                animation = motion_playback_opponent->animation;
-                if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9)
-                    goto check_owner_end;
-            }
-            camera_choose_return_duration();
-            camera_state.blend_duration = (uint16)8;
-            camera_state.blend_ticks = (uint16)8;
-            if (duration == 320) {
-                camera_state.action_mode = (uint16)1;
-            } else {
-                camera_state.blend_weight[4] = (uint16)4096;
-                camera_state.blend_weight[2] = (uint16)0;
-                camera_state.blend_weight[0] = (uint16)0;
-                camera_state.action_mode = (uint16)5;
-                camera_snapshot_view(3);
-            }
-            goto clear_camera_phase;
-check_owner_end:
-            owner = (sint16)camera_state.action_owner;
-            if ((!owner && (sint16)motion_playback_actor->mode < 0) ||
-                (owner == 1 && (sint16)motion_playback_opponent->mode < 0)) {
-                camera_state.blend_duration = (uint16)35;
-                camera_state.blend_ticks = (uint16)35;
-                camera_state.blend_weight[4] = (uint16)4096;
-                camera_state.blend_weight[2] = (uint16)0;
-                camera_state.blend_weight[0] = (uint16)0;
-                camera_state.action_mode = (uint16)5;
-                camera_snapshot_view(3);
-clear_camera_phase:
-                camera_state.action_phase = (uint16)0xFFFF;
-                camera_state.track_key = (0xFFFFFFFF);
-            } else {
-                counter = (sint16)camera_state.action_phase;
-                cur_result = 0x800B0000;
-                if (counter == -2 && !duration) {
-                    camera_state.action_phase = (uint16)0xFFFD;
-                } else if ((sint16)camera_state.action_phase == -3 && duration == 320) {
+                    if (!owner && camera_should_return_from_action(&actor_identity[0], &actor_identity[1]))
+                        goto start_return_blend;
+                    if ((sint16)camera_state.action_owner != 1 || !camera_should_return_from_action(&actor_identity[1], &actor_identity[0]))
+                        break;
+                start_return_blend:
                     duration = camera_choose_return_duration();
+                    camera_state.action_mode = (uint16)4;
+                save_duration:
                     camera_state.blend_duration = (uint16)duration;
                     camera_state.blend_ticks = (uint16)duration;
-                    camera_state.action_mode = (uint16)1;
-                    camera_state.action_phase = (uint16)0xFFFF;
-                    camera_clear_track_samples();
-                }
+                    break;
+                case 2:
+                    counter = (sint16)camera_state.action_phase;
+                    val = camera_state.action_phase;
+                    if (counter >= 0)
+                    {
+                        camera_state.action_phase = (uint16)(val - 1);
+                        animation = motion_playback_actor->animation;
+                        if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9)
+                        {
+                            animation = motion_playback_opponent->animation;
+                            if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9)
+                                break;
+                        }
+                        camera_state.track_key = (0xFFFFFFFF);
+                        camera_state.action_phase = (uint16)0xFFFF;
+                        camera_state.action_mode = (uint16)1;
+                        break;
+                    }
+                    numerator = (sint16)camera_state.blend_ticks;
+                    denominator = (sint16)camera_state.blend_duration;
+                    numerator <<= 12;
+                    quotient = denominator ? (uint32)((sint32)numerator / denominator) : ((sint32)numerator < 0 ? 1 : 0xFFFFFFFF);
+                    owner = (sint16)camera_state.action_owner;
+                    camera_state.blend_weight[0] = (uint16)quotient;
+                    camera_state.blend_weight[1] = (uint16)(4096 - quotient);
+                    if (!owner && camera_should_return_from_action(&actor_identity[0], &actor_identity[1]))
+                        goto interrupt_blend;
+                    if ((sint16)camera_state.action_owner == 1 && camera_should_return_from_action(&actor_identity[1], &actor_identity[0]))
+                    {
+                    interrupt_blend:
+                        duration = camera_choose_return_duration();
+                        counter = (sint16)camera_state.blend_weight[1];
+                        camera_state.blend_duration = (uint16)duration;
+                        camera_state.blend_ticks = (uint16)duration;
+                        if (!counter)
+                        {
+                            camera_state.action_mode = (uint16)1;
+                        }
+                        else if (!(sint16)camera_state.blend_weight[0])
+                        {
+                            camera_state.action_mode = (uint16)4;
+                        }
+                        else
+                        {
+                            camera_state.blend_weight[4] = (uint16)4096;
+                            camera_state.blend_weight[1] = (uint16)0;
+                            camera_state.blend_weight[0] = (uint16)0;
+                            camera_state.action_mode = (uint16)5;
+                            camera_snapshot_view(3);
+                        }
+                    }
+                    else
+                    {
+                        val = camera_state.blend_ticks - 1;
+                        camera_state.blend_ticks = (uint16)val;
+                        if ((sint32)(val << 16) < 0)
+                            camera_state.action_mode = (uint16)2;
+                    }
+                    break;
+                case 3:
+                case 4:
+                    numerator = (sint16)camera_state.blend_ticks;
+                    denominator = (sint16)camera_state.blend_duration;
+                    numerator <<= 12;
+                    quotient = denominator ? (uint32)((sint32)numerator / denominator) : ((sint32)numerator < 0 ? 1 : 0xFFFFFFFF);
+                    elapsed = camera_state.blend_ticks - 1;
+                    camera_state.blend_ticks = (uint16)elapsed;
+                    if ((sint16)(sel - 1) == 3)
+                    {
+                        camera_state.blend_weight[0] = (uint16)(4096 - quotient);
+                        camera_state.blend_weight[1] = (uint16)quotient;
+                        if ((sint32)(elapsed << 16) < 0)
+                        {
+                            camera_state.blend_duration = (uint16)0xFFFF;
+                            camera_state.blend_ticks = (uint16)0xFFFF;
+                            camera_state.action_mode = (uint16)1;
+                        }
+                    }
+                    else
+                    {
+                        camera_state.blend_weight[4] = (uint16)quotient;
+                        camera_state.blend_weight[0] = (uint16)(4096 - quotient);
+                        if ((sint32)(elapsed << 16) < 0)
+                            camera_state.action_mode = (uint16)1;
+                    }
+                    break;
+                case 5:
+                    reset = 0;
+                    if ((sint16)camera_state.track_reset)
+                    {
+                        camera_state.action_phase = (uint16)0xFFFD;
+                        camera_state.track_reset = (uint16)0;
+                    }
+                    else if ((sint16)camera_state.action_phase == -1)
+                    {
+                        reset = 1;
+                        camera_state.action_phase = (uint16)0xFFFE;
+                    }
+                    owner = (sint16)camera_state.action_owner;
+                    duration = camera_update_sel_action(actor, opponent, reset, 5517, owner, cur_result, owner ? 0x800AAAB4 : 0x800A9228);
+                    if ((sint32)duration < 0)
+                        return;
+                    cur_result = 4096;
+                    numerator = duration << 12;
+                    camera_state.blend_weight[1] = (uint16)0;
+                    quotient = ((sint32)numerator / 320);
+                    camera_state.blend_weight[0] = (uint16)quotient;
+                    camera_state.blend_weight[2] = (uint16)(4096 - quotient);
+                    animation = motion_playback_actor->animation;
+                    if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9)
+                    {
+                        animation = motion_playback_opponent->animation;
+                        if (((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 9)
+                            goto check_owner_end;
+                    }
+                    camera_choose_return_duration();
+                    camera_state.blend_duration = (uint16)8;
+                    camera_state.blend_ticks = (uint16)8;
+                    if (duration == 320)
+                    {
+                        camera_state.action_mode = (uint16)1;
+                    }
+                    else
+                    {
+                        camera_state.blend_weight[4] = (uint16)4096;
+                        camera_state.blend_weight[2] = (uint16)0;
+                        camera_state.blend_weight[0] = (uint16)0;
+                        camera_state.action_mode = (uint16)5;
+                        camera_snapshot_view(3);
+                    }
+                    goto clear_camera_phase;
+                check_owner_end:
+                    owner = (sint16)camera_state.action_owner;
+                    if ((!owner && (sint16)motion_playback_actor->mode < 0) || (owner == 1 && (sint16)motion_playback_opponent->mode < 0))
+                    {
+                        camera_state.blend_duration = (uint16)35;
+                        camera_state.blend_ticks = (uint16)35;
+                        camera_state.blend_weight[4] = (uint16)4096;
+                        camera_state.blend_weight[2] = (uint16)0;
+                        camera_state.blend_weight[0] = (uint16)0;
+                        camera_state.action_mode = (uint16)5;
+                        camera_snapshot_view(3);
+                    clear_camera_phase:
+                        camera_state.action_phase = (uint16)0xFFFF;
+                        camera_state.track_key = (0xFFFFFFFF);
+                    }
+                    else
+                    {
+                        counter = (sint16)camera_state.action_phase;
+                        cur_result = 0x800B0000;
+                        if (counter == -2 && !duration)
+                        {
+                            camera_state.action_phase = (uint16)0xFFFD;
+                        }
+                        else if ((sint16)camera_state.action_phase == -3 && duration == 320)
+                        {
+                            duration = camera_choose_return_duration();
+                            camera_state.blend_duration = (uint16)duration;
+                            camera_state.blend_ticks = (uint16)duration;
+                            camera_state.action_mode = (uint16)1;
+                            camera_state.action_phase = (uint16)0xFFFF;
+                            camera_clear_track_samples();
+                        }
+                    }
+                    break;
+                case 7:
+                    elapsed = camera_state.return_ticks;
+                    camera_state.blend_weight[1] = (uint16)4096;
+                    camera_state.blend_weight[2] = (uint16)0;
+                    camera_state.blend_weight[0] = (uint16)0;
+                    elapsed -= 1;
+                    camera_state.return_ticks = (uint16)elapsed;
+                    if ((sint32)(elapsed << 16) <= 0)
+                    {
+                        camera_return_blend_duration();
+                        camera_state.return_duration = (uint16)0xFFFF;
+                        camera_state.action_mode = (uint16)1;
+                        camera_state.blend_weight[0] = (uint16)4096;
+                        camera_state.blend_weight[2] = (uint16)0;
+                        camera_state.blend_weight[1] = (uint16)0;
+                        camera_state.blend_duration = (uint16)0xFFFF;
+                        camera_state.blend_ticks = (uint16)0xFFFF;
+                    }
+                    break;
+                default:
+                    camera_reset();
+                    break;
             }
-            break;
+            if ((sint16)camera_state.blend_weight[1] > 0)
+            {
+                reset = (sint16)camera_state.prev_blend_weight[1] < 1;
+                counter = (sint16)camera_state.return_duration;
+                owner = (sint16)camera_state.action_owner;
+                if (counter < 0)
+                    camera_update_sel_action(actor, opponent, reset, 5517, owner, cur_result, owner ? 0x800AAAB4 : 0x800A9228);
+                else
+                    camera_update_return_view(&actor_identity[0], &actor_identity[1], reset, 5517);
+            }
+            if ((sint16)camera_state.blend_weight[0] > 0)
+                camera_update_ordinary(&actor_identity[0], &actor_identity[1], (sint16)camera_state.prev_blend_weight[0] < 1, 5517);
+            camera_blend_views();
+            return;
+        case 3:
+        case 4:
+            camera_stop_shake();
+            result_actor = *presentation_phase == 3 ? &actor_identity[0] : &actor_identity[1];
+            camera_begin_result_view(result_actor);
+            *presentation_phase = 5;
+            camera_update_result_view();
+            return;
+        case 5:
+            camera_update_result_view();
+            return;
+        case 6:
         case 7:
-            elapsed = camera_state.return_ticks;
-            camera_state.blend_weight[1] = (uint16)4096;
-            camera_state.blend_weight[2] = (uint16)0;
-            camera_state.blend_weight[0] = (uint16)0;
-            elapsed -= 1;
-            camera_state.return_ticks = (uint16)elapsed;
-            if ((sint32)(elapsed << 16) <= 0) {
-                camera_return_blend_duration();
-                camera_state.return_duration = (uint16)0xFFFF;
-                camera_state.action_mode = (uint16)1;
-                camera_state.blend_weight[0] = (uint16)4096;
-                camera_state.blend_weight[2] = (uint16)0;
-                camera_state.blend_weight[1] = (uint16)0;
-                camera_state.blend_duration = (uint16)0xFFFF;
-                camera_state.blend_ticks = (uint16)0xFFFF;
-            }
-            break;
+            camera_stop_shake();
+            finish_actor = *presentation_phase == 6 ? &actor_identity[0] : &actor_identity[1];
+            val = actor_health[(uint32)(finish_actor - actor_identity)].cur;
+            camera_update_finish_view(finish_actor, val == 0);
+            return;
+        case 8:
+            return;
         default:
-            camera_reset();
-            break;
-        }
-        if ((sint16)camera_state.blend_weight[1] > 0) {
-            reset = (sint16)camera_state.prev_blend_weight[1] < 1;
-            counter = (sint16)camera_state.return_duration;
-            owner = (sint16)camera_state.action_owner;
-            if (counter < 0)
-                camera_update_sel_action(actor, opponent, reset, 5517, owner, cur_result, owner ? 0x800AAAB4 : 0x800A9228);
-            else
-                camera_update_return_view(&actor_identity[0], &actor_identity[1], reset, 5517);
-        }
-        if ((sint16)camera_state.blend_weight[0] > 0)
-            camera_update_ordinary(&actor_identity[0], &actor_identity[1], (sint16)camera_state.prev_blend_weight[0] < 1, 5517);
-        camera_blend_views();
-        return;
-    case 3:
-    case 4:
-        camera_stop_shake();
-        result_actor = *presentation_phase == 3 ? &actor_identity[0] : &actor_identity[1];
-        camera_begin_result_view(result_actor);
-        *presentation_phase = 5;
-        camera_update_result_view();
-        return;
-    case 5:
-        camera_update_result_view();
-        return;
-    case 6:
-    case 7:
-        camera_stop_shake();
-        finish_actor = *presentation_phase == 6 ? &actor_identity[0] : &actor_identity[1];
-        val = actor_health[(uint32)(finish_actor - actor_identity)].cur;
-        camera_update_finish_view(finish_actor, val == 0);
-        return;
-    case 8:
-        return;
-    default:
-        return;
+            return;
     }
 }
+
 static uint32 camera_blend_intro(void)
 {
     CAMERA_VIEW camera;
@@ -1066,8 +1148,7 @@ static uint32 camera_blend_intro(void)
     product = (uint32)(offset == &camera_intro_offsets[CAMERA_INTRO_ORIGIN - 1] ? (sint16)camera_hit_weights.ready : offset->y) * factor;
     target_y = camera_state.intro_base.word[1];
     y = target_y + (uint32)((sint32)product / 4096);
-    product = (uint32)(offset == &camera_intro_offsets[CAMERA_INTRO_ORIGIN - 8] ? (sint16)camera_hit_weights.cumulative[3] :
-        offset == &camera_intro_offsets[CAMERA_INTRO_ORIGIN - 1] ? (sint16)(camera_hit_weights.ready >> 16) : offset->z) * factor;
+    product = (uint32)(offset == &camera_intro_offsets[CAMERA_INTRO_ORIGIN - 8] ? (sint16)camera_hit_weights.cumulative[3] : offset == &camera_intro_offsets[CAMERA_INTRO_ORIGIN - 1] ? (sint16)(camera_hit_weights.ready >> 16) : offset->z) * factor;
     z = camera_state.intro_base.word[2] + (uint32)((sint32)product / 4096);
     camera_build_view(&camera, x, y, z, target_x, target_y, 0, camera.word[5]);
     camera_write_view(camera.word[0], camera.word[1], camera.word[2], camera.word[3], camera.word[4], camera.word[5], 2);
@@ -1083,7 +1164,8 @@ static uint32 camera_blend_views(void)
     uint32 row, mask = 0, other;
     sint32 weight, angle;
     FUNCTION_MARKER(0x80062B74, "SLUS_004.02");
-    for (row = 0; row < 5; ++row) {
+    for (row = 0; row < 5; ++row)
+    {
         if ((sint16)camera_state.blend_weight[row] > 0)
             mask |= 1 << row;
     }
@@ -1095,23 +1177,30 @@ static uint32 camera_blend_views(void)
         camera_apply_view(2);
     else if (mask == 16)
         camera_apply_view(4);
-    else if (mask == 3 || mask == 5 || mask == 17) {
+    else if (mask == 3 || mask == 5 || mask == 17)
+    {
         other = mask == 3 ? 1 : (mask == 5 ? 2 : 4);
         camera_copy_view(&view0, 0);
         camera_copy_view(&view1, other);
-        if (mask == 17) {
+        if (mask == 17)
+        {
             angle = (sint16)camera_state.blend_weight[0];
             angle = (angle / 2 - 1024) & 0xFFF;
             weight = (sint16)(uint16)rsin((uint32)angle);
             weight = weight / 2 + 2048;
-        } else {
+        }
+        else
+        {
             weight = (sint16)camera_state.blend_weight[0];
         }
         camera_blend_pair(view0.word[0], view0.word[1], view0.word[2], view0.word[3], view0.word[4], view0.word[5], view1.word[0], view1.word[1], view1.word[2], view1.word[3], view1.word[4], view1.word[5], weight);
-    } else {
+    }
+    else
+    {
         camera_reset();
     }
-    for (row = 0; row < 5; ++row) {
+    for (row = 0; row < 5; ++row)
+    {
         other = camera_state.blend_weight[row];
         camera_state.prev_blend_weight[row] = ((uint16)other);
     }
@@ -1134,14 +1223,19 @@ static void camera_select_action(uint32 dir, const ACTOR_IDENTITY *actor)
     camera_state.return_duration = (uint16)0xFFFF;
     camera_state.tracked_actor = (uint16)prev;
     result = camera_reselect_actor_track(actor, dir);
-    if ((sint32)result < 0) {
+    if ((sint32)result < 0)
+    {
         camera_state.track_key = (0xFFFFFFFF);
-    } else if (camera_state.track_kind < 0) {
+    }
+    else if (camera_state.track_kind < 0)
+    {
         camera_state.action_phase = (uint16)0xFFFF;
         camera_state.action_mode = (uint16)6;
         camera_state.blend_duration = (uint16)result;
         camera_state.blend_ticks = (uint16)result;
-    } else {
+    }
+    else
+    {
         camera_state.action_phase = (uint16)16;
         camera_state.action_mode = (uint16)2;
         camera_state.blend_duration = (uint16)1;
@@ -1166,9 +1260,12 @@ static void camera_select_relative_action(uint32 dir, const ACTOR_IDENTITY *acto
     camera_state.return_duration = (uint16)0xFFFF;
     camera_state.tracked_actor = (uint16)prev;
     result = camera_reselect_actor_track(actor, dir);
-    if ((sint32)result < 0) {
+    if ((sint32)result < 0)
+    {
         camera_state.track_key = (0xFFFFFFFF);
-    } else if (camera_state.track_kind < 0) {
+    }
+    else if (camera_state.track_kind < 0)
+    {
         angle = (sint16)transform_opponent->facing[0].heading;
         camera_state.action_angle = ((1024 - angle / 16) & 0xFFF);
         val = actor_pose_root[(uint32)(opponent - actor_identity)].word[5];
@@ -1184,7 +1281,9 @@ static void camera_select_relative_action(uint32 dir, const ACTOR_IDENTITY *acto
         camera_state.action_mode = (uint16)6;
         camera_state.blend_duration = (uint16)result;
         camera_state.blend_ticks = (uint16)result;
-    } else {
+    }
+    else
+    {
         camera_state.action_phase = (uint16)16;
         camera_state.action_mode = (uint16)2;
         camera_state.blend_duration = (uint16)1;
@@ -1245,13 +1344,16 @@ uint32 camera_reset(void)
     uint32 idx;
     uint32 mode;
     FUNCTION_MARKER(0x80062A10, "SLUS_004.02");
+    memset(&camera_render, 0, sizeof(camera_render));
+    hd_reseed_snapshots();
     camera_state.transform.data.pitch = (0);
     camera_state.transform.data.yaw = (0);
     camera_state.transform.data.roll = (0);
     camera_state.transform.data.pos.x = (0);
     camera_state.transform.data.pos.y = (sint32)0xFFFFFB50;
     camera_state.transform.data.pos.z = (0);
-    for (idx = 0; idx < 5; ++idx) {
+    for (idx = 0; idx < 5; ++idx)
+    {
         camera_state.prev_blend_weight[idx] = (uint16)0;
         camera_state.blend_weight[idx] = (uint16)0;
     }
@@ -1291,7 +1393,8 @@ static void camera_set_proj_distance(sint32 distance)
     minimum = camera_state.min_focal_distance;
     if (distance < minimum)
         distance = minimum;
-    else {
+    else
+    {
         sint32 maximum = camera_state.max_focal_distance;
         if (maximum < distance)
             distance = maximum;
@@ -1310,7 +1413,8 @@ static uint32 camera_update_track(uint32 data, CAMERA_TRACK_FRAME *output, uint3
     sint32 val;
 
     FUNCTION_MARKER(0x800663F8, "SLUS_004.02");
-    if (data) {
+    if (data)
+    {
         ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
         uint32 physical = data & 0x1FFFFFFFu;
         uint32 seg = data >> 29;
@@ -1318,19 +1422,20 @@ static uint32 camera_update_track(uint32 data, CAMERA_TRACK_FRAME *output, uint3
         const uint8 *bytes;
         uint32 size;
 
-        XASSERT(physical < PSX_DRAM_SIZE ||
-            ((seg == 4 || seg == 5) && physical < 0x00800000u));
-        if (pos < sizeof(work_unallocated_carry)) {
+        XASSERT(physical < PSX_DRAM_SIZE || ((seg == 4 || seg == 5) && physical < 0x00800000u));
+        if (pos < sizeof(work_unallocated_carry))
+        {
             bytes = work_unallocated_carry.bytes + pos;
             size = (uint32)sizeof(work_unallocated_carry) - pos;
-        } else {
+        }
+        else
+        {
             XASSERT(storage.data != NULL && pos >= 0xB0548u);
             bytes = storage.data + (pos - 0xB0548u);
             size = PSX_DRAM_SIZE - pos;
         }
         XASSERT(size >= 2 * sizeof(POSE_COMPRESSED_WORD));
-        camera_state.track_samples = pose_stream_channel(
-            (RESOURCE_ARCHIVE_SECTION){bytes + 2, data + 2, size - 2}, 0);
+        camera_state.track_samples = pose_stream_channel((RESOURCE_ARCHIVE_SECTION){bytes + 2, data + 2, size - 2}, 0);
         camera_state.track_sample = (uint16)0;
         len = actor_pose_track_len(camera_state.track_samples);
         camera_state.track_len = (uint16)len;
@@ -1341,7 +1446,8 @@ static uint32 camera_update_track(uint32 data, CAMERA_TRACK_FRAME *output, uint3
     sample = camera_state.track_sample;
     track = camera_state.track_samples;
     camera_state.track_sample = (uint16)(sample + 1);
-    if (sample >= camera_state.track_len) {
+    if (sample >= camera_state.track_len)
+    {
         output->distance = (uint16)(flags ? 450 : 550);
         output->depth = (uint16)(flags ? 0 : 320);
         return 0;
@@ -1349,18 +1455,22 @@ static uint32 camera_update_track(uint32 data, CAMERA_TRACK_FRAME *output, uint3
     if (!track.words)
         track = pose_stream_channel((RESOURCE_ARCHIVE_SECTION){work_unallocated_carry.bytes, 0, sizeof(work_unallocated_carry)}, 0);
     actor_pose_decode_track(track, samples, ((sint32)(sint16)sample));
-    if (flags) {
+    if (flags)
+    {
         for (idx = 0; idx < 6; ++idx)
             output->coords[idx] = (uint16)((sint32)(sint16)samples[idx] / 2);
         output->distance = (uint16)450;
         output->depth = (uint16)0;
-    } else {
+    }
+    else
+    {
         depth = (sint32)(sint16)samples[6] / 8;
         if (depth < 0)
             depth = 0;
         else if (depth >= 321 || (sint16)camera_state.track_sample >= (sint16)camera_state.track_len)
             depth = 320;
-        for (idx = 0; idx < 6; ++idx) {
+        for (idx = 0; idx < 6; ++idx)
+        {
             val = (sint32)(sint16)samples[idx] * 20;
             output->coords[idx] = (uint16)(val / 32);
         }
@@ -1387,16 +1497,20 @@ uint32 camera_update_sequence(uint32 mode, uint32 category, uint32 side)
 {
     uint32 sel, data, result;
     FUNCTION_MARKER(0x800670FC, "SLUS_004.02");
-    if (mode) {
+    if (mode)
+    {
         --mode;
         if (mode >= 2)
             return 1;
         camera_state.sequence_next = (uint8)0;
         camera_state.sequence_mode = (uint8)mode;
-        if (!mode) {
+        if (!mode)
+        {
             side = 0;
             category = 43;
-        } else {
+        }
+        else
+        {
             category = 75;
             if ((sint16)actor_identity[0].motion_character == 14)
                 side = 0;
@@ -1463,21 +1577,20 @@ static uint32 camera_update_action_track(void)
     eye_z = (sint16)camera_state.track_frame.eye[2];
     target_z = (sint16)camera_state.track_frame.target[2];
     depth = (sint16)camera_state.track_frame.depth;
-    if ((sint16)camera_state.mirror_track) {
+    if ((sint16)camera_state.mirror_track)
+    {
         eye_z = (sint32)(sint16)(0 - eye_z);
         target_z = (sint32)(sint16)(0 - target_z);
     }
     angle = (camera_state.action_angle & 0xFFF) * 2;
     s = rsin((angle) >> 1);
     c = rcos((angle) >> 1);
-    if ((sint16)camera_state.use_fixed_distance) {
+    if ((sint16)camera_state.use_fixed_distance)
+    {
         scale = camera_state.focal_distance;
-        eye_x = (sint32)(sint16)(target_x +
-            camera_divide((eye_x - target_x) * scale, distance));
-        eye_y = (sint32)(sint16)(target_y +
-            camera_divide((eye_y - target_y) * scale, distance));
-        eye_z = (sint32)(sint16)(target_z +
-            camera_divide((eye_z - target_z) * scale, distance));
+        eye_x = (sint32)(sint16)(target_x + camera_divide((eye_x - target_x) * scale, distance));
+        eye_y = (sint32)(sint16)(target_y + camera_divide((eye_y - target_y) * scale, distance));
+        eye_z = (sint32)(sint16)(target_z + camera_divide((eye_z - target_z) * scale, distance));
         distance = scale;
     }
     center_x = (camera_state.anchor.x);
@@ -1489,8 +1602,7 @@ static uint32 camera_update_action_track(void)
     center_y = (camera_state.anchor.y);
     world_y = center_y + eye_y;
     world_target_y = center_y + target_y;
-    camera_build_view(&camera, world_x, world_y, world_z,
-        world_target_x, world_target_y, world_target_z, distance);
+    camera_build_view(&camera, world_x, world_y, world_z, world_target_x, world_target_y, world_target_z, distance);
     camera_write_view(camera.word[0], camera.word[1], camera.word[2], camera.word[3], camera.word[4], camera.word[5], 2);
     camera_update_track(0, &camera_state.track_frame, 0);
     return depth;
@@ -1533,21 +1645,20 @@ static uint32 camera_update_scripted_track(void)
     eye_z = (sint16)camera_state.track_frame.eye[2];
     target_z = (sint16)camera_state.track_frame.target[2];
     depth = (sint16)camera_state.track_frame.depth;
-    if ((sint16)camera_state.mirror_track) {
+    if ((sint16)camera_state.mirror_track)
+    {
         eye_z = (sint32)(sint16)(0 - eye_z);
         target_z = (sint32)(sint16)(0 - target_z);
     }
     angle = (camera_state.action_angle & 0xFFF) * 2;
     s = rsin((angle) >> 1);
     c = rcos((angle) >> 1);
-    if ((sint16)camera_state.use_fixed_distance) {
+    if ((sint16)camera_state.use_fixed_distance)
+    {
         scale = camera_state.focal_distance;
-        eye_x = (sint32)(sint16)(target_x +
-            camera_divide((eye_x - target_x) * scale, distance));
-        eye_y = (sint32)(sint16)(target_y +
-            camera_divide((eye_y - target_y) * scale, distance));
-        eye_z = (sint32)(sint16)(target_z +
-            camera_divide((eye_z - target_z) * scale, distance));
+        eye_x = (sint32)(sint16)(target_x + camera_divide((eye_x - target_x) * scale, distance));
+        eye_y = (sint32)(sint16)(target_y + camera_divide((eye_y - target_y) * scale, distance));
+        eye_z = (sint32)(sint16)(target_z + camera_divide((eye_z - target_z) * scale, distance));
         distance = scale;
     }
     center_x = (camera_state.anchor.x);
@@ -1559,8 +1670,7 @@ static uint32 camera_update_scripted_track(void)
     center_y = (camera_state.anchor.y);
     world_y = center_y + eye_y;
     world_target_y = center_y + target_y;
-    camera_build_view(&camera, world_x, world_y, world_z,
-        world_target_x, world_target_y, world_target_z, distance);
+    camera_build_view(&camera, world_x, world_y, world_z, world_target_x, world_target_y, world_target_z, distance);
     camera_write_view(camera.word[0], camera.word[1], camera.word[2], camera.word[3], camera.word[4], camera.word[5], 2);
     camera_update_track(0, &camera_state.track_frame, 1);
     remaining = camera_state.sequence_ticks - 1;
@@ -1611,13 +1721,15 @@ static void camera_update_return_view(const ACTOR_IDENTITY *actor, const ACTOR_I
     FUNCTION_MARKER(0x80067F5C, "SLUS_004.02");
     rec = camera_state.return_track;
     kind = rec->kind;
-    if (kind != 0 && kind != 1) {
+    if (kind != 0 && kind != 1)
+    {
         camera_reset();
         return;
     }
     if (!kind)
         distance = camera_divide(distance * 114, 128);
-    if (reset) {
+    if (reset)
+    {
         heading = camera_actor_heading(actor, opponent);
         random = randPSX();
         rec = camera_state.return_track;
@@ -1633,16 +1745,18 @@ static void camera_update_return_view(const ACTOR_IDENTITY *actor, const ACTOR_I
             yaw = heading + offset;
         camera_state.action_angle = (yaw);
         camera_state.action_offset = (pitch);
-    } else {
+    }
+    else
+    {
         pitch = camera_state.action_offset;
         yaw = camera_state.action_angle;
     }
-    if (!kind) {
+    if (!kind)
+    {
         camera_fit_view(pitch, yaw, reset, distance, 1);
         return;
     }
-    factor = camera_divide((uint32)(sint16)(camera_state.return_ticks) << 12,
-        ((sint16)(camera_state.return_duration))) - 1024;
+    factor = camera_divide((uint32)(sint16)(camera_state.return_ticks) << 12, ((sint16)(camera_state.return_duration))) - 1024;
     if ((sint32)factor <= 0)
         factor = 0;
     rec = camera_state.return_track;
@@ -1811,7 +1925,8 @@ void camera_init_views(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *oppone
     camera_init_proj();
     camera_update_actor_samples(actor, opponent, 0);
     camera_update_actor_samples(actor, opponent, 0);
-    for (idx = 0; idx < 5; ++idx) {
+    for (idx = 0; idx < 5; ++idx)
+    {
         CAMERA_TRACKING *tracking = &camera_state.tracking[idx];
         tracking->reset_word[0] = (uint16)0;
         tracking->reset_word[1] = (uint16)0;
@@ -1829,7 +1944,8 @@ void camera_init_views(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *oppone
         tracking->turn_ticks = (uint16)0;
     }
     scale = camera_state.focal_distance;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         CAMERA_VIEW *camera = &camera_state.view[idx];
         camera->word[0] = (0);
         camera->word[1] = (0xFFFFFA56);
@@ -1858,15 +1974,19 @@ void camera_init_intro(uint32 advance, const ACTOR_IDENTITY *actor, const ACTOR_
     sint32 remainder;
     uint32 duration;
     FUNCTION_MARKER(0x80068394, "SLUS_004.02");
-    if (advance) {
+    if (advance)
+    {
         sint32 restricted = (sint16)camera_state.track_policy;
-        do {
+        do
+        {
             val = camera_state.intro_sequence + 1;
             camera_state.intro_sequence = val;
             remainder = (sint32)val % 10;
             camera_state.intro_pattern = (sint16)((uint32)remainder);
         } while (restricted && (sint16)remainder >= 8);
-    } else {
+    }
+    else
+    {
         val = camera_state.intro_sequence;
         remainder = (sint32)val % 10;
         camera_state.intro_pattern = (sint16)((uint32)remainder);
@@ -1961,7 +2081,8 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     x = (camera_state.actor_sample[0].pos.z);
     z = (camera_state.actor_sample[1].pos.z);
     center_z = camera_divide(x + z, 2);
-    if (reset) {
+    if (reset)
+    {
         angle = yaw + 196608;
         if ((sint32)angle < 0)
             angle += 63;
@@ -1970,7 +2091,9 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
         x = rsin((angle) >> 1);
         target[0] = center_x + camera_divide(distance * z, 4096);
         target[2] = center_z + camera_divide(distance * x, 4096);
-    } else {
+    }
+    else
+    {
         angle = (yaw - saved.word[4]) & 0x3FFFF;
         if (angle & 0x20000)
             angle |= 0xFFFC0000;
@@ -1985,7 +2108,8 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
         target[2] = center_z + camera_divide(x * y + z * val, 4096);
     }
     target[1] = saved.word[1];
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         const CAMERA_ACTOR_SAMPLE *sample = &camera_state.actor_sample[idx];
         x = (uint32)sample->pos.x - target[0];
         z = (uint32)sample->pos.z - target[2];
@@ -1993,7 +2117,8 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
         depths[idx] = camera_divide(s_yaw * x + c_yaw * z, 4096);
         camera_transform_relative(x, y, z, c_yaw, s_yaw, c_pitch, s_pitch, proj[idx]);
     }
-    if (match_control.session.mode == 7) {
+    if (match_control.session.mode == 7)
+    {
         third = ball_get_pos();
         for (idx = 0; idx < 3; ++idx)
             third_pos[idx] = third[idx];
@@ -2007,27 +2132,39 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     proj[1][2] += shift;
     proj[0][2] += shift;
     ground_y = camera_divide(s_pitch * val + c_pitch * (0 - 450 - target[1]), 4096);
-    if (match_control.session.mode == 7) {
-        if ((sint32)proj[0][0] >= (sint32)proj[1][0]) {
-            if ((sint32)third_proj[0] < (sint32)proj[1][0]) {
+    if (match_control.session.mode == 7)
+    {
+        if ((sint32)proj[0][0] >= (sint32)proj[1][0])
+        {
+            if ((sint32)third_proj[0] < (sint32)proj[1][0])
+            {
                 proj[1][0] = third_proj[0] - 150;
                 proj[1][2] = third_proj[2];
-            } else if ((sint32)proj[0][0] < (sint32)third_proj[0]) {
+            }
+            else if ((sint32)proj[0][0] < (sint32)third_proj[0])
+            {
                 proj[0][0] = third_proj[0] + 150;
                 proj[0][2] = third_proj[2];
             }
-        } else if ((sint32)third_proj[0] < (sint32)proj[0][0]) {
+        }
+        else if ((sint32)third_proj[0] < (sint32)proj[0][0])
+        {
             proj[0][0] = third_proj[0] - 150;
             proj[0][2] = third_proj[2];
-        } else if ((sint32)proj[1][0] < (sint32)third_proj[0]) {
+        }
+        else if ((sint32)proj[1][0] < (sint32)third_proj[0])
+        {
             proj[1][0] = third_proj[0] + 150;
             proj[1][2] = third_proj[2];
         }
     }
-    if ((sint32)proj[0][0] >= (sint32)proj[1][0]) {
+    if ((sint32)proj[0][0] >= (sint32)proj[1][0])
+    {
         left = 1;
         right = 0;
-    } else {
+    }
+    else
+    {
         left = 0;
         right = 1;
     }
@@ -2035,20 +2172,29 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     scr_right = camera_divide((proj[right][0] + 150) * focal, proj[right][2]);
     proj[left][0] -= 150;
     proj[right][0] += 150;
-    if ((sint32)(scr_right - scr_left) < 281) {
+    if ((sint32)(scr_right - scr_left) < 281)
+    {
         near_edge = camera_divide(48 * proj[right][2], focal);
         far_edge = camera_divide((0 - 48) * proj[left][2], focal);
-        if (reset || (sint32)(near_edge - (proj[right][0] - proj[left][0])) < (sint32)far_edge) {
+        if (reset || (sint32)(near_edge - (proj[right][0] - proj[left][0])) < (sint32)far_edge)
+        {
             val = camera_divide((proj[right][0] - proj[left][0]) * proj[left][2], proj[left][2] + proj[right][2]);
             adjust[0] = camera_divide(proj[left][0] + val, 8);
-        } else if ((sint32)scr_left < -48) {
+        }
+        else if ((sint32)scr_left < -48)
+        {
             adjust[0] += camera_divide(proj[left][0] - far_edge, 8);
-        } else if ((sint32)scr_right >= 49) {
+        }
+        else if ((sint32)scr_right >= 49)
+        {
             adjust[0] += camera_divide(proj[right][0] - near_edge, 8);
         }
-        if (reset) {
+        if (reset)
+        {
             tracking->width_depth_offset = (0);
-        } else {
+        }
+        else
+        {
             val = (tracking->width_depth_offset);
             smoothing = 0;
             if ((sint32)val < 0)
@@ -2061,11 +2207,14 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
             proj[0][2] -= smoothing;
             proj[1][2] -= smoothing;
         }
-    } else {
+    }
+    else
+    {
         val = focal * (proj[right][0] - proj[left][0]);
         depth = camera_divide(val - 140 * (proj[right][2] - proj[left][2]), 280);
         shift = proj[left][2] - depth;
-        if (!reset) {
+        if (!reset)
+        {
             val = (tracking->width_depth_offset);
             if ((sint32)val >= (sint32)shift)
                 shift = val - camera_divide(val - shift, 8);
@@ -2081,17 +2230,21 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     }
     upper = camera_divide(proj[0][1] * focal, proj[0][2]);
     lower = camera_divide(proj[1][1] * focal, proj[1][2]);
-    if ((sint32)upper >= (sint32)lower) {
+    if ((sint32)upper >= (sint32)lower)
+    {
         height = proj[1][1];
         depth = proj[1][2];
         val = (uint32)camera_state.actor_sample[1].pos.y * c_pitch;
-    } else {
+    }
+    else
+    {
         height = proj[0][1];
         depth = proj[0][2];
         val = (uint32)camera_state.actor_sample[0].pos.y * c_pitch;
     }
     elevation = camera_divide(val, 4096);
-    if (match_control.session.mode == 7 && (sint32)third_proj[1] < (sint32)height) {
+    if (match_control.session.mode == 7 && (sint32)third_proj[1] < (sint32)height)
+    {
         depth = third_proj[2];
         height = third_proj[1];
         elevation = camera_divide(third_pos[1] * c_pitch, 4096);
@@ -2100,15 +2253,20 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     if (camera_idx == 1 && (sint32)pitch < 0)
         limit = 128;
     vertical = 0;
-    if (camera_idx == 1 && (sint32)pitch > 0) {
+    if (camera_idx == 1 && (sint32)pitch > 0)
+    {
         if ((sint32)elevation >= -1000)
             vertical = camera_divide(368 * (elevation + 1000), 640);
-        if (!reset) {
+        if (!reset)
+        {
             val = camera_state.vertical_fit_offset;
-            if ((sint32)val >= (sint32)vertical) {
+            if ((sint32)val >= (sint32)vertical)
+            {
                 if ((sint32)vertical < (sint32)val && (sint32)(val - vertical) >= 29)
                     vertical = val - 28;
-            } else if ((sint32)(vertical - val) >= 29) {
+            }
+            else if ((sint32)(vertical - val) >= 29)
+            {
                 vertical = val + 28;
             }
         }
@@ -2119,12 +2277,16 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     delta = camera_divide((0 - 112) * (depth - view_distance) - focal * (height - ground_y), denominator + 112) - view_distance;
     if ((sint32)delta < 0)
         delta = 0;
-    if (reset) {
+    if (reset)
+    {
         delta = 0;
         tracking->depth_vel = (0);
-    } else {
+    }
+    else
+    {
         val = (tracking->depth_offset);
-        if ((sint32)delta > (sint32)val) {
+        if ((sint32)delta > (sint32)val)
+        {
             velocity = delta - val;
             if ((sint32)velocity >= 801)
                 velocity = 800;
@@ -2132,7 +2294,9 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
             val = (tracking->depth_offset);
             tracking->depth_vel = (velocity);
             delta = val + velocity;
-        } else if ((sint32)delta < (sint32)val) {
+        }
+        else if ((sint32)delta < (sint32)val)
+        {
             shift = val - delta;
             if ((sint32)shift >= 1201)
                 shift = 1200;
@@ -2143,13 +2307,15 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
         }
     }
     tracking->depth_offset = (delta);
-    if ((sint32)delta > 0) {
+    if ((sint32)delta > 0)
+    {
         adjust[2] -= delta;
         proj[0][2] += delta;
         proj[1][2] += delta;
         view_distance += delta;
     }
-    if (camera_idx == 0) {
+    if (camera_idx == 0)
+    {
         val = camera_divide(delta * c_pitch, 4096);
         val = camera_divide(val * focal, distance);
         denominator += camera_divide(val, 16);
@@ -2172,13 +2338,16 @@ static void camera_fit_view(uint32 pitch, uint32 yaw, uint32 reset, uint32 dista
     final_x = target[0] + camera_divide(adjust[0] * c_yaw - z * s_yaw, 4096);
     final_y = target[1] + y;
     final_z = target[2] + camera_divide(adjust[0] * s_yaw + z * c_yaw, 4096);
-    if (reset) {
+    if (reset)
+    {
         saved.word[0] = final_x;
         saved.word[1] = final_y;
         saved.word[2] = final_z;
         saved.word[3] = pitch;
         saved.word[4] = yaw;
-    } else {
+    }
+    else
+    {
         x = final_x - saved.word[0];
         y = final_y - saved.word[1];
         z = final_z - saved.word[2];
@@ -2236,11 +2405,13 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
     mag = difference;
     if ((sint32)difference > 0)
         dir = 1;
-    else if ((sint32)difference < 0) {
+    else if ((sint32)difference < 0)
+    {
         mag = 0 - difference;
         dir = -1;
     }
-    if (reset) {
+    if (reset)
+    {
         tracking->yaw_offset = (0);
         tracking->yaw_vel = (0);
         tracking->reset_word[0] = (uint16)0;
@@ -2251,26 +2422,31 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
         *output = angle;
         return reset;
     }
-    if (camera_idx || (sint32)mag > 109226 || actor_contact_state.first_actor_distance < 200) {
+    if (camera_idx || (sint32)mag > 109226 || actor_contact_state.first_actor_distance < 200)
+    {
         tracking->reset_word[0] = (uint16)0;
         tracking->reset_word[1] = (uint16)0;
         *output = camera_snapshot.word[4];
         return 0;
     }
     phase = (sint16)tracking->turn_phase;
-    if (!phase) {
+    if (!phase)
+    {
         if ((sint32)mag < 3640)
             tracking->turn_ticks = (uint16)0;
         else
             tracking->turn_ticks = (uint16)(tracking->turn_ticks + 1);
-        if ((sint16)tracking->turn_ticks > 0) {
+        if ((sint16)tracking->turn_ticks > 0)
+        {
             uint32 velocity;
             tracking->turn_phase = (uint16)1;
             velocity = (tracking->yaw_vel);
             tracking->turn_ticks = (uint16)0;
             tracking->yaw_vel = (velocity + (uint32)dir * 1536);
         }
-    } else if (phase == 1) {
+    }
+    else if (phase == 1)
+    {
         uint32 pos;
         uint32 velocity;
         ACTOR_ANIMATION_REFERENCE first_resource;
@@ -2278,7 +2454,8 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
         uint32 first_kind;
         uint32 second_kind;
         sint32 factor = -1;
-        if ((sint32)mag < 14564) {
+        if ((sint32)mag < 14564)
+        {
             uint32 decay;
             pos = (tracking->yaw_offset);
             velocity = (tracking->yaw_vel);
@@ -2287,22 +2464,30 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
             tracking->yaw_offset = (pos - (uint32)((sint32)decay / 128));
             velocity = (uint32)tracking->yaw_vel + (uint32)dir * 768;
             tracking->yaw_vel = (velocity);
-            if ((sint32)mag < 3641) {
+            if ((sint32)mag < 3641)
+            {
                 uint32 timer = tracking->turn_ticks;
                 tracking->yaw_vel = (velocity - (uint32)((sint32)velocity / 2));
                 ++timer;
                 tracking->turn_ticks = (uint16)timer;
-                if ((sint16)timer >= 32) {
+                if ((sint16)timer >= 32)
+                {
                     tracking->yaw_offset = (0);
                     tracking->turn_phase = (uint16)0;
                     tracking->turn_ticks = (uint16)0;
                 }
-            } else {
+            }
+            else
+            {
                 tracking->turn_ticks = (uint16)0;
             }
-        } else if (dir > 0) {
+        }
+        else if (dir > 0)
+        {
             tracking->yaw_vel = ((uint32)(tracking->yaw_vel) + 1536);
-        } else if (dir < 0) {
+        }
+        else if (dir < 0)
+        {
             tracking->yaw_vel = ((uint32)(tracking->yaw_vel) - 1536);
         }
         pos = (tracking->yaw_offset);
@@ -2320,39 +2505,54 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
             factor = 128;
         else if (first_kind == 42 || second_kind == 42)
             factor = 64;
-        if (factor > 0) {
+        if (factor > 0)
+        {
             sint32 limit = (56784 * factor) / 256;
             pos = (tracking->yaw_offset);
-            if ((sint32)pos > limit) {
+            if ((sint32)pos > limit)
+            {
                 velocity = (tracking->yaw_vel);
                 tracking->yaw_vel = (velocity - 1536);
                 tracking->yaw_offset = ((uint32)limit);
-            } else if ((sint32)pos < -limit) {
+            }
+            else if ((sint32)pos < -limit)
+            {
                 velocity = (tracking->yaw_vel);
                 tracking->yaw_vel = (velocity + 1536);
                 tracking->yaw_offset = ((uint32)-limit);
             }
-        } else {
+        }
+        else
+        {
             pos = (tracking->yaw_offset);
-            if ((sint32)pos > 56784) {
+            if ((sint32)pos > 56784)
+            {
                 velocity = (tracking->yaw_vel);
                 tracking->yaw_offset = (56784);
                 tracking->yaw_vel = (velocity - 1536);
-            } else if ((sint32)pos < -56784) {
+            }
+            else if ((sint32)pos < -56784)
+            {
                 velocity = (tracking->yaw_vel);
                 tracking->yaw_offset = (sint32)0xFFFF2230;
                 tracking->yaw_vel = (velocity + 1536);
             }
         }
         adjust = tracking->yaw_offset / 64;
-    } else {
+    }
+    else
+    {
         game_exit(1);
     }
     tracking->yaw_error = (mag);
-    if (!camera_idx) {
-        if ((sint32)mag < 14563) {
+    if (!camera_idx)
+    {
+        if ((sint32)mag < 14563)
+        {
             camera_state.tracking[0].pitch_target = (0);
-        } else {
+        }
+        else
+        {
             uint32 numerator = (mag - 14563) << 12;
             sint32 coord = (sint32)numerator / 50973;
             uint32 lookup;
@@ -2363,7 +2563,8 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
             scaled = (uint32)rsin(lookup >> 1) * 279616;
             camera_state.tracking[0].pitch_target = ((uint32)((sint32)scaled / 4096));
         }
-        if ((sint16)camera_state.tracking[0].pos_changed) {
+        if ((sint16)camera_state.tracking[0].pos_changed)
+        {
             uint32 cur = (camera_state.tracking[0].pitch_offset);
             uint32 target = (camera_state.tracking[0].pitch_target);
             sint32 step = (sint32)(target - cur) / 16;
@@ -2374,7 +2575,9 @@ static uint32 camera_turn_view(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY
             cur = (camera_state.tracking[0].pitch_offset);
             camera_state.tracking[0].pitch_vel = ((uint32)step);
             camera_state.tracking[0].pitch_offset = (cur + (uint32)step);
-        } else {
+        }
+        else
+        {
             camera_state.tracking[0].pitch_vel = (0);
         }
     }
@@ -2389,10 +2592,13 @@ static void camera_update_ordinary(const ACTOR_IDENTITY *actor, const ACTOR_IDEN
     uint32 offset;
     FUNCTION_MARKER(0x80066084, "SLUS_004.02");
     result = camera_turn_view(actor, opponent, &angle, mode, 0);
-    if (match_control.session.mode == 7) {
+    if (match_control.session.mode == 7)
+    {
         offset = 0;
         angle = 0;
-    } else {
+    }
+    else
+    {
         offset = (camera_state.tracking[0].pitch_offset);
     }
     camera_fit_view(offset, angle, result, distance, 0);
@@ -2571,7 +2777,8 @@ static void camera_update_actor_samples(const ACTOR_IDENTITY *actor0, const ACTO
     const ACTOR_MOTION_PLAYBACK *motion_playback_actor0 = &actor_motion.playback[(uint32)(actor0 - actor_identity)];
     if ((sint16)motion_playback_actor0->mode || (sint16)motion_playback_actor1->mode)
         force = 1;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         const ACTOR_IDENTITY *actor = idx ? actor1 : actor0;
         CAMERA_ACTOR_SAMPLE *sample = &camera_state.actor_sample[idx];
         CAMERA_ACTOR_SAMPLE *prev = &camera_state.actor_sample[idx + 3];
@@ -2583,11 +2790,15 @@ static void camera_update_actor_samples(const ACTOR_IDENTITY *actor0, const ACTO
         prev->pos.y = (old_y);
         prev->pos.z = (old_z);
         prev->side_key = (old_key);
-        if ((sint16)camera_state.special_actor != (sint32)idx || (actor_motion.playback[(uint32)(actor - actor_identity)].frame & 1)) {
-            if (((animation_record_field(actor_motion_animation_view(&actor_motion.playback[(uint32)(actor - actor_identity)].animation), flags)) & 0x20000000) || (sint16)actor_motion.playback[(uint32)(actor - actor_identity)].mode || force) {
+        if ((sint16)camera_state.special_actor != (sint32)idx || (actor_motion.playback[(uint32)(actor - actor_identity)].frame & 1))
+        {
+            if (((animation_record_field(actor_motion_animation_view(&actor_motion.playback[(uint32)(actor - actor_identity)].animation), flags)) & 0x20000000) || (sint16)actor_motion.playback[(uint32)(actor - actor_identity)].mode || force)
+            {
                 sample->pos.x = (actor_pose_root[(uint32)(actor - actor_identity)].word[5]);
                 sample->pos.z = (actor_pose_root[(uint32)(actor - actor_identity)].word[7]);
-            } else {
+            }
+            else
+            {
                 sample->pos.x = (actor_transform[(uint32)(actor - actor_identity)].pos[0]);
                 sample->pos.z = (actor_transform[(uint32)(actor - actor_identity)].pos[2]);
             }
@@ -2690,17 +2901,21 @@ static void camera_update_start_view(const ACTOR_IDENTITY *actor, uint32 reset)
     first_z = (camera_state.actor_sample[0].pos.z);
     second_x = (camera_state.actor_sample[1].pos.x);
     second_z = (camera_state.actor_sample[1].pos.z);
-    if ((sint32)reset < 0) {
+    if ((sint32)reset < 0)
+    {
         camera_state.start_mode = (~reset);
         heading = (sint16)transform_actor->angle[1];
         camera_state.start_tick = (0);
         camera_state.start_heading = (heading);
     }
     kind = camera_state.start_mode;
-    if (!kind) {
+    if (!kind)
+    {
         height = 0 - 1578;
         lateral = 0;
-    } else {
+    }
+    else
+    {
         /* The initialized camera owner selects modes 0 and 1 */
         frame = camera_state.start_tick;
         idx = (camera_divide(frame << 11, 720) & 0xFFF) * 2;
@@ -2710,10 +2925,13 @@ static void camera_update_start_view(const ACTOR_IDENTITY *actor, uint32 reset)
     }
     frame = camera_state.start_tick;
     camera_state.start_tick = (frame + 1);
-    if (!motion_control_actor->frame_reset) {
+    if (!motion_control_actor->frame_reset)
+    {
         heading = 1024 - (uint32)((sint16)transform_actor->angle[1] / 16);
         camera_state.start_heading = (heading);
-    } else {
+    }
+    else
+    {
         heading = (camera_state.start_heading);
     }
     idx = heading;
@@ -2726,8 +2944,7 @@ static void camera_update_start_view(const ACTOR_IDENTITY *actor, uint32 reset)
     z = first_z - camera_divide(4597 * s, 4096);
     x += camera_divide(lateral * s, 4096);
     z -= camera_divide(lateral * c, 4096);
-    yaw = geometry_dir_angle12(camera_divide(second_x + first_x, 2) - x,
-        camera_divide(second_z + first_z, 2) - z);
+    yaw = geometry_dir_angle12(camera_divide(second_x + first_x, 2) - x, camera_divide(second_z + first_z, 2) - z);
     yaw = ((uint32)(sint32)(sint16)yaw - 1024) << 6;
     idx = 0 - yaw;
     if ((sint32)idx < 0)
@@ -2750,17 +2967,22 @@ static void camera_refresh_anchor_cache(void)
     sint32 signed_count, first_y, second_y;
     FUNCTION_MARKER(0x80069304, "SLUS_004.02");
     result = camera_find_special_track_actor();
-    if ((sint32)result < 0) {
+    if ((sint32)result < 0)
+    {
         camera_state.anchor_ticks = (uint16)0xFFFF;
-    } else {
+    }
+    else
+    {
         signed_count = (sint16)camera_state.anchor_ticks;
         count = camera_state.anchor_ticks;
         camera_state.anchor_ticks = (uint16)(signed_count < 0 ? 0 : count + 1);
     }
-    for (idx = 0; idx != 2; ++idx) {
+    for (idx = 0; idx != 2; ++idx)
+    {
         signed_count = (sint16)camera_state.anchor_ticks;
         count = camera_state.anchor_ticks;
-        if (signed_count < 0 || !(count & 3)) {
+        if (signed_count < 0 || !(count & 3))
+        {
             anchor = &camera_state.anchor_cache[idx];
             sample = &camera_state.actor_sample[idx];
             anchor->x = (actor_pose_root[idx].word[5]);
@@ -2789,45 +3011,47 @@ static void camera_update_view_cycle(const ACTOR_IDENTITY *actor, const ACTOR_ID
     FUNCTION_MARKER(0x80069100, "SLUS_004.02");
     camera_update_actor_samples(actor, opponent, 0);
     phase = camera_state.cycle_phase;
-    switch (phase) {
-    case 10:
-        camera_update_ordinary(actor, opponent, 1, 5517);
-        goto start_timer;
-    case 11:
-        camera_update_ordinary(actor, opponent, 0, 5517);
-        break;
-    case 20:
-        camera_update_start_view(actor, 0xFFFFFFFF);
-        goto start_timer;
-    case 21:
-    case 41:
-        camera_update_start_view(actor, 0);
-        break;
-    case 30:
-        camera_update_orbit(0xFFFFFFFF);
-        goto start_timer;
-    case 31:
-        camera_update_orbit(0);
-        break;
-    case 40:
-        camera_update_start_view(actor, 0xFFFFFFFE);
-start_timer:
-        val = camera_state.cycle_phase;
-        camera_state.cycle_ticks = (720);
-        camera_state.cycle_phase = (uint16)(val + 1);
-        break;
-    default:
-        idx = (sint16)camera_state.cycle_idx;
-        remainder = idx % 4;
-        camera_state.cycle_idx = (uint16)((uint32)remainder);
-        val = camera_cycle_phases[remainder + 3];
-        camera_state.cycle_phase = (uint16)val;
-        camera_init_views(actor, opponent);
-        break;
+    switch (phase)
+    {
+        case 10:
+            camera_update_ordinary(actor, opponent, 1, 5517);
+            goto start_timer;
+        case 11:
+            camera_update_ordinary(actor, opponent, 0, 5517);
+            break;
+        case 20:
+            camera_update_start_view(actor, 0xFFFFFFFF);
+            goto start_timer;
+        case 21:
+        case 41:
+            camera_update_start_view(actor, 0);
+            break;
+        case 30:
+            camera_update_orbit(0xFFFFFFFF);
+            goto start_timer;
+        case 31:
+            camera_update_orbit(0);
+            break;
+        case 40:
+            camera_update_start_view(actor, 0xFFFFFFFE);
+        start_timer:
+            val = camera_state.cycle_phase;
+            camera_state.cycle_ticks = (720);
+            camera_state.cycle_phase = (uint16)(val + 1);
+            break;
+        default:
+            idx = (sint16)camera_state.cycle_idx;
+            remainder = idx % 4;
+            camera_state.cycle_idx = (uint16)((uint32)remainder);
+            val = camera_cycle_phases[remainder + 3];
+            camera_state.cycle_phase = (uint16)val;
+            camera_init_views(actor, opponent);
+            break;
     }
     timer = camera_state.cycle_ticks - 1;
     camera_state.cycle_ticks = (timer);
-    if ((sint32)timer < 0) {
+    if ((sint32)timer < 0)
+    {
         val = camera_state.cycle_idx + 1;
         idx = (sint16)val;
         camera_state.cycle_idx = (uint16)val;
@@ -2919,7 +3143,8 @@ uint32 camera_init_approach_view(const ACTOR_IDENTITY *first, const ACTOR_IDENTI
     random = randPSX();
     if (random & 1)
         (void)(uint16)camera_state.approach_yaw;
-    if (!camera_state.approach_side) {
+    if (!camera_state.approach_side)
+    {
         random = camera_random_scaled(0xE38E);
         angle = (uint16)camera_state.approach_yaw;
         camera_state.approach_yaw = ((uint16)(angle - 29127 + random));
@@ -2931,13 +3156,16 @@ uint32 camera_init_approach_view(const ACTOR_IDENTITY *first, const ACTOR_IDENTI
         product = (random + 25) << 18;
         yaw = 0 - (uint32)((sint32)product / 360);
         camera_state.approach_yaw_target = ((uint16)yaw);
-        if (randPSX() & 1) {
+        if (randPSX() & 1)
+        {
             pitch = (uint16)camera_state.approach_yaw_offset;
             yaw = (uint16)camera_state.approach_yaw_target;
             camera_state.approach_yaw_offset = ((uint16)(0 - pitch));
             camera_state.approach_yaw_target = ((uint16)(0 - yaw));
         }
-    } else {
+    }
+    else
+    {
         random = camera_random_scaled(0x15555);
         angle = (uint16)camera_state.approach_yaw;
         camera_state.approach_yaw_target = (sint16)0;
@@ -3013,9 +3241,7 @@ uint32 camera_build_matrix(const CAMERA_POSE *transform, MATRIX *matrix)
     x = (transform->data.pos.x);
     y = (transform->data.pos.y);
     z = (transform->data.pos.z);
-    return matrix_apply_long_software(matrix, 0 - x, 0 - y, 0 - z,
-        (uint32 *)&matrix->t[0], (uint32 *)&matrix->t[1],
-        (uint32 *)&matrix->t[2]);
+    return matrix_apply_long_software(matrix, 0 - x, 0 - y, 0 - z, (uint32 *)&matrix->t[0], (uint32 *)&matrix->t[1], (uint32 *)&matrix->t[2]);
 }
 
 static uint32 camera_publish_fixed_transform(const CAMERA_TRANSFORM *transform)
@@ -3133,6 +3359,8 @@ void camera_init_finish_view(const ACTOR_IDENTITY *actor, uint32 health)
     camera_state.finish_focus.roll = (0);
     camera_state.finish_focus.reset_word = (0);
     camera_state.finish_focus.target.z = (val);
+    camera_render.eye = (VECTORF){(float)camera_state.finish_focus.eye.x, (float)camera_state.finish_focus.eye.y, (float)camera_state.finish_focus.eye.z};
+    camera_render.target = (VECTORF){(float)camera_state.finish_focus.target.x, (float)camera_state.finish_focus.target.y, (float)camera_state.finish_focus.target.z};
     return;
 }
 
@@ -3154,7 +3382,9 @@ static uint32 camera_update_finish_view(const ACTOR_IDENTITY *actor, uint32 defe
     const ACTOR_TRANSFORM *transform_actor = &actor_transform[(uint32)(actor - actor_identity)];
     const ACTOR_IDENTITY *identity_actor = actor;
     camera_state.enabled = (uint16)0;
-    if (!(defeated & 1)) {
+    if (!(defeated & 1))
+    {
+        camera_render_finish_step(actor);
         first = (camera_state.finish_focus.target.x);
         second = (camera_state.finish_focus.eye.x);
         dx = first - second;
@@ -3165,7 +3395,8 @@ static uint32 camera_update_finish_view(const ACTOR_IDENTITY *actor, uint32 defe
         character = (sint16)identity_actor->motion_character;
         height = actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[2].world.word[6];
         threshold = distance - (character == 11 ? 6282 : 3664);
-        if ((sint32)threshold > 0) {
+        if ((sint32)threshold > 0)
+        {
             dx = ((sint64)(sint32)(dx << 1) / (sint32)distance);
             dz = ((sint64)(sint32)(dz << 1) / (sint32)distance);
             first = (camera_state.finish_focus.eye.x);
@@ -3191,13 +3422,16 @@ static uint32 camera_update_finish_view(const ACTOR_IDENTITY *actor, uint32 defe
         if ((sint32)correction < 0)
             correction += 127;
         camera_state.finish_focus.target.z = (second + (uint32)((sint32)correction >> 7));
-        if ((sint16)camera_state.track_policy == 2) {
+        if ((sint16)camera_state.track_policy == 2)
+        {
             first = (camera_state.finish_focus.eye.y);
             if ((sint32)(first - y) < -400)
                 camera_state.finish_focus.target.y = (first + 400);
         }
         camera_build_focus_transform(&camera_state.finish_focus, &transform);
-    } else {
+    }
+    else
+    {
         if (match_control.session.mode != 7)
             camera_state.finish_transform_active = 1;
         first = ((sint16)transform_actor->facing[0].heading / 16);
@@ -3229,6 +3463,7 @@ void camera_init_stage_shear(uint32 idx)
     VECTOR t;
     FUNCTION_MARKER(0x80035F2C, "SLUS_004.02");
     actor_render_get_stage_shear(idx, &yaw, &pitch);
+    hd_set_shadow_light(yaw, pitch, actor_render_stage_auxiliary_color(idx));
     vector.vx = 0;
     vector.vy = (sint16)(0 - (yaw & 0xFFFF));
     vector.vz = (sint16)(0 - (pitch & 0xFFFF));
@@ -3239,11 +3474,9 @@ void camera_init_stage_shear(uint32 idx)
     ApplyMatrix(&matrix, &vector, &t);
     numerator_x = (uint32)t.vx << 12;
     denominator = t.vy;
-    quotient_x = denominator ? (uint32)((sint64)(sint32)numerator_x / denominator) :
-        ((sint32)numerator_x < 0 ? 1 : 0xFFFFFFFF);
+    quotient_x = denominator ? (uint32)((sint64)(sint32)numerator_x / denominator) : ((sint32)numerator_x < 0 ? 1 : 0xFFFFFFFF);
     numerator_z = (uint32)t.vz << 12;
-    quotient_z = denominator ? (uint32)((sint64)(sint32)numerator_z / denominator) :
-        ((sint32)numerator_z < 0 ? 1 : 0xFFFFFFFF);
+    quotient_z = denominator ? (uint32)((sint64)(sint32)numerator_z / denominator) : ((sint32)numerator_z < 0 ? 1 : 0xFFFFFFFF);
     camera_state.stage_shear.data.m[0][0] = (sint16)(ONE);
     camera_state.stage_shear.data.m[0][2] = (sint16)0;
     camera_state.stage_shear.data.m[1][0] = (sint16)0;
@@ -3264,22 +3497,25 @@ uint32 camera_publish_render_matrices(void)
     uint32 result;
     uint32 offset;
     FUNCTION_MARKER(0x80036000, "SLUS_004.02");
-    if (!camera_state.finish_transform_active) {
-        for (offset = 0; offset < 32; offset += 8) {
+    if (!camera_state.finish_transform_active)
+    {
+        for (offset = 0; offset < 32; offset += 8)
+        {
             first = camera_state.matrix.word[offset / 4];
             second = camera_state.matrix.word[offset / 4 + 1];
             camera_state.render_matrix[0].word[offset / 4] = first;
             camera_state.render_matrix[0].word[offset / 4 + 1] = second;
         }
-        MulMatrix0(&camera_state.matrix.data,
-            &camera_state.stage_shear.data, &camera_state.render_matrix[1].data);
+        MulMatrix0(&camera_state.matrix.data, &camera_state.stage_shear.data, &camera_state.render_matrix[1].data);
         result = (camera_state.matrix.data.t[0]);
         second = (camera_state.matrix.data.t[1]);
         third = (camera_state.matrix.data.t[2]);
         camera_state.render_matrix[1].data.t[0] = (result);
         camera_state.render_matrix[1].data.t[1] = (second);
         camera_state.render_matrix[1].data.t[2] = (third);
-    } else {
+    }
+    else
+    {
         first = (camera_state.matrix.data.t[0]);
         second = (camera_state.matrix.data.t[1]);
         third = (camera_state.matrix.data.t[2]);
@@ -3295,10 +3531,8 @@ uint32 camera_publish_render_matrices(void)
         camera_state.render_matrix[0].data.t[0] = (first);
         camera_state.render_matrix[0].data.t[1] = (second);
         camera_state.render_matrix[0].data.t[2] = (third - 2618);
-        MulMatrix0(&camera_state.matrix.data,
-            &camera_state.render_matrix[0].data, &camera_state.render_matrix[0].data);
-        MulMatrix0(&camera_state.render_matrix[0].data,
-            &camera_state.stage_shear.data, &camera_state.render_matrix[1].data);
+        MulMatrix0(&camera_state.matrix.data, &camera_state.render_matrix[0].data, &camera_state.render_matrix[0].data);
+        MulMatrix0(&camera_state.render_matrix[0].data, &camera_state.stage_shear.data, &camera_state.render_matrix[1].data);
         first = (camera_state.matrix.data.t[0]);
         result = (camera_state.matrix.data.t[2]);
         second = (camera_state.matrix.data.t[1]);
@@ -3319,7 +3553,10 @@ static uint32 camera_begin_result_view(const ACTOR_IDENTITY *actor)
     camera_state.result_actor = actor;
     toggle = (toggle + 1) & 1;
     camera_state.result_view_variant = (uint16)toggle;
-    return toggle ? camera_init_result_drift(actor) : camera_init_result_follow(actor);
+    uint32 result = toggle ? camera_init_result_drift(actor) : camera_init_result_follow(actor);
+
+    camera_render_result_begin(actor);
+    return result;
 }
 
 static uint32 camera_update_result_view(void)
@@ -3330,6 +3567,7 @@ static uint32 camera_update_result_view(void)
     toggle = (sint16)camera_state.result_view_variant;
     camera_state.enabled = (uint16)0;
     actor = camera_state.result_actor;
+    camera_render_result_step(actor);
     return toggle ? camera_update_result_drift(actor) : camera_update_result_follow(actor);
 }
 
@@ -3613,22 +3851,14 @@ static const sint8 shake_samples_0[] = {
 };
 
 static const sint8 shake_samples_1[] = {
-    3, 2, 0, -2, -3, 0, 3, 2, 0, -3, -2, 0, 2, 1, 0, -2,
-    -1, 0, 1, 0, 0, -1, 0, 0, -128,
+    3, 2, 0, -2, -3, 0, 3, 2, 0, -3, -2, 0, 2, 1, 0, -2, -1, 0, 1, 0, 0, -1, 0, 0, -128,
 };
 
 static const sint8 shake_samples_2[] = {
-    4, 3, 0, -4, -3, 0, 4, 3, 0, -4, -3, 0, 3, 2, 0, -3,
-    -2, 0, 3, 2, 0, -3, -2, 0, 3, 2, 0, -3, -2, 0, 2, 1,
-    0, -2, -1, 0, 2, 1, 0, -2, -1, 0, 2, 1, 0, -2, -1, 0,
-    2, 1, 0, -2, -1, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, -1,
-    0, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0, 1, 0,
-    0, -1, 0, 0, -128,
+    4, 3, 0, -4, -3, 0, 4, 3, 0, -4, -3, 0, 3, 2, 0, -3, -2, 0, 3, 2, 0, -3, -2, 0, 3, 2, 0, -3, -2, 0, 2, 1, 0, -2, -1, 0, 2, 1, 0, -2, -1, 0, 2, 1, 0, -2, -1, 0, 2, 1, 0, -2, -1, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0, -128,
 };
 
-static const sint8 *const shake_patterns[] = {
-    shake_samples_0, shake_samples_1, shake_samples_2
-};
+static const sint8 *const shake_patterns[] = {shake_samples_0, shake_samples_1, shake_samples_2};
 
 void camera_stop_shake(void)
 {
@@ -3636,12 +3866,14 @@ void camera_stop_shake(void)
     camera_state.shake_sample = NULL;
     return;
 }
+
 uint32 camera_start_shake(uint32 idx)
 {
     FUNCTION_MARKER(0x8004ACFC, "SLUS_004.02");
     camera_state.shake_sample = shake_patterns[idx];
     return pad_queue_shake_rumble(idx);
 }
+
 void camera_update_shake(void)
 {
     const sint8 *stream;
@@ -3652,7 +3884,8 @@ void camera_update_shake(void)
         return;
     delta = *stream;
     camera_state.shake_sample = stream + 1;
-    if (delta == -128) {
+    if (delta == -128)
+    {
         camera_state.shake_sample = NULL;
         delta = 0;
     }
@@ -3666,16 +3899,19 @@ uint32 camera_prepare_hit_weights(void)
     FUNCTION_MARKER(0x80067BE4, "SLUS_004.02");
     if (camera_hit_weights.ready)
         return 0x80020000;
-    for (grp = 0; grp < CAMERA_HIT_GROUP_COUNT; ++grp) {
+    for (grp = 0; grp < CAMERA_HIT_GROUP_COUNT; ++grp)
+    {
         uint32 sum = 0;
         uint32 cumulative = 0;
         uint32 count = camera_hit_grps[grp].count;
         uint32 rec = camera_hit_grps[grp].first;
         uint32 idx;
-        if ((sint32)count > 0) {
+        if ((sint32)count > 0)
+        {
             uint32 limit = camera_hit_grps[grp].count;
             idx = 0;
-            do {
+            do
+            {
                 uint32 signed_weight = (sint16)camera_hit_weights.cumulative[rec];
                 uint32 weight = camera_hit_weights.cumulative[rec];
                 sum += signed_weight;
@@ -3688,10 +3924,12 @@ uint32 camera_prepare_hit_weights(void)
             count = camera_hit_grps[grp].count;
             rec = camera_hit_grps[grp].first;
         }
-        if ((sint32)count > 0) {
+        if ((sint32)count > 0)
+        {
             uint32 limit = camera_hit_grps[grp].count;
             idx = 0;
-            do {
+            do
+            {
                 uint32 numerator = (uint32)(sint16)camera_hit_weights.cumulative[rec] << 12;
                 uint32 quotient;
                 if (!sum)
@@ -3718,20 +3956,25 @@ static uint32 camera_choose_hit_track(const ACTOR_IDENTITY *first, const ACTOR_I
     const ACTOR_COMBAT_STATE *combat_first = &actor_combat[(uint32)(first - actor_identity)];
     if (combat_first->hit && combat_second->hit)
         return 0xFFFFFFFF;
-    for (side = 0; side < 2; ++side) {
-        if (actor_combat[(uint32)(actor - actor_identity)].hit) {
+    for (side = 0; side < 2; ++side)
+    {
+        if (actor_combat[(uint32)(actor - actor_identity)].hit)
+        {
             active = 0;
             if (actor_combat[(uint32)(actor - actor_identity)].knocked_out)
                 active = (sint16)actor_combat[(uint32)(actor - actor_identity)].damage_mag >= 28;
             kind = 3;
-            if (!active) {
+            if (!active)
+            {
                 kind = 2;
                 if (!actor_combat[(uint32)(actor - actor_identity)].counter_hit)
                     kind = actor_combat[(uint32)(actor - actor_identity)].range_hit != 0;
             }
             entry = camera_hit_rules;
-            for (row = 0; row < CAMERA_HIT_RULE_COUNT; ++row, ++entry) {
-                if (kind != 3) {
+            for (row = 0; row < CAMERA_HIT_RULE_COUNT; ++row, ++entry)
+            {
+                if (kind != 3)
+                {
                     sint32 actual = (sint16)actor_identity[(uint32)(opponent - actor_identity)].motion_character, expected = entry->character;
                     if (actual != expected)
                         continue;
@@ -3744,14 +3987,17 @@ static uint32 camera_choose_hit_track(const ACTOR_IDENTITY *first, const ACTOR_I
                 random_val = (uint32)randPSX() & 0xFFF;
                 choice = camera_hit_grps[val].first;
                 val = (sint32)(sint16)camera_hit_weights.cumulative[choice];
-                if ((sint32)val < (sint32)random_val) {
+                if ((sint32)val < (sint32)random_val)
+                {
                     ++choice;
-                    for (;;) {
+                    for (;;)
+                    {
                         val = (sint32)(sint16)camera_hit_weights.cumulative[choice];
                         if ((sint32)val >= 4097)
                             return 0xFFFFFFFF;
                         ++choice;
-                        if ((sint32)val >= (sint32)random_val) {
+                        if ((sint32)val >= (sint32)random_val)
+                        {
                             --choice;
                             break;
                         }
@@ -3841,8 +4087,7 @@ uint32 camera_divide(uint32 numerator, uint32 denominator)
     return ((sint64)(sint32)numerator / (sint32)denominator);
 }
 
-static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent,
-    uint32 incoming_heading, uint32 incoming_result)
+static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, uint32 incoming_heading, uint32 incoming_result)
 {
     uint32 kind;
     uint32 val;
@@ -3861,27 +4106,29 @@ static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTI
     FUNCTION_MARKER(0x80066DFC, "SLUS_004.02");
     const ACTOR_TRANSFORM *transform_opponent = &actor_transform[(uint32)(opponent - actor_identity)];
     const ACTOR_MOTION_PLAYBACK *motion_playback_actor = &actor_motion.playback[(uint32)(actor - actor_identity)];
-    if (camera) {
+    if (camera)
+    {
         camera_state.track_sample = (uint16)0;
         kind = camera_update_track(camera, NULL, 0);
         camera_update_track(0, &camera_state.track_frame, 0);
         angle = (sint16)transform_opponent->facing[0].heading;
         angle /= 16;
-        switch (kind) {
-        case 0:
-        case 4:
-            heading = 0x400 - (uint32)angle;
-            break;
-        case 1:
-            heading = 0x800 - (uint32)angle;
-            break;
-        case 2:
-            heading = 0 - (uint32)angle;
-            break;
-        case 3:
-        case 5:
-            heading = 0 - ((uint32)angle + 0x400);
-            break;
+        switch (kind)
+        {
+            case 0:
+            case 4:
+                heading = 0x400 - (uint32)angle;
+                break;
+            case 1:
+                heading = 0x800 - (uint32)angle;
+                break;
+            case 2:
+                heading = 0 - (uint32)angle;
+                break;
+            case 3:
+            case 5:
+                heading = 0 - ((uint32)angle + 0x400);
+                break;
         }
         camera_state.action_angle = (heading & 0xFFF);
         val = transform_opponent->pos[0];
@@ -3890,15 +4137,18 @@ static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTI
         camera_state.anchor.y = (val);
         val = transform_opponent->pos[2];
         camera_state.anchor.z = (val);
-    } else {
+    }
+    else
+    {
         animation = motion_playback_actor->animation;
         val = camera_state.track_animation_identity;
-        if (actor_motion_animation_identity(&animation) != val && (sint16)motion_playback_actor->mode > 0
-            && ((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 37) {
+        if (actor_motion_animation_identity(&animation) != val && (sint16)motion_playback_actor->mode > 0 && ((uint8)animation_record_field(actor_motion_animation_view(&animation), flags)) != 37)
+        {
             camera_state.track_animation_identity = actor_motion_animation_identity(&animation);
             animation = motion_playback_actor->animation;
             val = ((uint8)animation_record_field(actor_motion_animation_view(&animation), flags));
-            if (val < 43) {
+            if (val < 43)
+            {
                 first = actor_pose_root[(uint32)(actor - actor_identity)].half[10];
                 second = actor_pose_root[(uint32)(actor - actor_identity)].half[14];
                 first_point = first | (second << 16);
@@ -3915,8 +4165,7 @@ static uint32 camera_update_actor_action_track(uint32 camera, const ACTOR_IDENTI
                 z = ((sint32)val / 2);
                 middle_point = (x & 0xFFFF) | (z << 16);
                 // Pass packed coordinates to the existing NormalClip ABI
-                result = NormalClip((sint32)first_point,
-                    (sint32)middle_point, (sint32)last_point);
+                result = NormalClip((sint32)first_point, (sint32)middle_point, (sint32)last_point);
                 camera_select_action(result >> 31, actor);
                 return 0xFFFFFFFF;
             }
@@ -3945,27 +4194,38 @@ ACTOR_AI_CHARACTER_CONFIG camera_actor_ai_config(uint32 character)
     config = camera_actor_ai_configs[character - 22];
     switch (character)
     {
-    case 23:
-        val = camera_state.vertical_fit_offset;
-        config.distance_values[0] = (uint16)val;
-        config.distance_values[1] = (uint16)(val >> 16);
-        break;
-    case 48: config.distance_values[0] = camera_hit_weights.cumulative[0]; break;
-    case 49: config.distance_values[4] = camera_hit_weights.cumulative[1]; break;
-    case 51: config.distance_values[2] = camera_hit_weights.cumulative[2]; break;
-    case 53: config.distance_values[0] = camera_hit_weights.cumulative[3]; break;
-    case 54: config.distance_values[4] = camera_hit_weights.cumulative[4]; break;
-    case 56:
-        val = camera_hit_weights.ready;
-        config.distance_values[2] = (uint16)val;
-        config.distance_values[3] = (uint16)(val >> 16);
-        break;
-    case 62:
-        val = camera_state.intro_sequence;
-        config.distance_values[2] = (uint16)val;
-        config.distance_values[3] = (uint16)(val >> 16);
-        break;
-    default: break;
+        case 23:
+            val = camera_state.vertical_fit_offset;
+            config.distance_values[0] = (uint16)val;
+            config.distance_values[1] = (uint16)(val >> 16);
+            break;
+        case 48:
+            config.distance_values[0] = camera_hit_weights.cumulative[0];
+            break;
+        case 49:
+            config.distance_values[4] = camera_hit_weights.cumulative[1];
+            break;
+        case 51:
+            config.distance_values[2] = camera_hit_weights.cumulative[2];
+            break;
+        case 53:
+            config.distance_values[0] = camera_hit_weights.cumulative[3];
+            break;
+        case 54:
+            config.distance_values[4] = camera_hit_weights.cumulative[4];
+            break;
+        case 56:
+            val = camera_hit_weights.ready;
+            config.distance_values[2] = (uint16)val;
+            config.distance_values[3] = (uint16)(val >> 16);
+            break;
+        case 62:
+            val = camera_state.intro_sequence;
+            config.distance_values[2] = (uint16)val;
+            config.distance_values[3] = (uint16)(val >> 16);
+            break;
+        default:
+            break;
     }
     return config;
 }
@@ -3974,17 +4234,15 @@ static CAMERA_TRACK_CHOICE_INPUT camera_track_choice_input(uint32 category, uint
 {
     CAMERA_TRACK_CHOICE_INPUT input = {{NULL, 0, 0}, category * 8, category < 43};
 
-    if (!input.builtin) {
-        uint32 address = actor_motion.banks[side].header->wire->sections[MOTION_RESOURCE_CAMERA_CHOICES]
-            + ((category - 43) << 3) + 8;
+    if (!input.builtin)
+    {
+        uint32 address = actor_motion.banks[side].header->wire->sections[MOTION_RESOURCE_CAMERA_CHOICES] + ((category - 43) << 3) + 8;
         uint32 physical = address & 0x1FFFFFFFu;
         uint32 seg = address >> 29;
 
         input.bytes = work_resource_storage_input();
-        input.byte_offset = (address & (PSX_DRAM_SIZE - 1u))
-            - (input.bytes.address & (PSX_DRAM_SIZE - 1u));
-        if (!(physical < PSX_DRAM_SIZE ||
-            ((seg == 4 || seg == 5) && physical < 0x00800000u)))
+        input.byte_offset = (address & (PSX_DRAM_SIZE - 1u)) - (input.bytes.address & (PSX_DRAM_SIZE - 1u));
+        if (!(physical < PSX_DRAM_SIZE || ((seg == 4 || seg == 5) && physical < 0x00800000u)))
             input.bytes.data = NULL;
     }
     return input;

@@ -740,7 +740,7 @@ static uint32 extras_results_draw_background(uint32 color)
     }
     packet = work_memory.packet_cursor;
     packet = selection_scr_draw_border(ordering, packet, 0, color);
-    packet = graphics_append_native_three_word_packet(ordering, packet, 0x60000000, 0, 0x01E00170);
+    packet = scr_append_opaque_backdrop(ordering, packet, 0);
     work_memory.packet_cursor = packet;
     return packet;
 }
@@ -2112,7 +2112,7 @@ static uint32 time_results_step(void)
     ordering = graphics_ui_ordering_entry(0);
     packet = work_memory.packet_cursor;
     packet = extras_results_draw_backdrop(ordering, packet);
-    val = graphics_append_native_three_word_packet(ordering, packet, 0x602030A0, 0, 0x01E00170);
+    val = scr_append_opaque_backdrop(ordering, packet, 0x2030A0);
     work_memory.ui_packet_bank = saved_bank;
     work_memory.packet_cursor = saved_packet;
     return val;

@@ -1,5 +1,5 @@
 #include "music_volume.h"
-#include "audio.h"
+#include "media.h"
 #include "game_functions.h"
 
 static uint32 music_volume_apply_mix(CdlATV *volume);
@@ -34,7 +34,8 @@ uint32 music_volume_set_master(sint32 volume)
 
     FUNCTION_MARKER(0x8006B978, "SLUS_004.02");
     prev = (sint16)music_volume.master;
-    if (volume >= 0) {
+    if (volume >= 0)
+    {
         scaled = (uint32)(sint32)(sint16)volume * 127;
         val = (uint32)(sint16)music_volume.scale * scaled;
         product = (sint64)(sint32)val * (sint32)0x82061029;
@@ -59,19 +60,23 @@ uint32 music_volume_update(void)
     CdlATV mix;
     FUNCTION_MARKER(0x8006BA44, "SLUS_004.02");
     state = (sint16)media_state.play_state;
-    if (!state) {
-        if (file_audio_status(NULL) == 1 || xport_fmv_ready()) {
+    if (!state)
+    {
+        if (music_playback_status(NULL) == 1 || xport_fmv_ready())
+        {
             media_state.play_state = 1;
             val = (sint16)music_volume.fade_target;
             (void)game_settings.bgm_selection;
             music_volume.cur = (uint16)val;
-            if (game_settings.speaker_output) {
+            if (game_settings.speaker_output)
+            {
                 mix.val0 = (uint8)val;
                 mix.val1 = 0;
                 mix.val2 = (uint8)val;
                 mix.val3 = 0;
             }
-            else {
+            else
+            {
                 scaled = val * 80;
                 product = (sint64)(sint32)scaled * 0x51EB851F;
                 high = (product >> 32);
@@ -84,17 +89,20 @@ uint32 music_volume_update(void)
             music_volume_apply_mix(&mix);
         }
     }
-    else if (state == 2) {
+    else if (state == 2)
+    {
         media_state.play_state = 3;
         val = (sint16)music_volume.fade_target;
         music_volume.cur = (uint16)val;
-        if (game_settings.speaker_output) {
+        if (game_settings.speaker_output)
+        {
             mix.val0 = (uint8)val;
             mix.val1 = 0;
             mix.val2 = (uint8)val;
             mix.val3 = 0;
         }
-        else {
+        else
+        {
             scaled = val * 80;
             product = (sint64)(sint32)scaled * 0x51EB851F;
             high = (product >> 32);
@@ -130,19 +138,22 @@ uint32 music_volume_update(void)
     }
     state = (sint16)media_state.play_state;
     music_volume.cur = (uint16)val;
-    if (state == 0 || state == 2) {
+    if (state == 0 || state == 2)
+    {
         mix.val0 = 0;
         mix.val1 = 0;
         mix.val2 = 0;
         mix.val3 = 0;
     }
-    else if (game_settings.speaker_output) {
+    else if (game_settings.speaker_output)
+    {
         mix.val0 = (uint8)val;
         mix.val1 = 0;
         mix.val2 = (uint8)val;
         mix.val3 = 0;
     }
-    else {
+    else
+    {
         scaled = val * 80;
         product = (sint64)(sint32)scaled * 0x51EB851F;
         high = (product >> 32);
