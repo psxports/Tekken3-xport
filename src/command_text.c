@@ -19,7 +19,10 @@ typedef struct
 
 static COMMAND_TEXT_STATE command_text_state;
 
-static const uint16 command_font_profiles[2][5] = {{6, 12, 6, 12, 39}, {6, 12, 6, 12, 39}};
+static const uint16 command_font_profiles[2][5] = {
+    {6, 12, 6, 12, 39},
+    {6, 12, 6, 12, 39},
+};
 
 const uint8 command_small_widths[32] = {0, 17, 13, 4, 7, 5, 4, 3, 3, 4, 6, 6, 5, 4, 5, 5, 4, 5, 5, 10, 5, 10, 8, 5, 7, 6, 5, 9, 4, 4, 6, 8};
 
@@ -27,7 +30,17 @@ static const uint8 command_extended_widths[35] = {7, 8, 9, 10, 6, 5, 9, 5, 6, 5,
 
 static const uint16 command_icon_tex_page[1] = {6};
 
-static const uint16 command_icon_metadata[9][2] = {{0xE03C, 0x0000}, {0xE050, 0x0000}, {0xE03C, 0x0001}, {0xE064, 0x0000}, {0xE064, 0x0001}, {0xE03C, 0x0002}, {0xE050, 0x0003}, {0xE03C, 0x0003}, {0xE028, 0x0000}};
+static const uint16 command_icon_metadata[9][2] = {
+    {0xE03C, 0x0000},
+    {0xE050, 0x0000},
+    {0xE03C, 0x0001},
+    {0xE064, 0x0000},
+    {0xE064, 0x0001},
+    {0xE03C, 0x0002},
+    {0xE050, 0x0003},
+    {0xE03C, 0x0003},
+    {0xE028, 0x0000},
+};
 
 static uint32 command_text_draw_icon(uint32 *ordering_entry, uint32 packet, COMMAND_TEXT_SCRATCH *cursor, uint32 flags)
 {

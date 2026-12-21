@@ -37,7 +37,11 @@ typedef struct FORCE_ENEMY_PROFILE
 } FORCE_ENEMY_PROFILE;
 
 static const FORCE_ENEMY_PROFILE force_enemy_profiles[5] = {
-    {31, 2}, {62, 4}, {93, 6}, {124, 8}, {156, 0},
+    {31,  2},
+    {62,  4},
+    {93,  6},
+    {124, 8},
+    {156, 0},
 };
 
 typedef struct FORCE_STAGE_PROFILE
@@ -48,7 +52,11 @@ typedef struct FORCE_STAGE_PROFILE
 } FORCE_STAGE_PROFILE;
 
 static const FORCE_STAGE_PROFILE force_stage_profiles[5] = {
-    {{0x000F0000, 0x00140000, 0x00190000, 0x001E0000, 0x00820000}, 2400, 5000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00960000}, 3000, 10000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00AA0000}, 3600, 15000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00FA0000}, 0, 20000}, {{0x00140000, 0x00190000, 0x001E0000, 0x00230000, 0x00FA0000}, 0, 0},
+    {{0x000F0000, 0x00140000, 0x00190000, 0x001E0000, 0x00820000}, 2400, 5000 },
+    {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00960000}, 3000, 10000},
+    {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00AA0000}, 3600, 15000},
+    {{0x00140000, 0x00190000, 0x001E0000, 0x00280000, 0x00FA0000}, 0,    20000},
+    {{0x00140000, 0x00190000, 0x001E0000, 0x00230000, 0x00FA0000}, 0,    0    },
 };
 
 static uint16 force_enemy_gauge_width(uint32 kind)
@@ -77,7 +85,29 @@ static uint32 force_stage_clear_bonus(uint32 stage)
 }
 
 static const FORCE_BOSS_SELECTION force_boss_selections[23][4] = {
-    {{0, -1}, {5, -1}, {6, -1}, {13, -1}}, {{1, -1}, {11, 0}, {9, -1}, {13, -1}}, {{0, -1}, {6, -1}, {8, -1}, {13, -1}}, {{5, -1}, {6, -1}, {12, -1}, {13, -1}}, {{2, -1}, {0, -1}, {5, -1}, {13, -1}}, {{9, -1}, {18, -1}, {18, -1}, {13, -1}}, {{4, -1}, {15, -1}, {12, -1}, {13, -1}}, {{2, -1}, {11, 0}, {9, 2}, {13, -1}}, {{8, -1}, {1, -1}, {9, -1}, {13, -1}}, {{10, -1}, {16, -1}, {8, 2}, {13, -1}}, {{8, 0}, {8, 1}, {8, 2}, {13, -1}}, {{11, 1}, {7, -1}, {0, -1}, {13, -1}}, {{11, 0}, {7, 2}, {9, 2}, {13, -1}}, {{3, -1}, {8, -1}, {9, -1}, {13, -1}}, {{16, -1}, {4, -1}, {12, -1}, {13, -1}}, {{15, -1}, {15, -1}, {15, -1}, {15, -1}}, {{2, -1}, {16, -1}, {4, -1}, {13, -1}}, {{8, -1}, {10, -1}, {9, -1}, {13, -1}}, {{3, -1}, {6, -1}, {9, -1}, {13, -1}}, {{4, -1}, {16, -1}, {5, -1}, {13, -1}}, {{11, 0}, {11, 1}, {15, -1}, {13, -1}}, {{5, -1}, {18, -1}, {12, -1}, {13, -1}}, {{13, -1}, {13, -1}, {13, -1}, {13, -1}},
+    {{0, -1},  {5, -1},  {6, -1},  {13, -1}},
+    {{1, -1},  {11, 0},  {9, -1},  {13, -1}},
+    {{0, -1},  {6, -1},  {8, -1},  {13, -1}},
+    {{5, -1},  {6, -1},  {12, -1}, {13, -1}},
+    {{2, -1},  {0, -1},  {5, -1},  {13, -1}},
+    {{9, -1},  {18, -1}, {18, -1}, {13, -1}},
+    {{4, -1},  {15, -1}, {12, -1}, {13, -1}},
+    {{2, -1},  {11, 0},  {9, 2},   {13, -1}},
+    {{8, -1},  {1, -1},  {9, -1},  {13, -1}},
+    {{10, -1}, {16, -1}, {8, 2},   {13, -1}},
+    {{8, 0},   {8, 1},   {8, 2},   {13, -1}},
+    {{11, 1},  {7, -1},  {0, -1},  {13, -1}},
+    {{11, 0},  {7, 2},   {9, 2},   {13, -1}},
+    {{3, -1},  {8, -1},  {9, -1},  {13, -1}},
+    {{16, -1}, {4, -1},  {12, -1}, {13, -1}},
+    {{15, -1}, {15, -1}, {15, -1}, {15, -1}},
+    {{2, -1},  {16, -1}, {4, -1},  {13, -1}},
+    {{8, -1},  {10, -1}, {9, -1},  {13, -1}},
+    {{3, -1},  {6, -1},  {9, -1},  {13, -1}},
+    {{4, -1},  {16, -1}, {5, -1},  {13, -1}},
+    {{11, 0},  {11, 1},  {15, -1}, {13, -1}},
+    {{5, -1},  {18, -1}, {12, -1}, {13, -1}},
+    {{13, -1}, {13, -1}, {13, -1}, {13, -1}},
 };
 
 static const FORCE_BOSS_SELECTION *const force_boss_rosters[92] = {
@@ -86,7 +116,12 @@ static const FORCE_BOSS_SELECTION *const force_boss_rosters[92] = {
     force_boss_selections[15], force_boss_selections[15], force_boss_selections[14], force_boss_selections[14], force_boss_selections[14], force_boss_selections[14], force_boss_selections[20], force_boss_selections[20], force_boss_selections[20], force_boss_selections[20], force_boss_selections[19], force_boss_selections[19], force_boss_selections[19], force_boss_selections[19], force_boss_selections[21], force_boss_selections[21], force_boss_selections[21], force_boss_selections[21], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[18], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22], force_boss_selections[22],
 };
 
-static const uint8 force_enemy_costumes[4][2] = {{0, 1}, {0, 2}, {1, 2}, {2, 3}};
+static const uint8 force_enemy_costumes[4][2] = {
+    {0, 1},
+    {0, 2},
+    {1, 2},
+    {2, 3},
+};
 #include "psx_gpu.h"
 
 FORCE_SCRIPT_STATE force_script;
@@ -136,7 +171,11 @@ static const uint8 force_caption_empty[1] = {0};
 static const uint8 force_caption_backstreets[12] = {'B', 'A', 'C', 'K', 'S', 'T', 'R', 'E', 'E', 'T', 'S', 0};
 
 static const FORCE_STAGE_CAPTION force_stage_captions[5][2] = {
-    {{force_caption_backstreets, 0x800B0AA4}, {force_caption_empty, 0x800B0AA0}}, {{force_caption_badlands, 0x800B0A94}, {force_caption_empty, 0x800B0AA0}}, {{force_caption_darkness, 0x800B0A88}, {force_caption_empty, 0x800B0AA0}}, {{force_caption_mishima, 0x800B0A78}, {force_caption_fortress, 0x800B0A68}}, {{force_caption_underground, 0x800B0A5C}, {force_caption_empty, 0x800B0AA0}},
+    {{force_caption_backstreets, 0x800B0AA4}, {force_caption_empty, 0x800B0AA0}   },
+    {{force_caption_badlands, 0x800B0A94},    {force_caption_empty, 0x800B0AA0}   },
+    {{force_caption_darkness, 0x800B0A88},    {force_caption_empty, 0x800B0AA0}   },
+    {{force_caption_mishima, 0x800B0A78},     {force_caption_fortress, 0x800B0A68}},
+    {{force_caption_underground, 0x800B0A5C}, {force_caption_empty, 0x800B0AA0}   },
 };
 
 void force_reset_hud_presentation(void)
@@ -259,7 +298,55 @@ const ACTOR_IDENTITY *force_opponent_actor(uint32 idx)
 static FORCE_COMMAND force_commands[128];
 
 static const FORCE_SPAWN_ENTRY force_spawn_entries[49] = {
-    {0, 0}, {0, 0}, {1, 1}, {0, 0}, {1, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {0, 1}, {0, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {1, 1}, {0, 0}, {0, 0}, {1, 1}, {0, 0}, {1, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {0, 1}, {0, 1}, {1, 1}, {0, 0}, {0, 0}, {1, 2}, {1, 1}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {99, 0},
+    {0,  0},
+    {0,  0},
+    {1,  1},
+    {0,  0},
+    {1,  1},
+    {1,  1},
+    {0,  0},
+    {0,  0},
+    {1,  2},
+    {0,  1},
+    {0,  1},
+    {1,  1},
+    {0,  0},
+    {0,  0},
+    {1,  2},
+    {1,  1},
+    {0,  0},
+    {0,  0},
+    {1,  1},
+    {0,  0},
+    {1,  1},
+    {1,  1},
+    {0,  0},
+    {0,  0},
+    {1,  2},
+    {0,  1},
+    {0,  1},
+    {1,  1},
+    {0,  0},
+    {0,  0},
+    {1,  2},
+    {1,  1},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {0,  0},
+    {99, 0},
 };
 
 static POLY_FT4 force_pickup_packets[2][2][2];
@@ -292,8 +379,8 @@ typedef struct FORCE_PORTRAIT_COLORS
 typedef char FORCE_PORTRAIT_COLORS_LAYOUT[(sizeof(FORCE_PORTRAIT_COLORS) == 4) ? 1 : -1];
 
 static const uint16 force_portrait_pos[3][2] = {
-    {14, 66},
-    {354, 66},
+    {14,  66 },
+    {354, 66 },
     {354, 114},
 };
 
@@ -1033,8 +1120,14 @@ uint32 force_draw_health(const ACTOR_IDENTITY *primary, const FORCE_ENEMY *secon
         cursor = x - (width - 156) + limit + 2;
         top = y << 16;
         bottom = (y + 24) << 16;
-        HUD_NATIVE_BAR before = {(float)cursor, (float)y, {0, (float)old_disp, (float)old_trailing, (float)limit}, row->dir == 1};
-        HUD_NATIVE_BAR current = {(float)cursor, (float)y, {0, (float)(sint32)disp, (float)(sint32)trailing, (float)limit}, row->dir == 1};
+        HUD_NATIVE_BAR before = {
+            (float)cursor, (float)y, {0, (float)old_disp, (float)old_trailing, (float)limit},
+              row->dir == 1
+        };
+        HUD_NATIVE_BAR current = {
+            (float)cursor, (float)y, {0, (float)(sint32)disp, (float)(sint32)trailing, (float)limit},
+              row->dir == 1
+        };
         for (part = 0; part < 3; ++part)
         {
             uint32 len = segs[part];
@@ -1324,7 +1417,10 @@ static uint32 force_update_pickups(void)
                 {
                     ordering = graphics_game_ordering_entry(owner_header, bucket >> 2);
                     AddPrim(ordering, first_packet);
-                    HD_SPECIAL_QUAD native = {.relative = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z}, .packet = first_packet, .mode = 2, .command = first_packet->rgbc.code, .page = first_packet->p[1].attr, .clut = first_packet->p[0].attr};
+                    HD_SPECIAL_QUAD native = {
+                        .relative = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z},
+                          .packet = first_packet, .mode = 2, .overlay = 1, .command = first_packet->rgbc.code, .page = first_packet->p[1].attr, .clut = first_packet->p[0].attr
+                    };
 
                     hd_camera_transform(&native.camera, 0);
                     IdentityMatrixf(&native.model);
@@ -1351,7 +1447,10 @@ static uint32 force_update_pickups(void)
                 {
                     ordering = graphics_game_ordering_entry(owner_header, (bucket + 4) >> 2);
                     AddPrim(ordering, second_packet);
-                    HD_SPECIAL_QUAD native = {.relative = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z}, .packet = second_packet, .mode = 2, .command = second_packet->rgbc.code, .page = second_packet->p[1].attr, .clut = second_packet->p[0].attr};
+                    HD_SPECIAL_QUAD native = {
+                        .relative = {(float)(sint32)x, (float)(sint32)y, (float)(sint32)z},
+                          .packet = second_packet, .mode = 2, .overlay = 1, .command = second_packet->rgbc.code, .page = second_packet->p[1].attr, .clut = second_packet->p[0].attr
+                    };
 
                     hd_camera_transform(&native.camera, 0);
                     IdentityMatrixf(&native.model);

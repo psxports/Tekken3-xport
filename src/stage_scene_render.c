@@ -821,7 +821,9 @@ uint32 stage_scene_draw_lit_floor(const ACTOR_IDENTITY *actor, const ACTOR_IDENT
     }
     if (capture)
     {
-        HD_FLOOR_LIGHTING lighting = {.mode = (sint16)stage_scene.lighting_mode, .scale = (sint32)scale, .limit = (sint32)stage_scene.lighting_limit, .fallback = (sint32)shade, .emitter = {{(sint32)first_pos[0], (sint32)first_pos[2]}, {(sint32)second_pos[0], (sint32)second_pos[2]}, {0, 0}}};
+        HD_FLOOR_LIGHTING lighting = {
+            .mode = (sint16)stage_scene.lighting_mode, .scale = (sint32)scale, .limit = (sint32)stage_scene.lighting_limit, .fallback = (sint32)shade, .emitter = {{(sint32)first_pos[0], (sint32)first_pos[2]}, {(sint32)second_pos[0], (sint32)second_pos[2]}, {0, 0}}
+        };
 
         if (has_third)
         {

@@ -4,7 +4,10 @@
 #include "xport.h"
 #include "actor.h"
 
-enum { TRAINING_RESOURCE_RANK = 6 };
+enum
+{
+    TRAINING_RESOURCE_RANK = 6
+};
 
 typedef struct TRAINING_STATS
 {

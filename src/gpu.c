@@ -17,7 +17,13 @@ typedef struct GRAPHICS_CONFIGURATION
     uint16 back_buffer_y;
 } GRAPHICS_CONFIGURATION;
 
-static const GRAPHICS_CONFIGURATION graphics_cfg = {{0, 20, 368, 448}, 384, 480, 5, 0};
+static const GRAPHICS_CONFIGURATION graphics_cfg = {
+    {0, 20, 368, 448},
+    384,
+    480,
+    5,
+    0
+};
 
 static uint32 graphics_ordering_packets[2][5];
 
@@ -933,7 +939,10 @@ uint32 *graphics_ordering_tag(ACTOR_RESOURCE_INPUT tags, uint32 byte_offset)
 
 void graphics_initialize_ordering_packets(void)
 {
-    static const uint32 initial_packets[2][5] = {{0x04FFFFFFu, 0, 0, 0, 0}, {0, 0x80000000u, 0, 0, 2}};
+    static const uint32 initial_packets[2][5] = {
+        {0x04FFFFFFu, 0,           0, 0, 0},
+        {0,           0x80000000u, 0, 0, 2},
+    };
 
     memcpy(graphics_ordering_packets, initial_packets, sizeof(graphics_ordering_packets));
     if (!gpu_register_packet_range_at(graphics_ordering_packets, (uint32)sizeof(graphics_ordering_packets), 0x00098C64u))

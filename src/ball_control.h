@@ -8,7 +8,10 @@
 #include "geometry.h"
 #include "match.h"
 
-enum { BALL_PLAYER_COUNT = 2 };
+enum
+{
+    BALL_PLAYER_COUNT = 2
+};
 
 typedef struct BALL_EFFECT_RESOURCE_WIRE
 {
@@ -32,18 +35,7 @@ typedef struct BALL_EFFECT_RESOURCE_WIRE
     uint16 rotation_tail;
 } BALL_EFFECT_RESOURCE_WIRE;
 
-typedef char BALL_EFFECT_RESOURCE_LAYOUT[
-    (sizeof(BALL_EFFECT_RESOURCE_WIRE) == 336 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, model_flags) == 2 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, model_parent_word) == 68 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, pos) == 104 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, pos_tail) == 116 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, velocity) == 120 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, reset_first) == 136 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, reset_second) == 144 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, reset_third) == 172 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, appearance) == 326 &&
-     offsetof(BALL_EFFECT_RESOURCE_WIRE, rotation_tail) == 334) ? 1 : -1];
+typedef char BALL_EFFECT_RESOURCE_LAYOUT[(sizeof(BALL_EFFECT_RESOURCE_WIRE) == 336 && offsetof(BALL_EFFECT_RESOURCE_WIRE, model_flags) == 2 && offsetof(BALL_EFFECT_RESOURCE_WIRE, model_parent_word) == 68 && offsetof(BALL_EFFECT_RESOURCE_WIRE, pos) == 104 && offsetof(BALL_EFFECT_RESOURCE_WIRE, pos_tail) == 116 && offsetof(BALL_EFFECT_RESOURCE_WIRE, velocity) == 120 && offsetof(BALL_EFFECT_RESOURCE_WIRE, reset_first) == 136 && offsetof(BALL_EFFECT_RESOURCE_WIRE, reset_second) == 144 && offsetof(BALL_EFFECT_RESOURCE_WIRE, reset_third) == 172 && offsetof(BALL_EFFECT_RESOURCE_WIRE, appearance) == 326 && offsetof(BALL_EFFECT_RESOURCE_WIRE, rotation_tail) == 334) ? 1 : -1];
 
 typedef struct BALL_PROFILE
 {
@@ -62,7 +54,10 @@ extern const SVECTOR ball_normals[42];
 extern const uint8 ball_triangles[16][4];
 extern const uint8 ball_quads[32][4];
 
-enum { BALL_PACKET_OFFSET = 0x154 };
+enum
+{
+    BALL_PACKET_OFFSET = 0x154
+};
 
 typedef struct BALL_RENDER_PACKETS
 {
@@ -76,16 +71,7 @@ typedef struct BALL_RENDER_PACKETS
     DR_MODE court_mode[2];
 } BALL_RENDER_PACKETS;
 
-typedef char BALL_RENDER_PACKETS_LAYOUT[
-    sizeof(BALL_RENDER_PACKETS) == 0x1464 - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, model_triangles) == 0 &&
-    offsetof(BALL_RENDER_PACKETS, model_quads) == 0x4D4 - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, shadow) == 0xDD4 - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, flash_mode) == 0xE94 - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, flash) == 0xEAC - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, court_lines) == 0xF8C - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, court_quads) == 0x120C - BALL_PACKET_OFFSET &&
-    offsetof(BALL_RENDER_PACKETS, court_mode) == 0x144C - BALL_PACKET_OFFSET ? 1 : -1];
+typedef char BALL_RENDER_PACKETS_LAYOUT[sizeof(BALL_RENDER_PACKETS) == 0x1464 - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, model_triangles) == 0 && offsetof(BALL_RENDER_PACKETS, model_quads) == 0x4D4 - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, shadow) == 0xDD4 - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, flash_mode) == 0xE94 - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, flash) == 0xEAC - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, court_lines) == 0xF8C - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, court_quads) == 0x120C - BALL_PACKET_OFFSET && offsetof(BALL_RENDER_PACKETS, court_mode) == 0x144C - BALL_PACKET_OFFSET ? 1 : -1];
 
 typedef struct BALL_PARAMETERS
 {

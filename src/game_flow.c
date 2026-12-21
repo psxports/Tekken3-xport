@@ -37,7 +37,18 @@ static const uint8 frontend_menu_text_6[18] = "TEKKEN FORCE MODE";
 static const uint8 frontend_menu_text_7[14] = "PRACTICE MODE";
 static const uint8 frontend_menu_text_8[13] = "THEATER MODE";
 static const uint8 frontend_menu_text_9[12] = "OPTION MODE";
-static const FRONTEND_MENU_ENTRY frontend_menu_entries[10] = {{frontend_menu_text_0, 0, 0, 5, 0}, {frontend_menu_text_1, 1, 1, 2, 0}, {frontend_menu_text_2, 2, 0, 7, 0}, {frontend_menu_text_3, 3, 0, 6, 0}, {frontend_menu_text_4, 4, 0, 1, 0}, {frontend_menu_text_5, 7, 0, 4, 0}, {frontend_menu_text_6, 8, 0, 8, 0}, {frontend_menu_text_7, 5, 0, 0, 0}, {frontend_menu_text_8, 10, 0, 12, 0}, {frontend_menu_text_9, 9, 0, 9, 0}};
+static const FRONTEND_MENU_ENTRY frontend_menu_entries[10] = {
+    {frontend_menu_text_0, 0,  0, 5,  0},
+    {frontend_menu_text_1, 1,  1, 2,  0},
+    {frontend_menu_text_2, 2,  0, 7,  0},
+    {frontend_menu_text_3, 3,  0, 6,  0},
+    {frontend_menu_text_4, 4,  0, 1,  0},
+    {frontend_menu_text_5, 7,  0, 4,  0},
+    {frontend_menu_text_6, 8,  0, 8,  0},
+    {frontend_menu_text_7, 5,  0, 0,  0},
+    {frontend_menu_text_8, 10, 0, 12, 0},
+    {frontend_menu_text_9, 9,  0, 9,  0},
+};
 
 GAME_FLOW_STATE game_flow;
 const GAME_FLOW_STATE game_flow_defaults = {0, 0, 0, 3, 8, 255, 255, 0, 0, 0};

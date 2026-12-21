@@ -27,7 +27,7 @@
   </ItemDefinitionGroup>
   <ItemGroup><ClCompile Include="..\..\game_main.c" /><ClCompile Include="..\..\game_save.c" /><ClCompile Include="..\..\random.c" /><ClCompile Include="..\..\frame_clock.c" /><ClCompile Include="..\..\pad.c" /><ClCompile Include="..\..\resource_queue.c" /><ClCompile Include="..\..\music_volume.c" /><ClCompile Include="..\..\media.c" /><ClCompile Include="..\..\gallery.c" /><ClCompile Include="..\..\gallery_assets.c" /><ClCompile Include="..\..\frontend_assets.c" /><ClCompile Include="..\..\credits.c" /><ClCompile Include="..\..\match.c" /><ClCompile Include="..\..\..\..\xport\src\psx.c" /><ClCompile Include="..\..\..\..\xport\src\psx_gpu.c" /><ClCompile Include="..\..\..\..\xport\src\vid_ogl.c" /><ClCompile Include="..\..\..\..\xport\src\psx_spu.c" /><ClCompile Include="..\..\..\..\xport\src\psx_xa.c" /><ClCompile Include="..\..\..\..\xport\src\xport_trace.c" /><ClCompile Include="..\..\..\..\xport\src\platform\win\main.c"><PreprocessorDefinitions>SHORT_NAME=&quot;T3&quot;;%(PreprocessorDefinitions)</PreprocessorDefinitions><ObjectFileName>$(IntDir)xport_main.obj</ObjectFileName></ClCompile></ItemGroup>
   <ItemDefinitionGroup>
-    <ClCompile><PreprocessorDefinitions>XPORT_NATIVE_VM=1;XPORT_NATIVE_VAB=1;XPORT_NATIVE_SEQUENCE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ClCompile><PreprocessorDefinitions>XPORT_NATIVE_VM=1;XPORT_NATIVE_VAB=1;XPORT_NATIVE_SEQUENCE=1;XPORT_LIBSND_GUEST_CALLBACKS=0;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\screen_presentation.c" />

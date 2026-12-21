@@ -33,28 +33,10 @@ typedef struct ACTOR_ANIMATION_RECORD_WIRE
     uint16 contact_limit_aux;
 } ACTOR_ANIMATION_RECORD_WIRE;
 
-typedef char ACTOR_ANIMATION_RECORD_LAYOUT[
-    sizeof(ACTOR_ANIMATION_RECORD_WIRE) == 56 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_flags) == 4 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_attributes) == 8 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, commands) == 12 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_id) == 16 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, turn_delta) == 18 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, command_delay) == 20 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_step) == 22 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose_frames) == 24 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, secondary_kind) == 25 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_last_frame) == 26 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, reaction_frames) == 27 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, halfword_events) == 28 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, frame_events) == 32 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, flags) == 36 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, special_script) == 40 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_first_frame) == 45 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_last_frame) == 46 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_shape_flags) == 48 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, partner_motion_key) == 50 &&
-    offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_limit_idx) == 52 ? 1 : -1];
+typedef char ACTOR_ANIMATION_RECORD_LAYOUT[sizeof(ACTOR_ANIMATION_RECORD_WIRE) == 56 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_flags) == 4 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_attributes) == 8 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, commands) == 12 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_id) == 16 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, turn_delta) == 18 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, command_delay) == 20 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_step) == 22 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose_frames) == 24 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, secondary_kind) == 25 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_last_frame) == 26 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, reaction_frames) == 27 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, halfword_events) == 28 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, frame_events) == 32 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, flags) == 36 &&
+                                                   offsetof(ACTOR_ANIMATION_RECORD_WIRE, special_script) == 40 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_first_frame) == 45 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_last_frame) == 46 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_shape_flags) == 48 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, partner_motion_key) == 50 && offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_limit_idx) == 52
+                                               ? 1
+                                               : -1];
 
 typedef struct ACTOR_ANIMATION_FIELD_VIEWS
 {
@@ -131,9 +113,7 @@ typedef struct ACTOR_MOTION_RESOURCE_HEADER_WIRE
     uint32 sections[MOTION_RESOURCE_SECTION_COUNT];
 } ACTOR_MOTION_RESOURCE_HEADER_WIRE;
 
-typedef char ACTOR_MOTION_RESOURCE_HEADER_LAYOUT[(sizeof(ACTOR_MOTION_RESOURCE_HEADER_WIRE) == 56 &&
-    offsetof(ACTOR_MOTION_RESOURCE_HEADER_WIRE, rec_count) == 2 &&
-    offsetof(ACTOR_MOTION_RESOURCE_HEADER_WIRE, sections) == 4) ? 1 : -1];
+typedef char ACTOR_MOTION_RESOURCE_HEADER_LAYOUT[(sizeof(ACTOR_MOTION_RESOURCE_HEADER_WIRE) == 56 && offsetof(ACTOR_MOTION_RESOURCE_HEADER_WIRE, rec_count) == 2 && offsetof(ACTOR_MOTION_RESOURCE_HEADER_WIRE, sections) == 4) ? 1 : -1];
 
 typedef struct ACTOR_MOTION_RESOURCE_HEADER
 {
@@ -175,7 +155,10 @@ uint32 motion_animation_relocation_field(ACTOR_MOTION_SECTION_VIEW view, enum AC
 void motion_animation_relocation_store(ACTOR_MOTION_SECTION_VIEW view, enum ACTOR_MOTION_RELOCATION_FIELD field, uint32 val);
 uint8 motion_animation_pose_frame(ACTOR_RESOURCE_INPUT input, uint32 pointer);
 
-enum { ACTOR_ANIMATION_KSEG0_ALIAS = 0x80000000u >> 21 };
+enum
+{
+    ACTOR_ANIMATION_KSEG0_ALIAS = 0x80000000u >> 21
+};
 
 ACTOR_RESOURCE_INPUT animation_resource_payload_input(const ACTOR_ANIMATION_REFERENCE *src, uint32 payload_address);
 

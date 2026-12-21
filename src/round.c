@@ -1079,7 +1079,16 @@ uint32 round_allows_sequence_sound(void)
 }
 
 static const uint16 round_announcer_sounds[10] = {
-    0x8003, 0x1034, 0x1035, 0x1036, 0x1037, 0x1038, 0x1039, 0x103D, 0x103E, 0x103A,
+    0x8003,
+    0x1034,
+    0x1035,
+    0x1036,
+    0x1037,
+    0x1038,
+    0x1039,
+    0x103D,
+    0x103E,
+    0x103A,
 };
 
 uint32 round_play_character_cue(const ACTOR_IDENTITY *actor)

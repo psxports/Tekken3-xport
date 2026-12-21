@@ -45,7 +45,8 @@ uint32 game_save_mark_dirty(void)
 void game_save_flush_autosave(void)
 {
     FUNCTION_MARKER(0x8004C3B8, "SLUS_004.02");
-    if (game_settings.auto_save && game_save_state.dirty) {
+    if (game_settings.auto_save && game_save_state.dirty)
+    {
         if (game_save_store())
             game_save_state.notice_text = game_save_notice;
     }
@@ -97,25 +98,29 @@ uint32 game_save_load(void)
         return game_save_error(game_load_error, 5);
     prev = data[0];
     checksum = prev;
-    for (idx = 1; idx < 512; ++idx) {
+    for (idx = 1; idx < 512; ++idx)
+    {
         uint32 encoded = data[idx];
         uint32 decoded = encoded - (prev * 5 + 1);
         prev = encoded;
         checksum += decoded;
         data[idx] = decoded;
     }
-    if (!(checksum & 255)) {
+    if (!(checksum & 255))
+    {
         // reject saves missing the ten always-available fighters
         if (((data[1] | ((uint32)data[2] << 8)) & 0x3FF) != 0x3FF)
             return game_save_error(game_load_error, 5);
         // Reject names that cannot fit the original four-byte slots
-        for (idx = 0; idx < 32; ++idx) {
+        for (idx = 0; idx < 32; ++idx)
+        {
             const uint8 *name = data + 73 + idx * 8 + 4;
             if (name[0] && name[1] && name[2] && name[3])
                 return game_save_error(game_load_error, 5);
         }
         // reject survival labels outside the original portrait table
-        for (idx = 22; idx < 32; ++idx) {
+        for (idx = 22; idx < 32; ++idx)
+        {
             uint32 character = (uint32)data[73 + idx * 8] | ((uint32)data[74 + idx * 8] << 8);
             if (character >= 24)
                 return game_save_error(game_load_error, 5);
@@ -124,13 +129,10 @@ uint32 game_save_load(void)
         if (data[48] > 2 || data[49] > 2)
             return game_save_error(game_load_error, 5);
         // reject option indices outside their menu value tables
-        if (data[21] >= 2 || data[22] >= 3 || data[23] >= 3 || data[24] >= 5
-            || data[25] >= 6 || data[26] >= 2 || data[27] >= 2
-            || data[33] >= 2 || data[34] >= 2 || data[42] >= 2)
+        if (data[21] >= 2 || data[22] >= 3 || data[23] >= 3 || data[24] >= 5 || data[25] >= 6 || data[26] >= 2 || data[27] >= 2 || data[33] >= 2 || data[34] >= 2 || data[42] >= 2)
             return game_save_error(game_load_error, 5);
         // reject costume bits without an original model variant
-        if ((data[5] | ((uint32)data[6] << 8) | ((uint32)data[7] << 16)
-            | ((uint32)data[8] << 24)) & ~0x50382u)
+        if ((data[5] | ((uint32)data[6] << 8) | ((uint32)data[7] << 16) | ((uint32)data[8] << 24)) & ~0x50382u)
             return game_save_error(game_load_error, 5);
         memcpy(&game_settings, data + 1, sizeof(game_settings));
         memcpy(score_recs, data + 73, sizeof(score_recs));
@@ -153,7 +155,8 @@ uint32 game_save_store(void)
         checksum += data[idx];
     prev = 0 - checksum;
     data[0] = prev;
-    for (idx = 1; idx < 512; ++idx) {
+    for (idx = 1; idx < 512; ++idx)
+    {
         prev = data[idx] + (prev & 255) * 5 + 1;
         data[idx] = prev;
     }

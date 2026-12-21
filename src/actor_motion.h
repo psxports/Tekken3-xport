@@ -14,8 +14,7 @@ typedef struct ACTOR_FRAME_EVENT
     uint16 command;
 } ACTOR_FRAME_EVENT;
 
-typedef char ACTOR_FRAME_EVENT_LAYOUT[(sizeof(ACTOR_FRAME_EVENT) == 4 &&
-    offsetof(ACTOR_FRAME_EVENT, command) == 2) ? 1 : -1];
+typedef char ACTOR_FRAME_EVENT_LAYOUT[(sizeof(ACTOR_FRAME_EVENT) == 4 && offsetof(ACTOR_FRAME_EVENT, command) == 2) ? 1 : -1];
 
 typedef struct ACTOR_FRAME_EVENT_INPUT
 {

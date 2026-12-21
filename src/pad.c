@@ -18,37 +18,22 @@ static const uint8 pad_start_player1[21] = "PUSH P2 START BUTTON";
 static const uint8 pad_start_both[25] = "PUSH P1 AND/OR P2 BUTTON";
 
 static const PAD_START_PROMPT pad_start_prompts[4] = {
-    {pad_start_coin, 49},
-    {pad_start_player0, 90},
-    {pad_start_player1, 90},
-    {pad_start_both, 108},
+    {pad_start_coin,    49 },
+    {pad_start_player0, 90 },
+    {pad_start_player1, 90 },
+    {pad_start_both,    108},
 };
 
-static const uint8 rumble_slots[28] = {
-    3, 0, 0, 0, 1, 1, 1, 2, 1, 1, 2, 3, 2, 2, 3, 1, 2, 2, 2, 2, 2, 2, 3, 3, 2, 1, 1, 0
-};
+static const uint8 rumble_slots[28] = {3, 0, 0, 0, 1, 1, 1, 2, 1, 1, 2, 3, 2, 2, 3, 1, 2, 2, 2, 2, 2, 2, 3, 3, 2, 1, 1, 0};
 
-static const uint16 rumble_commands[94] = {
-    0x0000, 0x0000, 0x2000, 0x0000, 0x203C, 0x0000, 0x180A, 0x170A,
-    0x160A, 0x150A, 0x2405, 0x0000, 0x1B0A, 0x1907, 0x1807, 0x1707,
-    0x1607, 0x1507, 0x2405, 0x0000, 0x120A, 0x140A, 0x160A, 0x180A,
-    0x2A14, 0x0000, 0x120A, 0x140A, 0x160A, 0x170A, 0x2814, 0x0000,
-    0x1E0A, 0x1C03, 0x1903, 0x1603, 0x2403, 0x0000, 0x1C0A, 0x1A03,
-    0x1703, 0x1403, 0x2203, 0x0000, 0x1C05, 0x1903, 0x1603, 0x2303,
-    0x1F05, 0x1C03, 0x1903, 0x2603, 0x1F0A, 0x1D05, 0x1B05, 0x1905,
-    0x2705, 0x0000, 0x1E08, 0x1A03, 0x1803, 0x1603, 0x2403, 0x0000,
-    0x170D, 0x2000, 0x180F, 0x1606, 0x2408, 0x0000, 0x282D, 0x0000,
-    0x293C, 0x0000, 0x2C50, 0x0000, 0x2D0B, 0x0000, 0x2D0D, 0x0000,
-    0x2D41, 0x0000, 0x2E0D, 0x0000, 0x2E0F, 0x0000, 0x2F0D, 0x0000,
-    0x2F0E, 0x0000, 0x2F10, 0x0000, 0x2F14, 0x0000
-};
+static const uint16 rumble_commands[94] = {0x0000, 0x0000, 0x2000, 0x0000, 0x203C, 0x0000, 0x180A, 0x170A, 0x160A, 0x150A, 0x2405, 0x0000, 0x1B0A, 0x1907, 0x1807, 0x1707, 0x1607, 0x1507, 0x2405, 0x0000, 0x120A, 0x140A, 0x160A, 0x180A, 0x2A14, 0x0000, 0x120A, 0x140A, 0x160A, 0x170A, 0x2814, 0x0000, 0x1E0A, 0x1C03, 0x1903, 0x1603, 0x2403, 0x0000, 0x1C0A, 0x1A03, 0x1703, 0x1403, 0x2203, 0x0000, 0x1C05, 0x1903, 0x1603, 0x2303, 0x1F05, 0x1C03, 0x1903, 0x2603, 0x1F0A, 0x1D05, 0x1B05, 0x1905, 0x2705, 0x0000, 0x1E08, 0x1A03, 0x1803, 0x1603, 0x2403, 0x0000, 0x170D, 0x2000, 0x180F, 0x1606, 0x2408, 0x0000, 0x282D, 0x0000, 0x293C, 0x0000, 0x2C50, 0x0000, 0x2D0B, 0x0000, 0x2D0D, 0x0000, 0x2D41, 0x0000, 0x2E0D, 0x0000, 0x2E0F, 0x0000, 0x2F0D, 0x0000, 0x2F0E, 0x0000, 0x2F10, 0x0000, 0x2F14, 0x0000};
 
 static const uint16 *const rumble_events[28][2] = {
-    {rumble_commands + 2, rumble_commands + 2},
-    {rumble_commands + 0, rumble_commands + 0},
-    {rumble_commands + 0, rumble_commands + 6},
-    {rumble_commands + 0, rumble_commands + 12},
-    {rumble_commands + 78, rumble_commands + 0},
+    {rumble_commands + 2,  rumble_commands + 2 },
+    {rumble_commands + 0,  rumble_commands + 0 },
+    {rumble_commands + 0,  rumble_commands + 6 },
+    {rumble_commands + 0,  rumble_commands + 12},
+    {rumble_commands + 78, rumble_commands + 0 },
     {rumble_commands + 78, rumble_commands + 44},
     {rumble_commands + 82, rumble_commands + 48},
     {rumble_commands + 82, rumble_commands + 48},
@@ -58,25 +43,23 @@ static const uint16 *const rumble_events[28][2] = {
     {rumble_commands + 86, rumble_commands + 52},
     {rumble_commands + 70, rumble_commands + 72},
     {rumble_commands + 76, rumble_commands + 58},
-    {rumble_commands + 4, rumble_commands + 20},
+    {rumble_commands + 4,  rumble_commands + 20},
     {rumble_commands + 84, rumble_commands + 32},
-    {rumble_commands + 78, rumble_commands + 0},
-    {rumble_commands + 88, rumble_commands + 0},
+    {rumble_commands + 78, rumble_commands + 0 },
+    {rumble_commands + 88, rumble_commands + 0 },
     {rumble_commands + 90, rumble_commands + 64},
     {rumble_commands + 90, rumble_commands + 64},
     {rumble_commands + 90, rumble_commands + 64},
     {rumble_commands + 92, rumble_commands + 66},
     {rumble_commands + 92, rumble_commands + 66},
     {rumble_commands + 80, rumble_commands + 74},
-    {rumble_commands + 78, rumble_commands + 6},
-    {rumble_commands + 0, rumble_commands + 6},
-    {rumble_commands + 4, rumble_commands + 26},
-    {rumble_commands + 84, rumble_commands + 38}
+    {rumble_commands + 78, rumble_commands + 6 },
+    {rumble_commands + 0,  rumble_commands + 6 },
+    {rumble_commands + 4,  rumble_commands + 26},
+    {rumble_commands + 84, rumble_commands + 38},
 };
 
-static const uint8 rumble_patterns[16] = {
-    0x00, 0x00, 0x00, 0x00, 0x03, 0x07, 0x33, 0x1B, 0x0F, 0x67, 0x37, 0x1F, 0x77, 0x3F, 0x7F, 0xFF
-};
+static const uint8 rumble_patterns[16] = {0x00, 0x00, 0x00, 0x00, 0x03, 0x07, 0x33, 0x1B, 0x0F, 0x67, 0x37, 0x1F, 0x77, 0x3F, 0x7F, 0xFF};
 
 typedef struct PAD_RUMBLE_CHANNEL
 {
@@ -113,16 +96,13 @@ static const uint8 actuator_alignment[6] = {0, 1, 255, 255, 255, 255};
 
 PAD_INPUT_STATE pad_input;
 const PAD_INPUT_STATE pad_input_defaults = {
-    {
-        {1, 2, 4, 8, 16, 32, 64, 128, 256, 0, 0, 2048, 4096, 8192, 16384, 32768},
-        {1, 2, 4, 8, 16, 32, 64, 128, 256, 0, 0, 2048, 4096, 8192, 16384, 32768}
-    },
-    {{0}, {0}},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0},
-    {0, 0}
+    {{1, 2, 4, 8, 16, 32, 64, 128, 256, 0, 0, 2048, 4096, 8192, 16384, 32768}, {1, 2, 4, 8, 16, 32, 64, 128, 256, 0, 0, 2048, 4096, 8192, 16384, 32768}},
+    {{0},                                                                      {0}                                                                     },
+    {0,                                                                        0                                                                       },
+    {0,                                                                        0                                                                       },
+    {0,                                                                        0                                                                       },
+    {0,                                                                        0                                                                       },
+    {0,                                                                        0                                                                       }
 };
 
 static uint32 pad_update_device(PAD_STATE *state)
@@ -151,10 +131,12 @@ static uint32 pad_update_device(PAD_STATE *state)
     if (pad_state < 2)
         state->align_phase = 0;
     result = PadInfoMode((sint32)state->port, 2, 0);
-    if (result) {
+    if (result)
+    {
         phase = state->align_phase;
         state->kind = 9;
-        if (phase) {
+        if (phase)
+        {
             if (phase == 1)
                 state->buttons = (uint16)buttons;
             return 1;
@@ -162,7 +144,8 @@ static uint32 pad_update_device(PAD_STATE *state)
         if (pad_state != 6)
             return 6;
         result = PadSetActAlign(state->port, (uint8 *)actuator_alignment);
-        if (result) {
+        if (result)
+        {
             result = state->align_phase + 1;
             state->align_phase = (uint8)result;
         }
@@ -171,18 +154,21 @@ static uint32 pad_update_device(PAD_STATE *state)
     result = PadInfoMode((sint32)state->port, 1, 0);
     state->kind = (uint8)result;
     kind = state->kind;
-    if (kind == 4) {
+    if (kind == 4)
+    {
         state->buttons = (uint16)buttons;
         return 1;
     }
-    if (kind >= 5) {
+    if (kind >= 5)
+    {
         if (kind == 7)
             state->buttons = (uint16)buttons;
         else
             state->kind = 0;
         return 7;
     }
-    if (kind != 2) {
+    if (kind != 2)
+    {
         state->kind = 0;
         return 2;
     }
@@ -194,7 +180,8 @@ static uint32 pad_update_device(PAD_STATE *state)
     if (axes[2])
         low |= 0x80;
     result = buttons & 8;
-    if (axes[3]) {
+    if (axes[3])
+    {
         low |= 4;
         if (result)
             low |= 0x100;
@@ -211,7 +198,8 @@ uint16 *pad_init(void)
     sint32 idx;
     FUNCTION_MARKER(0x800B0B9C, "SLUS_004.02");
     connected_mask = 0;
-    for (side = 0; side < 2; ++side) {
+    for (side = 0; side < 2; ++side)
+    {
         rec = &pad_state[side];
         port = pad_ports[side];
         rec->kind = 0;
@@ -257,7 +245,8 @@ static uint32 pad_set_rumble(uint32 pad, uint32 first, uint32 second)
 {
     PAD_STATE *state = &pad_state[pad];
     FUNCTION_MARKER(0x8002A128, "SLUS_004.02");
-    if (!state->rumble_enabled) {
+    if (!state->rumble_enabled)
+    {
         first = 0;
         second = 0;
     }
@@ -301,7 +290,8 @@ void pad_update(uint32 mode)
         connected_mask = (uint8)(connected_mask | 2);
     buttons = pad_state[0].buttons;
     mapped = 0;
-    for (idx = 0; idx < 16; ++idx) {
+    for (idx = 0; idx < 16; ++idx)
+    {
         uint32 mapping = pad_input.mapping[0][idx];
         if (buttons & 1)
             mapped |= mapping;
@@ -316,7 +306,8 @@ void pad_update(uint32 mode)
     buttons = pad_state[1].buttons;
     pad_input.mapped_pressed[0] = (uint16)((mapped ^ prev) & mapped);
     mapped = 0;
-    for (idx = 0; idx < 16; ++idx) {
+    for (idx = 0; idx < 16; ++idx)
+    {
         uint32 mapping = pad_input.mapping[1][idx];
         if (buttons & 1)
             mapped |= mapping;
@@ -337,20 +328,24 @@ void pad_update(uint32 mode)
     edges = (prev ^ buttons) & buttons;
     pad_input.held[0] = (uint16)buttons;
     pad_input.pressed[0] = (uint16)edges;
-    for (idx = 0; idx < 16; ++idx) {
+    for (idx = 0; idx < 16; ++idx)
+    {
         uint8 *counter = &pad_input.repeat_ticks[0][idx];
         repeated <<= 1;
         if (!(buttons & 0x8000))
             *counter = 0;
-        else if (edges & 0x8000) {
+        else if (edges & 0x8000)
+        {
             *counter = 1;
             repeated |= 1;
         }
-        else {
+        else
+        {
             uint32 old = *counter;
             uint32 next = old + 1;
             *counter = next;
-            if ((next & 255) >= 20) {
+            if ((next & 255) >= 20)
+            {
                 repeated |= (next & 3) == 0;
                 *counter = (old - 3);
             }
@@ -365,20 +360,24 @@ void pad_update(uint32 mode)
     pad_input.held[1] = (uint16)second_buttons;
     pad_input.pressed[1] = (uint16)edges;
     repeated = 0;
-    for (idx = 0; idx < 16; ++idx) {
+    for (idx = 0; idx < 16; ++idx)
+    {
         uint8 *counter = &pad_input.repeat_ticks[1][idx];
         repeated <<= 1;
         if (!(second_buttons & 0x8000))
             *counter = 0;
-        else if (edges & 0x8000) {
+        else if (edges & 0x8000)
+        {
             *counter = 1;
             repeated |= 1;
         }
-        else {
+        else
+        {
             uint32 old = *counter;
             uint32 next = old + 1;
             *counter = next;
-            if ((next & 255) >= 20) {
+            if ((next & 255) >= 20)
+            {
                 repeated |= (next & 3) == 0;
                 *counter = (old - 3);
             }
@@ -393,7 +392,8 @@ static uint32 pad_queue_rumble_slot(uint32 side, uint32 val, uint32 idx)
 {
     uint32 dst;
     FUNCTION_MARKER(0x80028E30, "SLUS_004.02");
-    if ((sint32)side >= 2) {
+    if ((sint32)side >= 2)
+    {
         pad_queue_rumble_slot(0, val, idx);
         pad_queue_rumble_slot(1, val, idx);
         return 0;
@@ -411,7 +411,8 @@ uint32 pad_queue_rumble_event(uint32 side, uint32 val)
     uint32 dst;
     FUNCTION_MARKER(0x80028EC0, "SLUS_004.02");
     idx = rumble_slots[val];
-    if ((sint32)side >= 2) {
+    if ((sint32)side >= 2)
+    {
         pad_queue_rumble_slot(0, val, idx);
         pad_queue_rumble_slot(1, val, idx);
         return 0;
@@ -447,17 +448,21 @@ static uint32 pad_step_rumble_events(PAD_RUMBLE_STATE *state)
     uint32 offset;
     uint32 output;
     FUNCTION_MARKER(0x80028FD4, "SLUS_004.02");
-    for (idx = 0; idx < 4; ++idx) {
+    for (idx = 0; idx < 4; ++idx)
+    {
         uint32 command = *commands;
-        if (command) {
+        if (command)
+        {
             const uint16 *sequence = rumble_events[command][0];
             PAD_RUMBLE_CHANNEL *rec = &state->channel[0][idx];
-            if (*sequence & 0xF000) {
+            if (*sequence & 0xF000)
+            {
                 rec->sequence = sequence;
                 rec->ticks = (uint16)0;
             }
             sequence = rumble_events[command][1];
-            if (*sequence & 0xF000) {
+            if (*sequence & 0xF000)
+            {
                 state->channel[1][idx].sequence = sequence;
                 state->channel[1][idx].ticks = (uint16)0;
             }
@@ -467,11 +472,13 @@ static uint32 pad_step_rumble_events(PAD_RUMBLE_STATE *state)
     }
     cursor = state->channel[0];
     offset = 0;
-    do {
+    do
+    {
         const uint16 *sequence = cursor->sequence;
         PAD_RUMBLE_CHANNEL *rec;
         cursor->active = (uint8)0;
-        if (sequence) {
+        if (sequence)
+        {
             uint32 command = *sequence;
             uint32 frame = game_settings.frame_count;
             uint32 pattern = rumble_patterns[(command & 0xF00) >> 8];
@@ -480,7 +487,8 @@ static uint32 pad_step_rumble_events(PAD_RUMBLE_STATE *state)
             cursor->ticks = (uint16)(count + 1);
             count = cursor->ticks;
             cursor->level = (uint8)((pattern & (1 << (frame & 7))) != 0);
-            if (count >= (command & 255)) {
+            if (count >= (command & 255))
+            {
                 cursor->ticks = (uint16)0;
                 cursor->sequence = (command & 0xF000) == 0x1000 ? sequence + 1 : 0;
             }
@@ -488,14 +496,16 @@ static uint32 pad_step_rumble_events(PAD_RUMBLE_STATE *state)
         rec = &state->channel[1][offset];
         sequence = rec->sequence;
         rec->active = (uint8)0;
-        if (sequence) {
+        if (sequence)
+        {
             uint32 command = *sequence;
             uint32 count = rec->ticks;
             rec->active = (uint8)1;
             rec->ticks = (uint16)(count + 1);
             count = rec->ticks;
             rec->level = (uint8)(((command & 0xF00) >> 4) + 15);
-            if (count >= (command & 255)) {
+            if (count >= (command & 255))
+            {
                 rec->ticks = (uint16)0;
                 rec->sequence = (command & 0xF000) == 0x1000 ? sequence + 1 : 0;
             }
@@ -504,14 +514,16 @@ static uint32 pad_step_rumble_events(PAD_RUMBLE_STATE *state)
         ++offset;
     } while (cursor < state->channel[0] + 4);
     output = 0;
-    for (idx = 0; idx < 4; ++idx) {
+    for (idx = 0; idx < 4; ++idx)
+    {
         PAD_RUMBLE_CHANNEL *rec = &state->channel[0][idx];
         if (rec->active)
             output = rec->level;
     }
     state->output[0] = (uint16)output;
     output = 0;
-    for (idx = 0; idx < 4; ++idx) {
+    for (idx = 0; idx < 4; ++idx)
+    {
         PAD_RUMBLE_CHANNEL *rec = &state->channel[1][idx];
         if (rec->active)
             output = rec->level;
@@ -527,9 +539,12 @@ void pad_update_rumble_events(void)
     uint32 first;
     uint32 second;
     FUNCTION_MARKER(0x800291D8, "SLUS_004.02");
-    if (!rumble_initialized) {
-        for (grp = 0; grp < 2; ++grp) {
-            for (idx = 0; idx < 4; ++idx) {
+    if (!rumble_initialized)
+    {
+        for (grp = 0; grp < 2; ++grp)
+        {
+            for (idx = 0; idx < 4; ++idx)
+            {
                 PAD_RUMBLE_CHANNEL *rec = &pad_state[0].rumble.channel[grp][idx];
                 rec->sequence = 0;
                 rec->ticks = (uint16)0;
@@ -537,8 +552,10 @@ void pad_update_rumble_events(void)
                 rec->level = (uint8)0;
             }
         }
-        for (grp = 0; grp < 2; ++grp) {
-            for (idx = 0; idx < 4; ++idx) {
+        for (grp = 0; grp < 2; ++grp)
+        {
+            for (idx = 0; idx < 4; ++idx)
+            {
                 PAD_RUMBLE_CHANNEL *rec = &pad_state[1].rumble.channel[grp][idx];
                 rec->sequence = 0;
                 rec->ticks = (uint16)0;
@@ -552,14 +569,16 @@ void pad_update_rumble_events(void)
     pad_step_rumble_events(&pad_state[1].rumble);
     first = 0;
     second = 0;
-    if (match_control.human_enabled[0]) {
+    if (match_control.human_enabled[0])
+    {
         first = (sint16)pad_state[0].rumble.output[0];
         second = (sint16)pad_state[0].rumble.output[1];
     }
     pad_set_rumble(0, first, second);
     first = 0;
     second = 0;
-    if (match_control.human_enabled[1]) {
+    if (match_control.human_enabled[1])
+    {
         first = (sint16)pad_state[1].rumble.output[0];
         second = (sint16)pad_state[1].rumble.output[1];
     }
@@ -581,7 +600,7 @@ static uint32 select_rumble_side(uint32 actor)
 
 uint32 pad_collect_combat_rumble(void)
 {
-    uint32 flags[3] = { 0, 0, 0 };
+    uint32 flags[3] = {0, 0, 0};
     uint32 mode, count, idx, event, blocked, target, sel, bits;
     const ACTOR_IDENTITY *actor;
     FUNCTION_MARKER(0x800759D4, "SLUS_004.02");
@@ -591,50 +610,59 @@ uint32 pad_collect_combat_rumble(void)
     if (mode == 7 && match_control.session.variant.result.player[0].word)
         return 8;
     count = mode == 8 ? 3 : 2;
-    for (idx = 0; idx < count; ++idx) {
+    for (idx = 0; idx < count; ++idx)
+    {
         event = select_rumble_side(idx);
         actor = &actor_identity[idx];
         blocked = actor_combat[(uint32)(actor - actor_identity)].guarded;
         target = actor_routing[(uint32)(actor - actor_identity)].reaction_peer;
         sel = 0xFFFFFFFF;
-        if (blocked) {
+        if (blocked)
+        {
             pad_queue_rumble_event(event, 16);
             flags[target] |= 1;
         }
-        if (actor_combat[(uint32)(actor - actor_identity)].hit) {
+        if (actor_combat[(uint32)(actor - actor_identity)].hit)
+        {
             bits = (sint16)actor_combat[(uint32)(actor - actor_identity)].damage_mag < 21 ? 2 : 4;
             sel = target;
             pad_queue_rumble_event(event, bits == 2 ? 17 : 18);
             flags[sel] |= bits;
-            if (actor_combat[(uint32)(actor - actor_identity)].range_hit) {
+            if (actor_combat[(uint32)(actor - actor_identity)].range_hit)
+            {
                 pad_queue_rumble_event(event, 20);
                 flags[target] |= 8;
             }
-            if (actor_combat[(uint32)(actor - actor_identity)].counter_hit) {
+            if (actor_combat[(uint32)(actor - actor_identity)].counter_hit)
+            {
                 pad_queue_rumble_event(event, 21);
                 flags[target] |= 16;
             }
         }
-        if ((sint16)actor_combat[(uint32)(actor - actor_identity)].event_damage > 0) {
+        if ((sint16)actor_combat[(uint32)(actor - actor_identity)].event_damage > 0)
+        {
             pad_queue_rumble_event(event, 19);
             sel = actor_routing[(uint32)(actor - actor_identity)].flagged_peer;
             flags[sel] |= 32;
         }
         if (actor_combat[(uint32)(actor - actor_identity)].hard_landing)
             pad_queue_rumble_event(event, 24);
-        if (actor_combat[(uint32)(actor - actor_identity)].knocked_out) {
+        if (actor_combat[(uint32)(actor - actor_identity)].knocked_out)
+        {
             pad_queue_rumble_event(event, 22);
             // Index -1 writes only an unread outgoing argument slot
             if (sel != 0xFFFFFFFF)
                 flags[sel] |= 128;
         }
-        if (((animation_record_field(actor_motion_animation_view(&actor_motion.playback[(uint32)(actor - actor_identity)].animation), flags)) & 0x10000) && actor_combat[(uint32)(actor - actor_identity)].animation_committed) {
+        if (((animation_record_field(actor_motion_animation_view(&actor_motion.playback[(uint32)(actor - actor_identity)].animation), flags)) & 0x10000) && actor_combat[(uint32)(actor - actor_identity)].animation_committed)
+        {
             pad_queue_rumble_event(event, 14);
             target = ((uint32)actor->side + 1) & 1;
             flags[target] |= 64;
         }
     }
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         event = select_rumble_side(idx);
         if (flags[idx] & 64)
             pad_queue_rumble_event(event, 26);
@@ -663,7 +691,8 @@ uint32 pad_queue_shake_rumble(uint32 idx)
     result = round_state.replay_state;
     if (result)
         return result;
-    if (match_control.session.mode == 7) {
+    if (match_control.session.mode == 7)
+    {
         result = match_control.session.variant.result.player[0].word;
         if (result)
             return result;
@@ -678,24 +707,31 @@ uint32 pad_queue_animation_rumble(uint32 character, uint32 sound)
     val = round_state.replay_state;
     if (val)
         return val;
-    if (match_control.session.mode == 7) {
+    if (match_control.session.mode == 7)
+    {
         val = match_control.session.variant.result.player[0].word;
         if (val)
             return val;
     }
     actor = select_rumble_side(character & 0xFF);
-    switch (sound & 0xFF) {
-    case 0:
-        pad_queue_rumble_event(actor, 23);
-        return pad_queue_rumble_event((actor + 1) & 1, 10);
-    case 1:
-        pad_queue_rumble_event(actor, 15);
-        return pad_queue_rumble_event((actor + 1) & 1, 27);
-    case 2: return pad_queue_rumble_event(actor, 25);
-    case 3: return pad_queue_rumble_event(actor, 12);
-    case 4: return pad_queue_rumble_event(actor, 13);
-    case 5: return pad_queue_rumble_event(actor, 5);
-    default: return 0x80020000;
+    switch (sound & 0xFF)
+    {
+        case 0:
+            pad_queue_rumble_event(actor, 23);
+            return pad_queue_rumble_event((actor + 1) & 1, 10);
+        case 1:
+            pad_queue_rumble_event(actor, 15);
+            return pad_queue_rumble_event((actor + 1) & 1, 27);
+        case 2:
+            return pad_queue_rumble_event(actor, 25);
+        case 3:
+            return pad_queue_rumble_event(actor, 12);
+        case 4:
+            return pad_queue_rumble_event(actor, 13);
+        case 5:
+            return pad_queue_rumble_event(actor, 5);
+        default:
+            return 0x80020000;
     }
 }
 

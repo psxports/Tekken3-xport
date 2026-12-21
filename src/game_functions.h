@@ -147,4 +147,3 @@ uint32 game_settings_rec_character17_unlock(uint32 character);
 void game_settings_rec_arcade_ending(uint32 character, uint32 costume);
 
 #endif
-

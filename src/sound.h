@@ -5,7 +5,10 @@
 #include "actor.h"
 #include "resource_queue.h"
 
-enum { ACTOR_VAB_HEADER_BYTES = 3616 };
+enum
+{
+    ACTOR_VAB_HEADER_BYTES = 3616
+};
 
 typedef enum SOUND_HEADER_SLOT
 {

@@ -55,11 +55,25 @@ typedef struct SELECTION_OVERLAY_PLAYER
 } SELECTION_OVERLAY_PLAYER;
 
 static const uint8 selection_overlay_costume_rules[8][2] = {
-    {0, 0}, {0, 1}, {0, 1}, {0, 1}, {0, 0}, {0, 0}, {1, 1}, {1, 1},
+    {0, 0},
+    {0, 1},
+    {0, 1},
+    {0, 1},
+    {0, 0},
+    {0, 0},
+    {1, 1},
+    {1, 1},
 };
 
 static const uint8 selection_overlay_cursor_rules[8][2] = {
-    {0, 2}, {1, 1}, {0, 3}, {3, 1}, {0, 2}, {0, 3}, {2, 1}, {4, 1},
+    {0, 2},
+    {1, 1},
+    {0, 3},
+    {3, 1},
+    {0, 2},
+    {0, 3},
+    {2, 1},
+    {4, 1},
 };
 
 static const uint32 selection_overlay_icon_uv[22] = {
@@ -81,7 +95,7 @@ static SELECTION_OVERLAY_PLAYER selection_overlay_players[2];
 static const uint32 selection_overlay_portrait_flip_defaults[2] = {0x00000BFC, 0x000004FC};
 
 static const SELECTION_OVERLAY_PLAYER_TEXTURE selection_overlay_player_texs[2] = {
-    {33, 97, 769, 256, 32144, 156, 0, 0, {0x7CA08000, 0x7CA08078}, {0x7F1E00D8, 0x7ED200C4}, 0x00008080, 0, 0},
+    {33,  97,  769, 256, 32144, 156, 0, 0, {0x7CA08000, 0x7CA08078}, {0x7F1E00D8, 0x7ED200C4}, 0x00008080, 0, 0 },
     {209, 271, 833, 256, 32208, 157, 1, 0, {0x7CA18028, 0x7CA180A0}, {0x7F1F00EC, 0x7ED200C4}, 0x00004080, 9, 20},
 };
 
@@ -119,7 +133,15 @@ static const uint8 selection_text_80022988[10] = "PRACTICE!";
 static const uint8 selection_text_80022994[14] = "TEKKEN FORCE!";
 
 static const uint8 *const selection_overlay_mode_labels[9] = {
-    selection_overlay_label_empty, selection_overlay_label_empty, selection_overlay_label_empty, selection_text_8002296c, selection_text_8002297c, selection_text_80022988, selection_overlay_label_empty, selection_overlay_label_empty, selection_text_80022994,
+    selection_overlay_label_empty,
+    selection_overlay_label_empty,
+    selection_overlay_label_empty,
+    selection_text_8002296c,
+    selection_text_8002297c,
+    selection_text_80022988,
+    selection_overlay_label_empty,
+    selection_overlay_label_empty,
+    selection_text_80022994,
 };
 
 static const uint8 selection_text_800229a4[13] = "PLEASE WAIT!";
@@ -149,15 +171,81 @@ static const uint8 selection_help_text[142] = {0x54, 0x45, 0x4B, 0x4B, 0x45, 0x4
 
 static const uint8 *const selection_help_titles[9] = {selection_help_text + 128, selection_help_text + 108, selection_help_text + 88, selection_help_text + 128, selection_help_text + 128, selection_help_text + 128, selection_help_text + 40, selection_help_text + 20, selection_help_text + 0};
 
-static const uint32 selection_theme_colors[9][2] = {{0x00F84838, 0x000000C0}, {0x000000F8, 0x00980028}, {0x001830F0, 0x00D00000}, {0x00C0C0C0, 0x000000C0}, {0x00A0C000, 0x00980028}, {0x00C0C000, 0x000080C0}, {0x00F84020, 0x00980028}, {0x006038F8, 0x00980028}, {0x00F87090, 0x000000C0}};
+static const uint32 selection_theme_colors[9][2] = {
+    {0x00F84838, 0x000000C0},
+    {0x000000F8, 0x00980028},
+    {0x001830F0, 0x00D00000},
+    {0x00C0C0C0, 0x000000C0},
+    {0x00A0C000, 0x00980028},
+    {0x00C0C000, 0x000080C0},
+    {0x00F84020, 0x00980028},
+    {0x006038F8, 0x00980028},
+    {0x00F87090, 0x000000C0},
+};
 
-static const uint16 selection_grid_pos[21][2] = {{57, 67}, {93, 67}, {129, 67}, {165, 67}, {201, 67}, {237, 67}, {273, 67}, {57, 130}, {93, 130}, {129, 130}, {165, 130}, {201, 130}, {237, 130}, {273, 130}, {57, 193}, {93, 193}, {129, 193}, {165, 193}, {201, 193}, {237, 193}, {273, 193}};
+static const uint16 selection_grid_pos[21][2] = {
+    {57,  67 },
+    {93,  67 },
+    {129, 67 },
+    {165, 67 },
+    {201, 67 },
+    {237, 67 },
+    {273, 67 },
+    {57,  130},
+    {93,  130},
+    {129, 130},
+    {165, 130},
+    {201, 130},
+    {237, 130},
+    {273, 130},
+    {57,  193},
+    {93,  193},
+    {129, 193},
+    {165, 193},
+    {201, 193},
+    {237, 193},
+    {273, 193},
+};
 
 static const uint8 selection_grid_characters[21] = {4, 56, 44, 60, 40, 80, 0, 28, 16, 20, 52, 12, 8, 36, 24, 76, 48, 68, 64, 72, 32};
 
-static const uint8 selection_costume_rules[16][2] = {{0, 0}, {0, 1}, {0, 1}, {0, 1}, {1, 1}, {1, 1}, {0, 1}, {0, 1}, {0, 0}, {0, 0}, {0, 0}, {1, 1}, {1, 1}, {1, 1}, {1, 1}, {1, 1}};
+static const uint8 selection_costume_rules[16][2] = {
+    {0, 0},
+    {0, 1},
+    {0, 1},
+    {0, 1},
+    {1, 1},
+    {1, 1},
+    {0, 1},
+    {0, 1},
+    {0, 0},
+    {0, 0},
+    {0, 0},
+    {1, 1},
+    {1, 1},
+    {1, 1},
+    {1, 1},
+    {1, 1},
+};
 
-static const uint8 selection_phase_styles[16][3] = {{0, 4, 0}, {0, 1, 1}, {1, 2, 2}, {1, 2, 3}, {2, 3, 0}, {0, 0, 0}, {0, 5, 0}, {3, 2, 3}, {0, 4, 0}, {0, 4, 0}, {0, 5, 0}, {2, 3, 0}, {2, 3, 0}, {4, 3, 0}, {2, 3, 0}, {2, 3, 0}};
+static const uint8 selection_phase_styles[16][3] = {
+    {0, 4, 0},
+    {0, 1, 1},
+    {1, 2, 2},
+    {1, 2, 3},
+    {2, 3, 0},
+    {0, 0, 0},
+    {0, 5, 0},
+    {3, 2, 3},
+    {0, 4, 0},
+    {0, 4, 0},
+    {0, 5, 0},
+    {2, 3, 0},
+    {2, 3, 0},
+    {4, 3, 0},
+    {2, 3, 0},
+    {2, 3, 0},
+};
 
 typedef struct SELECTION_LAYOUT
 {
@@ -185,9 +273,15 @@ typedef struct SELECTION_LAYOUT
     uint16 team_mode_y;
 } SELECTION_LAYOUT;
 
-static const uint32 selection_layout_words[2][4] = {{0x00000082, 0x7F1E00D8, 0x7ED200C4, 0x0000001C}, {0x00000081, 0x7F1F00EC, 0x7ED200C4, 0x00000024}};
+static const uint32 selection_layout_words[2][4] = {
+    {0x00000082, 0x7F1E00D8, 0x7ED200C4, 0x0000001C},
+    {0x00000081, 0x7F1F00EC, 0x7ED200C4, 0x00000024},
+};
 
-static const uint16 selection_layout_coords[2][18] = {{0x0001, 0x0000, 0x0056, 0x0112, 0x0044, 0x0150, 0x0044, 0x0143, 0x0000, 0x0095, 0x0000, 0x019E, 0xFF81, 0x0178, 0xFF93, 0x018C, 0x000D, 0x0136}, {0x0012, 0x0012, 0x011A, 0x0112, 0x0108, 0x0150, 0x0108, 0x0143, 0x0001, 0x00DB, 0x0170, 0x019E, 0x005B, 0x0178, 0x0049, 0x018C, 0x00D4, 0x0136}};
+static const uint16 selection_layout_coords[2][18] = {
+    {0x0001, 0x0000, 0x0056, 0x0112, 0x0044, 0x0150, 0x0044, 0x0143, 0x0000, 0x0095, 0x0000, 0x019E, 0xFF81, 0x0178, 0xFF93, 0x018C, 0x000D, 0x0136},
+    {0x0012, 0x0012, 0x011A, 0x0112, 0x0108, 0x0150, 0x0108, 0x0143, 0x0001, 0x00DB, 0x0170, 0x019E, 0x005B, 0x0178, 0x0049, 0x018C, 0x00D4, 0x0136},
+};
 
 static void selection_scr_load_layout(uint32 side);
 
@@ -235,7 +329,12 @@ void selection_scr_restore_component(uint32 component)
         uint32 first_column, first_row;
         uint32 second_column, second_row;
     } defaults[6] = {
-        {0x009C7D90u, 0x00008080u, 0x00000000u, 0x7C2500ABu, 0x00170000u}, {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800DB320u, 0x800DB33Cu}, {0x00229FE7u, 0x0000C1ECu, 0x001E1E1Eu, 0x00004CDEu, 0x005EC5EBu}, {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800D33B0u, 0x800D33E0u}, {0x00000001u, 0x0001EF8Cu, 0x0001FCFDu, 0x800B8EC8u, 0x0002D97Du}, {0x00000006u, 0x00000000u, 0x800B8DF0u, 0x00000007u, 0x800B8E30u},
+        {0x009C7D90u, 0x00008080u, 0x00000000u, 0x7C2500ABu, 0x00170000u},
+        {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800DB320u, 0x800DB33Cu},
+        {0x00229FE7u, 0x0000C1ECu, 0x001E1E1Eu, 0x00004CDEu, 0x005EC5EBu},
+        {0x39314026u, 0x204F434Du, 0x2E44544Cu, 0x800D33B0u, 0x800D33E0u},
+        {0x00000001u, 0x0001EF8Cu, 0x0001FCFDu, 0x800B8EC8u, 0x0002D97Du},
+        {0x00000006u, 0x00000000u, 0x800B8DF0u, 0x00000007u, 0x800B8E30u},
     };
 
     SELECTION_SCENE_STATE *scene = work_resource_scene_views().selection;
@@ -262,9 +361,17 @@ typedef struct SELECTION_BORDER_QUAD
     uint32 colors[4];
 } SELECTION_BORDER_QUAD;
 
-static const SELECTION_BORDER_QUAD selection_opaque_border[4] = {{{0x00180000, 0x0018008C, 0x00380000, 0x0038008C}, {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}}, {{0x001800E4, 0x00180170, 0x003800E4, 0x00380170}, {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}}, {{0x01150000, 0x01150170, 0x01950000, 0x01950170}, {0x00000000, 0x00000000, 0xFFFFFFFF, 0xFFFFFFFF}}, {{0x01950000, 0x01950170, 0x01E00000, 0x01E00170}, {0xFFFFFFFF, 0xFFFFFFFF, 0x00F8F8F8, 0x00F8F8F8}}};
+static const SELECTION_BORDER_QUAD selection_opaque_border[4] = {
+    {{0x00180000, 0x0018008C, 0x00380000, 0x0038008C}, {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}},
+    {{0x001800E4, 0x00180170, 0x003800E4, 0x00380170}, {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}},
+    {{0x01150000, 0x01150170, 0x01950000, 0x01950170}, {0x00000000, 0x00000000, 0xFFFFFFFF, 0xFFFFFFFF}},
+    {{0x01950000, 0x01950170, 0x01E00000, 0x01E00170}, {0xFFFFFFFF, 0xFFFFFFFF, 0x00F8F8F8, 0x00F8F8F8}},
+};
 
-static const SELECTION_BORDER_QUAD selection_translucent_border[2] = {{{0x00430019, 0x00430039, 0x01010019, 0x01010039}, {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}}, {{0x00430135, 0x00430155, 0x01010135, 0x01010155}, {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}}};
+static const SELECTION_BORDER_QUAD selection_translucent_border[2] = {
+    {{0x00430019, 0x00430039, 0x01010019, 0x01010039}, {0x00000000, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF}},
+    {{0x00430135, 0x00430155, 0x01010135, 0x01010155}, {0xFFFFFFFF, 0x00000000, 0xFFFFFFFF, 0x00000000}},
+};
 
 static const uint32 selection_background_tiles[7] = {0x7E9A5048, 0x7E9A0060, 0x7E9A2830, 0x7E9A2830, 0x7E9A0060, 0x7E9A2878, 0x7E9AA000};
 
@@ -336,7 +443,9 @@ static uint32 selection_scr_accept_buttons(uint32 side, uint32 buttons)
                 val = selection_costume_rules[phase][1];
                 choice->priority = val;
             }
-            input = (MATCH_COSTUME_INPUT){{&scene->players[side].costume, &scene->players[side ^ 1].costume}};
+            input = (MATCH_COSTUME_INPUT){
+                {&scene->players[side].costume, &scene->players[side ^ 1].costume}
+            };
             match_resolve_duplicate_costumes(&input);
             for (idx = 0; idx < 2; ++idx)
             {
@@ -1750,11 +1859,27 @@ static const uint32 selection_overlay_portrait_shades[4] = {
 };
 
 static const uint8 selection_overlay_background_rows[8][8] = {
-    {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {0, 4, 5, 5, 5, 5, 5, 5}, {8, 8, 8, 0, 2, 3, 3, 3}, {6, 6, 6, 6, 6, 6, 6, 6}, {7, 7, 7, 7, 7, 7, 7, 7}, {7, 7, 7, 7, 7, 7, 7, 7}, {0, 0, 0, 0, 0, 0, 0, 0},
+    {1, 1, 1, 1, 1, 1, 1, 1},
+    {1, 1, 1, 1, 1, 1, 1, 1},
+    {0, 4, 5, 5, 5, 5, 5, 5},
+    {8, 8, 8, 0, 2, 3, 3, 3},
+    {6, 6, 6, 6, 6, 6, 6, 6},
+    {7, 7, 7, 7, 7, 7, 7, 7},
+    {7, 7, 7, 7, 7, 7, 7, 7},
+    {0, 0, 0, 0, 0, 0, 0, 0},
 };
 
 static const uint32 selection_overlay_background_texs[10] = {
-    0x7CE00000, 0x7CE10030, 0x7CE20060, 0x7CE30090, 0x7CE400C0, 0x7CE54000, 0x7CE64030, 0x7CE74060, 0x7CE84090, 0x7CE940C0,
+    0x7CE00000,
+    0x7CE10030,
+    0x7CE20060,
+    0x7CE30090,
+    0x7CE400C0,
+    0x7CE54000,
+    0x7CE64030,
+    0x7CE74060,
+    0x7CE84090,
+    0x7CE940C0,
 };
 
 typedef struct SELECTION_DECORATION
@@ -1771,43 +1896,43 @@ typedef struct SELECTION_DECORATION
 
 static const SELECTION_DECORATION selection_overlay_decorations[2][17] = {
     {
-        {0, 0, 0, 12, 86, 560, 0, 31776},
-        {0, 0, 244, 6, 78, 564, 0, 31776},
-        {0, 0, 322, 184, 34, 512, 171, 31781},
-        {0, 23, 320, 144, 31, 512, 0, 31778},
-        {0, 0, 340, 24, 62, 512, 31, 31779},
-        {0, 24, 356, 160, 8, 518, 47, 31779},
-        {0, 0, 404, 12, 76, 512, 95, 31780},
-        {0, 12, 440, 172, 40, 515, 131, 31780},
-        {0, 356, 0, 12, 86, 624, 0, 31776},
-        {0, 362, 244, 6, 78, 628, 0, 31776},
-        {0, 184, 322, 184, 34, 576, 171, 31845},
-        {0, 199, 320, 144, 31, 576, 0, 31842},
-        {0, 344, 340, 24, 62, 616, 31, 31843},
-        {0, 184, 356, 160, 8, 576, 47, 31843},
-        {0, 356, 404, 12, 76, 619, 95, 31844},
-        {0, 184, 440, 172, 40, 576, 131, 31844},
-        {65535, 0, 0, 0, 0, 0, 0, 0},
-    },
+     {0, 0, 0, 12, 86, 560, 0, 31776},
+     {0, 0, 244, 6, 78, 564, 0, 31776},
+     {0, 0, 322, 184, 34, 512, 171, 31781},
+     {0, 23, 320, 144, 31, 512, 0, 31778},
+     {0, 0, 340, 24, 62, 512, 31, 31779},
+     {0, 24, 356, 160, 8, 518, 47, 31779},
+     {0, 0, 404, 12, 76, 512, 95, 31780},
+     {0, 12, 440, 172, 40, 515, 131, 31780},
+     {0, 356, 0, 12, 86, 624, 0, 31776},
+     {0, 362, 244, 6, 78, 628, 0, 31776},
+     {0, 184, 322, 184, 34, 576, 171, 31845},
+     {0, 199, 320, 144, 31, 576, 0, 31842},
+     {0, 344, 340, 24, 62, 616, 31, 31843},
+     {0, 184, 356, 160, 8, 576, 47, 31843},
+     {0, 356, 404, 12, 76, 619, 95, 31844},
+     {0, 184, 440, 172, 40, 576, 131, 31844},
+     {65535, 0, 0, 0, 0, 0, 0, 0},
+     },
     {
-        {0, 0, 0, 12, 86, 568, 0, 31777},
-        {0, 0, 210, 6, 78, 572, 0, 31777},
-        {0, 0, 288, 184, 34, 512, 205, 31782},
-        {0, 23, 286, 144, 31, 512, 0, 31778},
-        {0, 0, 306, 24, 62, 512, 31, 31779},
-        {0, 24, 322, 160, 8, 518, 47, 31779},
-        {0, 0, 424, 12, 76, 512, 95, 31780},
-        {0, 12, 460, 172, 40, 515, 131, 31780},
-        {0, 356, 0, 12, 86, 632, 0, 31777},
-        {0, 362, 210, 6, 78, 636, 0, 31777},
-        {0, 184, 288, 184, 34, 576, 205, 31846},
-        {0, 199, 286, 144, 31, 576, 0, 31842},
-        {0, 344, 306, 24, 62, 616, 31, 31843},
-        {0, 184, 322, 160, 8, 576, 47, 31843},
-        {0, 356, 424, 12, 76, 619, 95, 31844},
-        {0, 184, 460, 172, 40, 576, 131, 31844},
-        {65535, 0, 0, 0, 0, 0, 0, 0},
-    },
+     {0, 0, 0, 12, 86, 568, 0, 31777},
+     {0, 0, 210, 6, 78, 572, 0, 31777},
+     {0, 0, 288, 184, 34, 512, 205, 31782},
+     {0, 23, 286, 144, 31, 512, 0, 31778},
+     {0, 0, 306, 24, 62, 512, 31, 31779},
+     {0, 24, 322, 160, 8, 518, 47, 31779},
+     {0, 0, 424, 12, 76, 512, 95, 31780},
+     {0, 12, 460, 172, 40, 515, 131, 31780},
+     {0, 356, 0, 12, 86, 632, 0, 31777},
+     {0, 362, 210, 6, 78, 636, 0, 31777},
+     {0, 184, 288, 184, 34, 576, 205, 31846},
+     {0, 199, 286, 144, 31, 576, 0, 31842},
+     {0, 344, 306, 24, 62, 616, 31, 31843},
+     {0, 184, 322, 160, 8, 576, 47, 31843},
+     {0, 356, 424, 12, 76, 619, 95, 31844},
+     {0, 184, 460, 172, 40, 576, 131, 31844},
+     {65535, 0, 0, 0, 0, 0, 0, 0},
+     },
 };
 
 static uint32 selection_overlay_draw_portrait_seg(uint32 *ordering, uint32 packet, uint32 top_shade, uint32 bottom_shade, uint32 x, uint32 y, uint32 width, uint32 height, uint32 u, uint32 v, uint32 tex_width, uint32 tex_height, uint32 clut, uint32 page)
@@ -2457,7 +2582,9 @@ static uint32 selection_overlay_accept_buttons(SELECTION_OVERLAY_PLAYER *player,
         other = &selection_overlay_players[0];
         if (other == player)
             other = &selection_overlay_players[1];
-        input = (MATCH_COSTUME_INPUT){{&player->choice, &other->choice}};
+        input = (MATCH_COSTUME_INPUT){
+            {&player->choice, &other->choice}
+        };
         match_resolve_duplicate_costumes(&input);
         for (side = 0; side < 2; ++side)
         {
@@ -3018,7 +3145,14 @@ static const uint8 selection_player_score_colors[4] = {2, 7, 4, 1};
 static const uint8 selection_total_score_colors[4] = {1, 8, 9, 6};
 
 static const SELECTION_SETTING_SEGMENT selection_setting_segs[8] = {
-    {62, 0x7EDC, 0x7EDC}, {9, 0x7EDC, 0x7EDE}, {9, 0x7EDC, 0x7EDE}, {9, 0x7EDC, 0x7EDE}, {9, 0x7EDD, 0x7EDF}, {9, 0x7EDD, 0x7EDF}, {9, 0x7EDD, 0x7EDF}, {9, 0x7EDD, 0x7EDF},
+    {62, 0x7EDC, 0x7EDC},
+    {9,  0x7EDC, 0x7EDE},
+    {9,  0x7EDC, 0x7EDE},
+    {9,  0x7EDC, 0x7EDE},
+    {9,  0x7EDD, 0x7EDF},
+    {9,  0x7EDD, 0x7EDF},
+    {9,  0x7EDD, 0x7EDF},
+    {9,  0x7EDD, 0x7EDF},
 };
 
 static uint32 selection_scr_draw_standard_shading(uint32 *ordering, uint32 packet)

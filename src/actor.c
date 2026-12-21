@@ -28,7 +28,11 @@ static ACTOR_CORRECTION_STATE actor_correction;
 void actor_reset_correction_state(void)
 {
     uint32 idx;
-    actor_correction = (ACTOR_CORRECTION_STATE){{0, 0, 0}, {2000, 2000, 2000}, 0, 0};
+    actor_correction = (ACTOR_CORRECTION_STATE){
+        {0,    0,    0   },
+        {2000, 2000, 2000},
+        0, 0
+    };
     for (idx = 0; idx < 3; ++idx)
     {
         actor_root_remainders[idx].x = 0;
@@ -82,8 +86,36 @@ static const uint8 actor_name_owl[4] = {'O', 'W', 'L', 0};
 static const uint8 actor_name_empty[3] = {0, 0, 0};
 
 static const ACTOR_CHARACTER_RECORD actor_character_recs[30] = {
-    {{actor_name_paul, 0x800221AC}, 0, 32, 0, 0, 0, 7},      {{actor_name_law, 0x800221C0}, 1, 26, 1, 1, 1, 8},       {{actor_name_lei, 0x800221D0}, 2, 19, 2, 2, 5, 9},           {{actor_name_king, 0x800221E0}, 3, 30, 3, 3, 11, 10},   {{actor_name_yoshimitsu, 0x800221F4}, 4, 74, 4, 4, 2, 11}, {{actor_name_nina, 0x8002220C}, 5, 30, 5, 5, 9, 12},        {{actor_name_hwoarang, 0x80022220}, 6, 71, 6, 6, 4, 13}, {{actor_name_xiaoyu, 0x80022238}, 7, 46, 7, 7, 3, 14},  {{actor_name_xiaoyu, 0x80022238}, 7, 46, 7, 7, 7, 14},       {{actor_name_eddy, 0x80022258}, 8, 33, 8, 8, 10, 15},        {{actor_name_tiger, 0x8002226C}, 21, 37, 8, 8, 10, 28}, {{actor_name_jin, 0x80022280}, 9, 20, 9, 9, 8, 16},       {{actor_name_jin, 0x80022280}, 9, 20, 9, 9, 7, 16},     {{actor_name_julia, 0x8002229C}, 10, 37, 10, 10, 12, 17}, {{actor_name_kuma, 0x800222B0}, 11, 36, 11, 11, 1, 18},
-    {{actor_name_panda, 0x800222C4}, 20, 42, 12, 11, 1, 18}, {{actor_name_bryan, 0x800222D8}, 12, 41, 13, 12, 0, 19}, {{actor_name_heihachi, 0x800222EC}, 13, 57, 14, 13, 12, 20}, {{actor_name_ogre, 0x80022304}, 14, 35, 15, 14, 6, 21}, {{actor_name_mokujin, 0x80022318}, 15, 55, 16, 9, 2, 22},  {{actor_name_gun_jack, 0x8002232C}, 16, 63, 17, 16, 9, 23}, {{actor_name_gon, 0x80022344}, 17, 28, 18, 19, 13, 26},  {{actor_name_anna, 0x80022354}, 18, 36, 19, 17, 9, 24}, {{actor_name_doctor_b, 0x80022368}, 19, 67, 20, 18, 14, 25}, {{actor_name_true_ogre, 0x80022380}, 14, 35, 21, 14, 6, 27}, {{actor_name_crow, 0x80022398}, 22, 37, 22, 20, 15, 1}, {{actor_name_falcon, 0x800223AC}, 23, 49, 22, 20, 16, 1}, {{actor_name_hawk, 0x800223C0}, 24, 34, 22, 20, 17, 1}, {{actor_name_owl, 0x800223D4}, 25, 27, 22, 20, 18, 1},    {{actor_name_empty, 0x800223E4}, 0, 0, 0, 20, 10, 1},
+    {{actor_name_paul, 0x800221AC},       0,  32, 0,  0,  0,  7 },
+    {{actor_name_law, 0x800221C0},        1,  26, 1,  1,  1,  8 },
+    {{actor_name_lei, 0x800221D0},        2,  19, 2,  2,  5,  9 },
+    {{actor_name_king, 0x800221E0},       3,  30, 3,  3,  11, 10},
+    {{actor_name_yoshimitsu, 0x800221F4}, 4,  74, 4,  4,  2,  11},
+    {{actor_name_nina, 0x8002220C},       5,  30, 5,  5,  9,  12},
+    {{actor_name_hwoarang, 0x80022220},   6,  71, 6,  6,  4,  13},
+    {{actor_name_xiaoyu, 0x80022238},     7,  46, 7,  7,  3,  14},
+    {{actor_name_xiaoyu, 0x80022238},     7,  46, 7,  7,  7,  14},
+    {{actor_name_eddy, 0x80022258},       8,  33, 8,  8,  10, 15},
+    {{actor_name_tiger, 0x8002226C},      21, 37, 8,  8,  10, 28},
+    {{actor_name_jin, 0x80022280},        9,  20, 9,  9,  8,  16},
+    {{actor_name_jin, 0x80022280},        9,  20, 9,  9,  7,  16},
+    {{actor_name_julia, 0x8002229C},      10, 37, 10, 10, 12, 17},
+    {{actor_name_kuma, 0x800222B0},       11, 36, 11, 11, 1,  18},
+    {{actor_name_panda, 0x800222C4},      20, 42, 12, 11, 1,  18},
+    {{actor_name_bryan, 0x800222D8},      12, 41, 13, 12, 0,  19},
+    {{actor_name_heihachi, 0x800222EC},   13, 57, 14, 13, 12, 20},
+    {{actor_name_ogre, 0x80022304},       14, 35, 15, 14, 6,  21},
+    {{actor_name_mokujin, 0x80022318},    15, 55, 16, 9,  2,  22},
+    {{actor_name_gun_jack, 0x8002232C},   16, 63, 17, 16, 9,  23},
+    {{actor_name_gon, 0x80022344},        17, 28, 18, 19, 13, 26},
+    {{actor_name_anna, 0x80022354},       18, 36, 19, 17, 9,  24},
+    {{actor_name_doctor_b, 0x80022368},   19, 67, 20, 18, 14, 25},
+    {{actor_name_true_ogre, 0x80022380},  14, 35, 21, 14, 6,  27},
+    {{actor_name_crow, 0x80022398},       22, 37, 22, 20, 15, 1 },
+    {{actor_name_falcon, 0x800223AC},     23, 49, 22, 20, 16, 1 },
+    {{actor_name_hawk, 0x800223C0},       24, 34, 22, 20, 17, 1 },
+    {{actor_name_owl, 0x800223D4},        25, 27, 22, 20, 18, 1 },
+    {{actor_name_empty, 0x800223E4},      0,  0,  0,  20, 10, 1 },
 };
 
 static const uint8 actor_character_rec_keys[92] = {

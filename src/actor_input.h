@@ -19,11 +19,7 @@ typedef struct ACTOR_COMMAND_ROW
     uint8 expansion_count;
 } ACTOR_COMMAND_ROW;
 
-typedef char ACTOR_COMMAND_ROW_LAYOUT[
-    sizeof(ACTOR_COMMAND_ROW) == 12 &&
-    offsetof(ACTOR_COMMAND_ROW, argument) == 4 &&
-    offsetof(ACTOR_COMMAND_ROW, animation_key) == 6 &&
-    offsetof(ACTOR_COMMAND_ROW, action) == 8 ? 1 : -1];
+typedef char ACTOR_COMMAND_ROW_LAYOUT[sizeof(ACTOR_COMMAND_ROW) == 12 && offsetof(ACTOR_COMMAND_ROW, argument) == 4 && offsetof(ACTOR_COMMAND_ROW, animation_key) == 6 && offsetof(ACTOR_COMMAND_ROW, action) == 8 ? 1 : -1];
 
 typedef enum ACTOR_INPUT_SLOT
 {

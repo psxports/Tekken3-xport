@@ -59,6 +59,7 @@ typedef union ACTOR_FORCE_VERTEX_SCRATCH
 {
     GEOMETRY_VERTEX vertices[8];
     MATRIX matrix;
+
     struct
     {
         uint8 reserved[20];
@@ -76,28 +77,11 @@ typedef struct ACTOR_FORCE_DRAW_SCRATCH
     uint16 depths[8];
 } ACTOR_FORCE_DRAW_SCRATCH;
 
-typedef char ACTOR_BLEND_SCRATCH_LAYOUT[(sizeof(ACTOR_BLEND_SCRATCH) == 212 &&
-    offsetof(ACTOR_BLEND_SCRATCH, target) == 0x72) ? 1 : -1];
-typedef char ACTOR_ATTACHMENT_SCRATCH_LAYOUT[(sizeof(ACTOR_ATTACHMENT_SCRATCH) == 176 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, composed) == 0x20 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, point) == 0x40 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, parent_point) == 0x50 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, relative) == 0x60 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, normalized) == 0x70 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, bias) == 0x80 &&
-    offsetof(ACTOR_ATTACHMENT_SCRATCH, inverse) == 0x90) ? 1 : -1];
-typedef char ACTOR_NORMALIZE_SCRATCH_LAYOUT[(sizeof(ACTOR_NORMALIZE_SCRATCH) == 44 &&
-    offsetof(ACTOR_NORMALIZE_SCRATCH, second_axis) == 16 &&
-    offsetof(ACTOR_NORMALIZE_SCRATCH, tmp) == 32) ? 1 : -1];
-typedef char ACTOR_POSE_BUILD_SCRATCH_LAYOUT[(sizeof(ACTOR_POSE_BUILD_SCRATCH) == 256 &&
-    sizeof(ACTOR_POSE_TARGET_SLOT) == 16 &&
-    offsetof(ACTOR_POSE_BUILD_SCRATCH, target) == 0x40 &&
-    offsetof(ACTOR_POSE_BUILD_SCRATCH, link) == 0x80) ? 1 : -1];
-typedef char ACTOR_FORCE_DRAW_SCRATCH_LAYOUT[(sizeof(ACTOR_FORCE_DRAW_SCRATCH) == 160 &&
-    offsetof(ACTOR_FORCE_DRAW_SCRATCH, geometry) == 0x10 &&
-    offsetof(ACTOR_FORCE_VERTEX_SCRATCH, translation.pos) == 20 &&
-    offsetof(ACTOR_FORCE_DRAW_SCRATCH, scr) == 0x70 &&
-    offsetof(ACTOR_FORCE_DRAW_SCRATCH, depths) == 0x90) ? 1 : -1];
+typedef char ACTOR_BLEND_SCRATCH_LAYOUT[(sizeof(ACTOR_BLEND_SCRATCH) == 212 && offsetof(ACTOR_BLEND_SCRATCH, target) == 0x72) ? 1 : -1];
+typedef char ACTOR_ATTACHMENT_SCRATCH_LAYOUT[(sizeof(ACTOR_ATTACHMENT_SCRATCH) == 176 && offsetof(ACTOR_ATTACHMENT_SCRATCH, composed) == 0x20 && offsetof(ACTOR_ATTACHMENT_SCRATCH, point) == 0x40 && offsetof(ACTOR_ATTACHMENT_SCRATCH, parent_point) == 0x50 && offsetof(ACTOR_ATTACHMENT_SCRATCH, relative) == 0x60 && offsetof(ACTOR_ATTACHMENT_SCRATCH, normalized) == 0x70 && offsetof(ACTOR_ATTACHMENT_SCRATCH, bias) == 0x80 && offsetof(ACTOR_ATTACHMENT_SCRATCH, inverse) == 0x90) ? 1 : -1];
+typedef char ACTOR_NORMALIZE_SCRATCH_LAYOUT[(sizeof(ACTOR_NORMALIZE_SCRATCH) == 44 && offsetof(ACTOR_NORMALIZE_SCRATCH, second_axis) == 16 && offsetof(ACTOR_NORMALIZE_SCRATCH, tmp) == 32) ? 1 : -1];
+typedef char ACTOR_POSE_BUILD_SCRATCH_LAYOUT[(sizeof(ACTOR_POSE_BUILD_SCRATCH) == 256 && sizeof(ACTOR_POSE_TARGET_SLOT) == 16 && offsetof(ACTOR_POSE_BUILD_SCRATCH, target) == 0x40 && offsetof(ACTOR_POSE_BUILD_SCRATCH, link) == 0x80) ? 1 : -1];
+typedef char ACTOR_FORCE_DRAW_SCRATCH_LAYOUT[(sizeof(ACTOR_FORCE_DRAW_SCRATCH) == 160 && offsetof(ACTOR_FORCE_DRAW_SCRATCH, geometry) == 0x10 && offsetof(ACTOR_FORCE_VERTEX_SCRATCH, translation.pos) == 20 && offsetof(ACTOR_FORCE_DRAW_SCRATCH, scr) == 0x70 && offsetof(ACTOR_FORCE_DRAW_SCRATCH, depths) == 0x90) ? 1 : -1];
 
 typedef union STAGE_INSTANCE_SCRATCH
 {
@@ -114,30 +98,24 @@ typedef union STAGE_INSTANCE_SCRATCH
         uint32 reserved_8c;
         STAGE_SCREEN_POINT avg[2][4];
     } frame;
+
     struct
     {
         uint8 reserved[20];
         VECTOR output;
     } translation;
+
     struct
     {
         uint8 reserved[0x320];
         STAGE_POLYGON_CONTROL polygons;
     } draw;
+
     uint32 scr[256];
     STAGE_SCREEN_POINT point[256];
 } STAGE_INSTANCE_SCRATCH;
 
-typedef char STAGE_INSTANCE_SCRATCH_LAYOUT[(sizeof(STAGE_INSTANCE_SCRATCH) == 1024 &&
-    sizeof(STAGE_SCREEN_POINT) == 4 && sizeof(STAGE_POLYGON_CONTROL) == 8 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, frame.rotation) == 0x20 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, frame.origin) == 0x40 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, frame.input) == 0x50 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, frame.camera_pos) == 0x60 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, frame.relative_origin) == 0x80 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, frame.avg) == 0x90 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, translation.output) == 0x14 &&
-    offsetof(STAGE_INSTANCE_SCRATCH, draw.polygons) == 0x320) ? 1 : -1];
+typedef char STAGE_INSTANCE_SCRATCH_LAYOUT[(sizeof(STAGE_INSTANCE_SCRATCH) == 1024 && sizeof(STAGE_SCREEN_POINT) == 4 && sizeof(STAGE_POLYGON_CONTROL) == 8 && offsetof(STAGE_INSTANCE_SCRATCH, frame.rotation) == 0x20 && offsetof(STAGE_INSTANCE_SCRATCH, frame.origin) == 0x40 && offsetof(STAGE_INSTANCE_SCRATCH, frame.input) == 0x50 && offsetof(STAGE_INSTANCE_SCRATCH, frame.camera_pos) == 0x60 && offsetof(STAGE_INSTANCE_SCRATCH, frame.relative_origin) == 0x80 && offsetof(STAGE_INSTANCE_SCRATCH, frame.avg) == 0x90 && offsetof(STAGE_INSTANCE_SCRATCH, translation.output) == 0x14 && offsetof(STAGE_INSTANCE_SCRATCH, draw.polygons) == 0x320) ? 1 : -1];
 
 typedef struct ACTOR_POSE_RENDER_SCRATCH
 {
@@ -145,8 +123,7 @@ typedef struct ACTOR_POSE_RENDER_SCRATCH
     ACTOR_POSE_MATRIX world;
 } ACTOR_POSE_RENDER_SCRATCH;
 
-typedef char ACTOR_POSE_RENDER_SCRATCH_LAYOUT[(sizeof(ACTOR_POSE_RENDER_SCRATCH) == 96 &&
-    offsetof(ACTOR_POSE_RENDER_SCRATCH, camera) == 0 && offsetof(ACTOR_POSE_RENDER_SCRATCH, world) == 64) ? 1 : -1];
+typedef char ACTOR_POSE_RENDER_SCRATCH_LAYOUT[(sizeof(ACTOR_POSE_RENDER_SCRATCH) == 96 && offsetof(ACTOR_POSE_RENDER_SCRATCH, camera) == 0 && offsetof(ACTOR_POSE_RENDER_SCRATCH, world) == 64) ? 1 : -1];
 
 typedef union BALL_VERTEX_SCRATCH
 {
@@ -185,8 +162,7 @@ typedef struct SPRITE_RECT_SCRATCH
     uint16 row_mask;
 } SPRITE_RECT_SCRATCH;
 
-typedef char SPRITE_RECT_SCRATCH_LAYOUT[(sizeof(SPRITE_RECT_SCRATCH) == 40 &&
-    offsetof(SPRITE_RECT_SCRATCH, x) == 8 && offsetof(SPRITE_RECT_SCRATCH, row_mask) == 36) ? 1 : -1];
+typedef char SPRITE_RECT_SCRATCH_LAYOUT[(sizeof(SPRITE_RECT_SCRATCH) == 40 && offsetof(SPRITE_RECT_SCRATCH, x) == 8 && offsetof(SPRITE_RECT_SCRATCH, row_mask) == 36) ? 1 : -1];
 
 typedef struct ACTOR_FACING_SCRATCH
 {
@@ -196,8 +172,7 @@ typedef struct ACTOR_FACING_SCRATCH
     uint32 output[3];
 } ACTOR_FACING_SCRATCH;
 
-typedef char ACTOR_FACING_SCRATCH_LAYOUT[(sizeof(ACTOR_FACING_SCRATCH) == 60 &&
-    offsetof(ACTOR_FACING_SCRATCH, input) == 32 && offsetof(ACTOR_FACING_SCRATCH, output) == 48) ? 1 : -1];
+typedef char ACTOR_FACING_SCRATCH_LAYOUT[(sizeof(ACTOR_FACING_SCRATCH) == 60 && offsetof(ACTOR_FACING_SCRATCH, input) == 32 && offsetof(ACTOR_FACING_SCRATCH, output) == 48) ? 1 : -1];
 
 typedef union STAGE_GRID_SHADE_CACHE
 {
@@ -219,9 +194,11 @@ typedef struct STAGE_FORCE_GRID_SCRATCH
 {
     uint32 scr[46];
     STAGE_UV_QUAD uv[4];
+
     union
     {
         STAGE_GRID_SHADE_CACHE cache;
+
         struct
         {
             uint8 reserved[46];
@@ -237,11 +214,13 @@ typedef union STAGE_EMPTY_GRID_SCRATCH
         uint8 reserved[8];
         STAGE_UV_QUAD uv[4];
     } texs;
+
     struct
     {
         uint8 reserved[40];
         STAGE_GRID_SHADE_CACHE cache;
     } lighting;
+
     struct
     {
         uint8 reserved[42];
@@ -257,16 +236,7 @@ typedef union STAGE_GRID_SCRATCH
     STAGE_EMPTY_GRID_SCRATCH empty;
 } STAGE_GRID_SCRATCH;
 
-typedef char STAGE_GRID_SCRATCH_LAYOUT[(sizeof(STAGE_GRID_SCRATCH) == 1024 &&
-    offsetof(STAGE_NORMAL_GRID_SCRATCH, uv) == 492 &&
-    offsetof(STAGE_NORMAL_GRID_SCRATCH, cache) == 524 &&
-    offsetof(STAGE_NORMAL_GRID_SCRATCH, depths) == 648 &&
-    offsetof(STAGE_FORCE_GRID_SCRATCH, uv) == 184 &&
-    offsetof(STAGE_FORCE_GRID_SCRATCH, lighting.cache) == 216 &&
-    offsetof(STAGE_FORCE_GRID_SCRATCH, lighting.proj.depths) == 262 &&
-    offsetof(STAGE_EMPTY_GRID_SCRATCH, texs.uv) == 8 &&
-    offsetof(STAGE_EMPTY_GRID_SCRATCH, lighting.cache) == 40 &&
-    offsetof(STAGE_EMPTY_GRID_SCRATCH, proj.depths) == 42) ? 1 : -1];
+typedef char STAGE_GRID_SCRATCH_LAYOUT[(sizeof(STAGE_GRID_SCRATCH) == 1024 && offsetof(STAGE_NORMAL_GRID_SCRATCH, uv) == 492 && offsetof(STAGE_NORMAL_GRID_SCRATCH, cache) == 524 && offsetof(STAGE_NORMAL_GRID_SCRATCH, depths) == 648 && offsetof(STAGE_FORCE_GRID_SCRATCH, uv) == 184 && offsetof(STAGE_FORCE_GRID_SCRATCH, lighting.cache) == 216 && offsetof(STAGE_FORCE_GRID_SCRATCH, lighting.proj.depths) == 262 && offsetof(STAGE_EMPTY_GRID_SCRATCH, texs.uv) == 8 && offsetof(STAGE_EMPTY_GRID_SCRATCH, lighting.cache) == 40 && offsetof(STAGE_EMPTY_GRID_SCRATCH, proj.depths) == 42) ? 1 : -1];
 
 typedef union ACTOR_DRAW_DEPTH
 {
@@ -281,9 +251,7 @@ typedef struct ACTOR_DRAW_SCRATCH
     uint32 color[91];
 } ACTOR_DRAW_SCRATCH;
 
-typedef char ACTOR_DRAW_SCRATCH_LAYOUT[(sizeof(ACTOR_DRAW_DEPTH) == 2 && sizeof(ACTOR_DRAW_SCRATCH) == 1024 &&
-    offsetof(ACTOR_DRAW_SCRATCH, scr) == 0 && offsetof(ACTOR_DRAW_SCRATCH, depth) == 0x1B8 &&
-    offsetof(ACTOR_DRAW_SCRATCH, color) == 0x294) ? 1 : -1];
+typedef char ACTOR_DRAW_SCRATCH_LAYOUT[(sizeof(ACTOR_DRAW_DEPTH) == 2 && sizeof(ACTOR_DRAW_SCRATCH) == 1024 && offsetof(ACTOR_DRAW_SCRATCH, scr) == 0 && offsetof(ACTOR_DRAW_SCRATCH, depth) == 0x1B8 && offsetof(ACTOR_DRAW_SCRATCH, color) == 0x294) ? 1 : -1];
 
 typedef struct TEXT_RENDER_SCRATCH
 {
@@ -306,14 +274,8 @@ typedef union RENDER_SCRATCH
     ACTOR_POSE_MATRIX pose;
 } RENDER_SCRATCH;
 
-typedef char TEXT_RENDER_SCRATCH_LAYOUT[(sizeof(TEXT_RENDER_SCRATCH) == 28 &&
-    offsetof(TEXT_RENDER_SCRATCH, cursor) == 4 && offsetof(TEXT_RENDER_SCRATCH, size) == 8 &&
-    offsetof(TEXT_RENDER_SCRATCH, clut) == 12 && offsetof(TEXT_RENDER_SCRATCH, tex_page) == 16 &&
-    offsetof(TEXT_RENDER_SCRATCH, color) == 18 && offsetof(TEXT_RENDER_SCRATCH, font_offset) == 19 &&
-    offsetof(TEXT_RENDER_SCRATCH, advance) == 20 && offsetof(TEXT_RENDER_SCRATCH, origin) == 24) ? 1 : -1];
-typedef char RENDER_SCRATCH_LAYOUT[(sizeof(RENDER_SCRATCH) == 32 &&
-    offsetof(RENDER_SCRATCH, text) == 0 && offsetof(RENDER_SCRATCH, command) == 0 &&
-    offsetof(RENDER_SCRATCH, pose) == 0) ? 1 : -1];
+typedef char TEXT_RENDER_SCRATCH_LAYOUT[(sizeof(TEXT_RENDER_SCRATCH) == 28 && offsetof(TEXT_RENDER_SCRATCH, cursor) == 4 && offsetof(TEXT_RENDER_SCRATCH, size) == 8 && offsetof(TEXT_RENDER_SCRATCH, clut) == 12 && offsetof(TEXT_RENDER_SCRATCH, tex_page) == 16 && offsetof(TEXT_RENDER_SCRATCH, color) == 18 && offsetof(TEXT_RENDER_SCRATCH, font_offset) == 19 && offsetof(TEXT_RENDER_SCRATCH, advance) == 20 && offsetof(TEXT_RENDER_SCRATCH, origin) == 24) ? 1 : -1];
+typedef char RENDER_SCRATCH_LAYOUT[(sizeof(RENDER_SCRATCH) == 32 && offsetof(RENDER_SCRATCH, text) == 0 && offsetof(RENDER_SCRATCH, command) == 0 && offsetof(RENDER_SCRATCH, pose) == 0) ? 1 : -1];
 
 typedef union RENDER_WORKSPACE
 {
@@ -327,46 +289,55 @@ typedef union RENDER_WORKSPACE
     ACTOR_FACING_SCRATCH facing;
     STAGE_INSTANCE_SCRATCH instances;
     STAGE_GRID_SCRATCH grid;
+
     struct
     {
         uint8 reserved[0x20];
         ACTOR_POSE_MATRIX pose;
     } offset20;
+
     struct
     {
         uint8 reserved[0x40];
         ACTOR_NORMALIZE_SCRATCH val;
     } normalization;
+
     struct
     {
         uint8 reserved[0x100];
         ACTOR_POSE_RENDER_SCRATCH val;
     } actor_matrices;
+
     struct
     {
         uint8 reserved[0x100];
         BALL_VERTEX_SCRATCH val;
     } ball_vertices;
+
     struct
     {
         uint8 reserved[0x200];
         BALL_COLOR_SCRATCH val;
     } ball_color;
+
     struct
     {
         uint8 reserved[0x200];
         uint32 points[87];
     } auxiliary;
+
     struct
     {
         uint8 reserved[0x300];
         ACTOR_POSE_BUILD_SCRATCH val;
     } pose_build;
+
     struct
     {
         uint8 reserved[0x300];
         SPRITE_RECT_SCRATCH val;
     } sprs;
+
     struct
     {
         uint8 reserved[0x380];
@@ -374,16 +345,7 @@ typedef union RENDER_WORKSPACE
     } presentation;
 } RENDER_WORKSPACE;
 
-typedef char RENDER_WORKSPACE_LAYOUT[(sizeof(RENDER_WORKSPACE) == 1024 &&
-    offsetof(RENDER_WORKSPACE, offset20.pose) == 0x20 &&
-    offsetof(RENDER_WORKSPACE, normalization.val) == 0x40 &&
-    offsetof(RENDER_WORKSPACE, actor_matrices.val) == 0x100 &&
-    offsetof(RENDER_WORKSPACE, ball_vertices.val) == 0x100 &&
-    offsetof(RENDER_WORKSPACE, ball_color.val) == 0x200 &&
-    offsetof(RENDER_WORKSPACE, auxiliary.points) == 0x200 &&
-    offsetof(RENDER_WORKSPACE, pose_build.val) == 0x300 &&
-    offsetof(RENDER_WORKSPACE, sprs.val) == 0x300 &&
-    offsetof(RENDER_WORKSPACE, presentation.val) == 0x380) ? 1 : -1];
+typedef char RENDER_WORKSPACE_LAYOUT[(sizeof(RENDER_WORKSPACE) == 1024 && offsetof(RENDER_WORKSPACE, offset20.pose) == 0x20 && offsetof(RENDER_WORKSPACE, normalization.val) == 0x40 && offsetof(RENDER_WORKSPACE, actor_matrices.val) == 0x100 && offsetof(RENDER_WORKSPACE, ball_vertices.val) == 0x100 && offsetof(RENDER_WORKSPACE, ball_color.val) == 0x200 && offsetof(RENDER_WORKSPACE, auxiliary.points) == 0x200 && offsetof(RENDER_WORKSPACE, pose_build.val) == 0x300 && offsetof(RENDER_WORKSPACE, sprs.val) == 0x300 && offsetof(RENDER_WORKSPACE, presentation.val) == 0x380) ? 1 : -1];
 
 extern RENDER_WORKSPACE render_workspace;
 

@@ -5,17 +5,22 @@
 #include "psx.h"
 #include "actor_resource.h"
 
-enum { TIM_DECOMPRESSED_LIMIT = 33344 };
+enum
+{
+    TIM_DECOMPRESSED_LIMIT = 33344
+};
 
 typedef char TIM_RECT_LAYOUT[(sizeof(PSX_RECT) == 8) ? 1 : -1];
 
-typedef struct TIM_PIXEL_SOURCE {
+typedef struct TIM_PIXEL_SOURCE
+{
     const uint8 *data;
     uint32 size;
     uint32 guest_address;
 } TIM_PIXEL_SOURCE;
 
-typedef struct TIM_RESOURCE_IMAGE {
+typedef struct TIM_RESOURCE_IMAGE
+{
     uint32 mode;
     PSX_RECT *clut_rect;
     TIM_PIXEL_SOURCE pal_src;
@@ -23,7 +28,8 @@ typedef struct TIM_RESOURCE_IMAGE {
     TIM_PIXEL_SOURCE pix_src;
 } TIM_RESOURCE_IMAGE;
 
-typedef enum TIM_RECORD_WORD {
+typedef enum TIM_RECORD_WORD
+{
     TIM_RECORD_MAGIC,
     TIM_RECORD_CLUT_SIZE,
     TIM_RECORD_IMAGE_SIZE

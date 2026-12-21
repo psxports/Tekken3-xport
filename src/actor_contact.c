@@ -6,20 +6,19 @@
 
 ACTOR_CONTACT_STATE actor_contact_state;
 
-const uint32 actor_contact_hit_bones[14] = { 17, 14, 10, 6, 16, 13, 9, 5, 2, 8, 4, 0, 15, 12 };
+const uint32 actor_contact_hit_bones[14] = {17, 14, 10, 6, 16, 13, 9, 5, 2, 8, 4, 0, 15, 12};
 
-static const uint32 actor_contact_body_bones[8] = { 2, 9, 5, 0, 16, 13, 17, 14 };
+static const uint32 actor_contact_body_bones[8] = {2, 9, 5, 0, 16, 13, 17, 14};
 
-typedef char CONTACT_OFFSET_VECTOR_LAYOUT[(sizeof(SVECTOR) == 8 && offsetof(SVECTOR, vx) == 0 &&
-    offsetof(SVECTOR, vy) == 2 && offsetof(SVECTOR, vz) == 4 && offsetof(SVECTOR, pad) == 6) ? 1 : -1];
+typedef char CONTACT_OFFSET_VECTOR_LAYOUT[(sizeof(SVECTOR) == 8 && offsetof(SVECTOR, vx) == 0 && offsetof(SVECTOR, vy) == 2 && offsetof(SVECTOR, vz) == 4 && offsetof(SVECTOR, pad) == 6) ? 1 : -1];
 
 static const SVECTOR actor_contact_probe_offsets[6] = {
-    {100, -720, 0, 0},
-    {100, -360, 0, 0},
-    {100, -500, 0, 0},
-    {800, 0, 600, 0},
-    {200, 900, 0, 0},
-    {400, 0, 100, 0},
+    {100, -720, 0,   0},
+    {100, -360, 0,   0},
+    {100, -500, 0,   0},
+    {800, 0,    600, 0},
+    {200, 900,  0,   0},
+    {400, 0,    100, 0},
 };
 
 static const uint16 actor_contact_body_radius_profiles[3][8] = {
@@ -143,11 +142,13 @@ static uint32 actor_contact_compute_displacement(const ACTOR_IDENTITY *first, co
     second_sample = &actor_contact_state.sample[second_reference];
     for (row = 0; row < 8; ++row)
         snapshot[row] = actor_contact_state.body[second_reference][row];
-    for (shape_idx = 0; shape_idx < 8; ++shape_idx) {
+    for (shape_idx = 0; shape_idx < 8; ++shape_idx)
+    {
         const ACTOR_CONTACT_SPHERE *own = &actor_contact_state.body[first_reference][shape_idx];
         if (!(sint16)own->radius)
             continue;
-        for (pair = 0; pair < 8; ++pair) {
+        for (pair = 0; pair < 8; ++pair)
+        {
             const ACTOR_CONTACT_SPHERE *other = &snapshot[pair];
             uint32 other_y, own_y, other_z, own_z, own_radius, own_x;
             if (!(sint16)other->radius)
@@ -162,9 +163,7 @@ static uint32 actor_contact_compute_displacement(const ACTOR_IDENTITY *first, co
             x = (sint32)(sint16)((uint16)other->pos.x - own_x);
             y = (sint32)(sint16)(other_y - own_y);
             z = (sint32)(sint16)(other_z - own_z);
-            if ((sint32)((sint32)x < 0 ? 0 - x : x) >= (sint32)(uint16)radius ||
-                (sint32)((sint32)y < 0 ? 0 - y : y) >= (sint32)(uint16)radius ||
-                (sint32)((sint32)z < 0 ? 0 - z : z) >= (sint32)(uint16)radius)
+            if ((sint32)((sint32)x < 0 ? 0 - x : x) >= (sint32)(uint16)radius || (sint32)((sint32)y < 0 ? 0 - y : y) >= (sint32)(uint16)radius || (sint32)((sint32)z < 0 ? 0 - z : z) >= (sint32)(uint16)radius)
                 continue;
             distance = geometry_gte_sq_root(x * x + y * y + z * z);
             candidate = radius - distance;
@@ -174,15 +173,18 @@ static uint32 actor_contact_compute_displacement(const ACTOR_IDENTITY *first, co
     }
     first_animation = motion_playback_first->animation;
     second_animation = motion_playback_second->animation;
-    if (animation_record_field(actor_motion_animation_rec(&first_animation), attack_first_frame) && animation_record_field(actor_motion_animation_rec(&second_animation), attack_first_frame)) {
+    if (animation_record_field(actor_motion_animation_rec(&first_animation), attack_first_frame) && animation_record_field(actor_motion_animation_rec(&second_animation), attack_first_frame))
+    {
         uint32 close_y = (sint16)penetration > 0;
-        if (!close_y) {
+        if (!close_y)
+        {
             y = first_origin[1];
             z = second_origin[1];
             difference = y - z;
             close_y = (sint32)((sint32)difference < 0 ? z - y : difference) < 300;
         }
-        if (close_y) {
+        if (close_y)
+        {
             sint32 angle = (sint16)transform_first->angle[1];
             uint32 delta_x = transform_second->pos[0];
             uint32 own_x = transform_first->pos[0];
@@ -205,9 +207,8 @@ static uint32 actor_contact_compute_displacement(const ACTOR_IDENTITY *first, co
             second_point_z = second_origin[2] + (uint32)((sint32)s / 4096);
             x = second_point_x - first_point_x;
             z = second_point_z - first_point_z;
-            if ((sint32)((sint32)x < 0 ? 0 - x : x) < 500 &&
-                (sint32)((sint32)z < 0 ? 0 - z : z) < 500 &&
-                (sint32)(delta_x * x + delta_z * z) < 0) {
+            if ((sint32)((sint32)x < 0 ? 0 - x : x) < 500 && (sint32)((sint32)z < 0 ? 0 - z : z) < 500 && (sint32)(delta_x * x + delta_z * z) < 0)
+            {
                 crossing = 1;
                 if ((sint16)penetration < 400)
                     penetration = 400;
@@ -306,7 +307,8 @@ uint32 actor_contact_resolve_pair(const ACTOR_IDENTITY *first, const ACTOR_IDENT
     val = actor_contact_pair(first_side, second_side)->distance;
     if (val >= 3001)
         return 0;
-    if (combat_first->body_locked) {
+    if (combat_first->body_locked)
+    {
         val = combat_second->body_locked;
         if (val)
             return val;
@@ -320,7 +322,8 @@ uint32 actor_contact_resolve_pair(const ACTOR_IDENTITY *first, const ACTOR_IDENT
     if (!combat_first->active || !combat_second->active)
         return 0;
     actor_contact_query_displacement(first, second);
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         actor = row ? second : first;
         delta = &actor_contact_state.displacement[(uint32)(actor - actor_identity)];
         other = row ? first : second;
@@ -329,12 +332,16 @@ uint32 actor_contact_resolve_pair(const ACTOR_IDENTITY *first, const ACTOR_IDENT
         actor_combat[(uint32)(actor - actor_identity)].body_contact = (uint8)1;
         val = (uint32)(other - actor_identity);
         actor_combat[(uint32)(actor - actor_identity)].contact_actor[val] = 1;
-        if (match_control.session.mode == 8 && (sint32)round_state.flagged_actor_count >= 2) {
-            if (actor_combat[(uint32)(actor - actor_identity)].body_locked) {
+        if (match_control.session.mode == 8 && (sint32)round_state.flagged_actor_count >= 2)
+        {
+            if (actor_combat[(uint32)(actor - actor_identity)].body_locked)
+            {
                 delta->z = (0);
                 delta->y = (0);
                 delta->x = (0);
-            } else {
+            }
+            else
+            {
                 dx = delta->x;
                 dz = delta->z;
                 delta->x = (dx << 1);
@@ -382,47 +389,68 @@ uint32 actor_contact_update_body_radii(const ACTOR_IDENTITY *actor)
     flags = animation_record_field(animation, contact_shape_flags);
     radii = actor_contact_body_radius_profiles[actor_contact_radius_profile_keys[character][0]];
     mode = flags & 15;
-    if (!mode) {
-        if (!(flags & 0x1000)) {
+    if (!mode)
+    {
+        if (!(flags & 0x1000))
+        {
             active = 1;
-        } else {
+        }
+        else
+        {
             start = animation_record_field(animation, attack_first_frame);
-            if (!start) {
+            if (!start)
+            {
                 active = 1;
-            } else {
+            }
+            else
+            {
                 frame = (sint16)motion_playback_actor->frame;
                 if ((sint32)start - 8 < frame)
                     active = frame < animation_record_field(animation, attack_last_frame);
             }
         }
-        for (row = 0; row < 8; ++row) {
+        for (row = 0; row < 8; ++row)
+        {
             if (active && ((((sint16)flags) >> (row + 4)) & 1))
                 val = 0;
             else
                 val = radii[row];
             body[row].radius = (uint16)val;
         }
-    } else if (mode == 2 || mode == 4) {
+    }
+    else if (mode == 2 || mode == 4)
+    {
         for (row = 8; row; --row)
             body[row - 1].radius = (uint16)(mode == 2);
-    } else {
-        for (row = 0; row < 8; ++row) {
-            if (mode == 1 || mode == 5) {
-                if (!row || row == 3) {
+    }
+    else
+    {
+        for (row = 0; row < 8; ++row)
+        {
+            if (mode == 1 || mode == 5)
+            {
+                if (!row || row == 3)
+                {
                     val = radii[row];
                     if (mode == 5)
                         val = ((sint16)val >> 1);
-                } else {
+                }
+                else
+                {
                     val = 1;
                 }
-            } else if (mode == 6) {
+            }
+            else if (mode == 6)
+            {
                 if (!row)
                     val = radii[0] + 60;
                 else if (row >= 4)
                     val = 1;
                 else
                     val = radii[row];
-            } else {
+            }
+            else
+            {
                 val = radii[row];
                 if (mode == 3)
                     val = ((sint16)val >> 1);
@@ -432,15 +460,21 @@ uint32 actor_contact_update_body_radii(const ACTOR_IDENTITY *actor)
             body[row].radius = (uint16)val;
         }
     }
-    for (row = 0; row < 8; ++row) {
+    for (row = 0; row < 8; ++row)
+    {
         animation = actor_motion_animation_rec(&motion_playback_actor->animation);
-        if (animation_record_field(animation, attack_first_frame)) {
+        if (animation_record_field(animation, attack_first_frame))
+        {
             if (row - 1 < 2)
                 body[row].radius = 0;
-        } else if (combat_actor->airborne && motion_control_actor->reaction_active) {
+        }
+        else if (combat_actor->airborne && motion_control_actor->reaction_active)
+        {
             if (row - 6 < 2)
                 body[row].radius = 0;
-        } else {
+        }
+        else
+        {
             animation = actor_motion_animation_rec(&motion_playback_actor->animation);
             val = animation_record_field(animation, flags);
             if ((val & 0x20000) && (row - 6 < 2 || row == 4 || row == 5))
@@ -452,8 +486,7 @@ uint32 actor_contact_update_body_radii(const ACTOR_IDENTITY *actor)
 
 static void actor_contact_decode_packed_point(const uint8 *bytes, ACTOR_CONTACT_VECTOR *dst)
 {
-    uint32 packed = (uint32)bytes[0] | (uint32)bytes[1] << 8 |
-        (uint32)bytes[2] << 16 | (uint32)bytes[3] << 24;
+    uint32 packed = (uint32)bytes[0] | (uint32)bytes[1] << 8 | (uint32)bytes[2] << 16 | (uint32)bytes[3] << 24;
     uint32 tail = (uint32)bytes[3] | (uint32)bytes[4] << 8;
 
     dst->x = (sint32)(packed & 0x1FFF) - 4096;
@@ -503,7 +536,8 @@ static uint32 actor_contact_transform_point(ACTOR_CONTACT_VECTOR *output, const 
     dz = delta->v[2];
     enabled = actor_contact_state.transform.turn;
     y = origin->v[1];
-    if (enabled) {
+    if (enabled)
+    {
         pivot_x = actor_contact_state.transform.pivot.x;
         c = actor_contact_state.transform.pivot_cosine;
         offset_x = pivot_x - x;
@@ -566,8 +600,10 @@ static void actor_contact_update_segs(const ACTOR_IDENTITY *actor)
     other = (sint16)transform_actor->angle[1];
     angle = (val - other);
     actor_contact_state.transform.turn = ((uint32)angle);
-    if (angle) {
-        for (row = 0; row < 3; ++row) {
+    if (angle)
+    {
+        for (row = 0; row < 3; ++row)
+        {
             val = actor_pose_root[(uint32)(actor - actor_identity)].word[5 + row];
             actor_contact_state.transform.pivot.v[row] = val;
         }
@@ -597,10 +633,13 @@ static void actor_contact_update_segs(const ACTOR_IDENTITY *actor)
     offset = 0;
     if (selector == 1)
         offset = (header & 0x7FFF) >> 4;
-    else if (selector == 2) {
+    else if (selector == 2)
+    {
         if (header & 0x8000)
             offset = (header & 0x7FFE) >> 3;
-    } else if (selector) {
+    }
+    else if (selector)
+    {
         return;
     }
     animation = actor_motion_animation_rec(&motion_playback_actor->animation);
@@ -611,15 +650,37 @@ static void actor_contact_update_segs(const ACTOR_IDENTITY *actor)
     if (mode >= 15)
         return;
     cursor = sequence + offset + 6;
-    switch (mode) {
-    case 0: cursor += frame * 10; break;
-    case 1: cursor += frame * 5 + 5; break;
-    case 2: cursor += frame * 10 + 10; break;
-    case 3: case 4: cursor += frame * 15 + 5; break;
-    case 5: cursor += frame * 20; break;
-    case 6: case 7: case 9: cursor += frame * 10 + 5; break;
-    case 10: case 12: case 13: case 14: cursor += frame * 15; break;
-    default: return;
+    switch (mode)
+    {
+        case 0:
+            cursor += frame * 10;
+            break;
+        case 1:
+            cursor += frame * 5 + 5;
+            break;
+        case 2:
+            cursor += frame * 10 + 10;
+            break;
+        case 3:
+        case 4:
+            cursor += frame * 15 + 5;
+            break;
+        case 5:
+            cursor += frame * 20;
+            break;
+        case 6:
+        case 7:
+        case 9:
+            cursor += frame * 10 + 5;
+            break;
+        case 10:
+        case 12:
+        case 13:
+        case 14:
+            cursor += frame * 15;
+            break;
+        default:
+            return;
     }
     origin.v[0] = (transform_actor->pos[0]);
     origin.v[1] = (transform_actor->pos[1]);
@@ -627,99 +688,120 @@ static void actor_contact_update_segs(const ACTOR_IDENTITY *actor)
     prev_origin.v[0] = ((uint32)actor_contact_state.prev_origin[side].v[0]);
     prev_origin.v[1] = ((uint32)actor_contact_state.prev_origin[side].v[1]);
     prev_origin.v[2] = ((uint32)actor_contact_state.prev_origin[side].v[2]);
-    if (mode == 1 || mode == 2 || mode == 4 || mode == 6 || mode == 7) {
-        if (!frame) {
+    if (mode == 1 || mode == 2 || mode == 4 || mode == 6 || mode == 7)
+    {
+        if (!frame)
+        {
             actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor - (mode == 2 ? 10 : 5)), &first_delta);
             actor_contact_transform_point(&first->p[0], &first_delta, &prev_origin);
-        } else {
-            for (row = 0; row < 3; ++row) {
+        }
+        else
+        {
+            for (row = 0; row < 3; ++row)
+            {
                 val = actor_contact_state.prev_end[side][0].v[row];
                 first->p[0].v[row] = val;
             }
         }
         cursor = actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
-    } else {
+    }
+    else
+    {
         cursor = actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
         actor_contact_transform_point(&first->p[0], &first_delta, &origin);
         cursor = actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
     }
     actor_contact_transform_point(&first->p[1], &second_delta, &origin);
-    switch (mode) {
-    case 2: case 3:
-        if (!frame) {
-            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor - (mode == 2 ? 10 : 15)), &first_delta);
-            actor_contact_transform_point(&second->p[0], &first_delta, &prev_origin);
-        } else {
-            for (row = 0; row < 3; ++row) {
-                val = actor_contact_state.prev_end[side][1].v[row];
-                second->p[0].v[row] = val;
+    switch (mode)
+    {
+        case 2:
+        case 3:
+            if (!frame)
+            {
+                actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor - (mode == 2 ? 10 : 15)), &first_delta);
+                actor_contact_transform_point(&second->p[0], &first_delta, &prev_origin);
             }
-        }
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
-        actor_contact_transform_point(&second->p[1], &second_delta, &origin);
-        return;
-    case 4: case 5:
-        cursor = actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
-        actor_contact_transform_point(&second->p[0], &first_delta, &origin);
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
-        actor_contact_transform_point(&second->p[1], &second_delta, &origin);
-        return;
-    case 6: case 10:
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
-        actor_contact_transform_point(&second->p[0], &first_delta, &origin);
-        x = first->p[1].v[0];
-        y = first->p[1].v[1];
-        z = first->p[1].v[2];
-        second->p[1].v[0] = (x);
-        second->p[1].v[1] = (y);
-        second->p[1].v[2] = (z);
-        return;
-    case 7: case 11:
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
-        x = first->p[1].v[0];
-        y = first->p[1].v[1];
-        z = first->p[1].v[2];
-        second->p[0].v[0] = (x);
-        second->p[0].v[1] = (y);
-        second->p[0].v[2] = (z);
-        actor_contact_transform_point(&second->p[1], &second_delta, &origin);
-        return;
-    case 9:
-        if (!frame) {
-            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor - 5), &first_delta);
-            actor_contact_transform_point(&second->p[0], &first_delta, &prev_origin);
-        } else {
-            for (row = 0; row < 3; ++row) {
-                val = actor_contact_state.prev_end[side][1].v[row];
-                second->p[0].v[row] = val;
+            else
+            {
+                for (row = 0; row < 3; ++row)
+                {
+                    val = actor_contact_state.prev_end[side][1].v[row];
+                    second->p[0].v[row] = val;
+                }
             }
-        }
-        break;
-    case 12:
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
-        actor_contact_transform_point(&second->p[0], &first_delta, &origin);
-        break;
-    case 13:
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
-        x = first->p[0].v[0];
-        y = first->p[0].v[1];
-        z = first->p[0].v[2];
-        second->p[0].v[0] = (x);
-        second->p[0].v[1] = (y);
-        second->p[0].v[2] = (z);
-        actor_contact_transform_point(&second->p[1], &second_delta, &origin);
-        return;
-    case 14:
-        actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
-        actor_contact_transform_point(&second->p[1], &second_delta, &origin);
-        x = second->p[1].v[0];
-        y = second->p[1].v[1];
-        z = second->p[1].v[2];
-        second->p[0].v[0] = (x);
-        second->p[0].v[1] = (y);
-        second->p[0].v[2] = (z);
-        return;
-    default: return;
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
+            actor_contact_transform_point(&second->p[1], &second_delta, &origin);
+            return;
+        case 4:
+        case 5:
+            cursor = actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
+            actor_contact_transform_point(&second->p[0], &first_delta, &origin);
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
+            actor_contact_transform_point(&second->p[1], &second_delta, &origin);
+            return;
+        case 6:
+        case 10:
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
+            actor_contact_transform_point(&second->p[0], &first_delta, &origin);
+            x = first->p[1].v[0];
+            y = first->p[1].v[1];
+            z = first->p[1].v[2];
+            second->p[1].v[0] = (x);
+            second->p[1].v[1] = (y);
+            second->p[1].v[2] = (z);
+            return;
+        case 7:
+        case 11:
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
+            x = first->p[1].v[0];
+            y = first->p[1].v[1];
+            z = first->p[1].v[2];
+            second->p[0].v[0] = (x);
+            second->p[0].v[1] = (y);
+            second->p[0].v[2] = (z);
+            actor_contact_transform_point(&second->p[1], &second_delta, &origin);
+            return;
+        case 9:
+            if (!frame)
+            {
+                actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor - 5), &first_delta);
+                actor_contact_transform_point(&second->p[0], &first_delta, &prev_origin);
+            }
+            else
+            {
+                for (row = 0; row < 3; ++row)
+                {
+                    val = actor_contact_state.prev_end[side][1].v[row];
+                    second->p[0].v[row] = val;
+                }
+            }
+            break;
+        case 12:
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &first_delta);
+            actor_contact_transform_point(&second->p[0], &first_delta, &origin);
+            break;
+        case 13:
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
+            x = first->p[0].v[0];
+            y = first->p[0].v[1];
+            z = first->p[0].v[2];
+            second->p[0].v[0] = (x);
+            second->p[0].v[1] = (y);
+            second->p[0].v[2] = (z);
+            actor_contact_transform_point(&second->p[1], &second_delta, &origin);
+            return;
+        case 14:
+            actor_contact_decode_point(animation_resource_payload_input(&script_src, cursor), &second_delta);
+            actor_contact_transform_point(&second->p[1], &second_delta, &origin);
+            x = second->p[1].v[0];
+            y = second->p[1].v[1];
+            z = second->p[1].v[2];
+            second->p[0].v[0] = (x);
+            second->p[0].v[1] = (y);
+            second->p[0].v[2] = (z);
+            return;
+        default:
+            return;
     }
     x = first->p[0].v[0];
     y = first->p[0].v[1];
@@ -796,22 +878,29 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
     ACTOR_CONTACT_HIT_SPHERE *hit = actor_contact_state.hit[actor_id];
     animation = actor_motion_animation_rec(&motion_playback_actor->animation);
     frame = (sint16)motion_playback_actor->frame;
-    if (frame >= animation_record_field(animation, attack_first_frame) && frame <= animation_record_field(animation, attack_last_frame)) {
+    if (frame >= animation_record_field(animation, attack_first_frame) && frame <= animation_record_field(animation, attack_last_frame))
+    {
         actor_contact_update_segs(actor);
-    } else {
-        for (row = 0; row < 6; ++row) {
+    }
+    else
+    {
+        for (row = 0; row < 6; ++row)
+        {
             vectors[row] = actor_contact_probe_offsets[row];
         }
         type = (sint16)identity_actor->motion_character;
-        if (type == 4) {
-            for (row = 0; row < 2; ++row) {
+        if (type == 4)
+        {
+            for (row = 0; row < 2; ++row)
+            {
                 matrix = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[10].world;
                 output = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[row ? 19 : 18].world.word[5];
                 ApplyMatrix(&matrix->sdk, &vectors[row + 0], &t);
                 output[0] = t.vx;
                 output[1] = t.vy;
                 output[2] = t.vz;
-                for (axis = 0; axis < 3; ++axis) {
+                for (axis = 0; axis < 3; ++axis)
+                {
                     translation = matrix->word[5 + axis];
                     val = output[axis];
                     output[axis] = val + translation;
@@ -819,16 +908,20 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
             }
             type = (sint16)identity_actor->motion_character;
         }
-        if (type == 14) {
-            if ((sint16)identity_actor->character == 20) {
-                for (row = 0; row < 2; ++row) {
+        if (type == 14)
+        {
+            if ((sint16)identity_actor->character == 20)
+            {
+                for (row = 0; row < 2; ++row)
+                {
                     matrix = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[row ? 2 : 11].world;
                     output = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[row ? 23 : 22].world.word[5];
                     ApplyMatrix(&matrix->sdk, &vectors[row + 2], &t);
                     output[0] = t.vx;
                     output[1] = t.vy;
                     output[2] = t.vz;
-                    for (axis = 0; axis < 3; ++axis) {
+                    for (axis = 0; axis < 3; ++axis)
+                    {
                         translation = matrix->word[5 + axis];
                         val = output[axis];
                         output[axis] = val + translation;
@@ -837,15 +930,18 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
             }
             type = (sint16)identity_actor->motion_character;
         }
-        if (type == 19) {
-            for (row = 0; row < 2; ++row) {
+        if (type == 19)
+        {
+            for (row = 0; row < 2; ++row)
+            {
                 matrix = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[row ? 2 : 11].world;
                 output = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[row ? 23 : 21].world.word[5];
                 ApplyMatrix(&matrix->sdk, &vectors[row + 4], &t);
                 output[0] = t.vx;
                 output[1] = t.vy;
                 output[2] = t.vz;
-                for (axis = 0; axis < 3; ++axis) {
+                for (axis = 0; axis < 3; ++axis)
+                {
                     translation = matrix->word[5 + axis];
                     val = output[axis];
                     output[axis] = val + translation;
@@ -857,15 +953,18 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
         count = motion_control_actor->active_seg_count;
         sequence = animation_record_field(animation, special_script);
         script_header = actor_motion_script_view(animation_resource_payload_input(&script_src, sequence), 4);
-        if (count) {
+        if (count)
+        {
             row = 0;
-            do {
+            do
+            {
                 ACTOR_CONTACT_SEGMENT *dst = &actor_contact_state.seg[actor_id][row];
                 XASSERT(script_header != NULL);
                 bone = script_header[row * 2];
                 if (bone == 19 && (sint16)identity_actor->character == 14)
                     bone = 6;
-                if (bone < 24) {
+                if (bone < 24)
+                {
                     src = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].world.word[5];
                     val = src[0];
                     dst->p[1].v[0] = val;
@@ -875,10 +974,12 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
                     dst->p[1].v[2] = val;
                 }
                 bone = script_header[row * 2 + 1];
-                if (bone) {
+                if (bone)
+                {
                     if (bone == 19 && (sint16)identity_actor->character == 14)
                         bone = 6;
-                    if (bone < 24) {
+                    if (bone < 24)
+                    {
                         src = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].world.word[5];
                         val = src[0];
                         dst->p[0].v[0] = val;
@@ -894,7 +995,8 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
             } while (row < count);
         }
     }
-    for (row = 0; row < 14; ++row) {
+    for (row = 0; row < 14; ++row)
+    {
         bone = actor_contact_hit_bones[row];
         src = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].world.word[5];
         ACTOR_CONTACT_HIT_SPHERE *sphere = &hit[row];
@@ -904,16 +1006,19 @@ uint32 actor_contact_update_geometry(const ACTOR_IDENTITY *actor)
         sphere->pos.y = val;
         val = src[2];
         sphere->pos.z = val;
-        if (row == 8) {
+        if (row == 8)
+        {
             val = sphere->pos.y;
             sphere->pos.y = (val - 120);
         }
-        if (row == 11) {
+        if (row == 11)
+        {
             val = sphere->pos.y;
             sphere->pos.y = (val - 60);
         }
     }
-    for (row = 0; row < 8; ++row) {
+    for (row = 0; row < 8; ++row)
+    {
         bone = actor_contact_body_bones[row];
         src = &actor_pose_hierarchy[(uint32)(actor - actor_identity)].node[bone].world.word[5];
         ACTOR_CONTACT_SPHERE *sphere = &body[row];
@@ -938,7 +1043,8 @@ static uint32 actor_contact_seg_intersects(const ACTOR_CONTACT_SEGMENT *seg, con
     uint32 order[3] = {0, 8, 4};
     uint32 axis, offset, first, last, difference, extent, center, radius, point, x0, z0, x1, z1, dx, dy, dz, y0, y1, lower, upper, ratio, numerator, product_x, product_z, endpoint, pass, clip, val, norm, proj, relative_x, relative_z, sphere_x, sphere_z, distance;
     FUNCTION_MARKER(0x8004770C, "SLUS_004.02");
-    for (axis = 0; axis < 3; ++axis) {
+    for (axis = 0; axis < 3; ++axis)
+    {
         offset = order[axis];
         last = seg->p[1].v[offset >> 2];
         first = seg->p[0].v[offset >> 2];
@@ -973,30 +1079,38 @@ static uint32 actor_contact_seg_intersects(const ACTOR_CONTACT_SEGMENT *seg, con
     y0 = seg->p[0].v[1];
     y1 = seg->p[1].v[1];
     dz -= val;
-    if (y0 != y1) {
+    if (y0 != y1)
+    {
         radius = sphere->radius;
         point = sphere->pos.y;
         lower = point - radius;
         upper = point + radius;
-        for (pass = 0; pass < 2; ++pass) {
-            if (!pass) {
+        for (pass = 0; pass < 2; ++pass)
+        {
+            if (!pass)
+            {
                 clip = (sint32)upper < (sint32)((sint32)y1 < (sint32)y0 ? y0 : y1);
                 numerator = (upper - y0) << 12;
                 endpoint = (sint32)y1 < (sint32)y0 ? 0 : 1;
-            } else if ((sint32)y1 < (sint32)y0) {
+            }
+            else if ((sint32)y1 < (sint32)y0)
+            {
                 val = seg->p[1].v[1];
                 clip = (sint32)val < (sint32)lower;
                 if (clip)
                     y0 = seg->p[0].v[1];
                 numerator = (lower - y0) << 12;
                 endpoint = 1;
-            } else {
+            }
+            else
+            {
                 val = seg->p[0].v[1];
                 clip = (sint32)val < (sint32)lower;
                 numerator = (lower - val) << 12;
                 endpoint = 0;
             }
-            if (clip) {
+            if (clip)
+            {
                 ratio = ((sint64)(sint32)numerator / (sint64)(sint32)dy);
                 product_x = ratio * dx;
                 product_z = ratio * dz;
@@ -1004,10 +1118,13 @@ static uint32 actor_contact_seg_intersects(const ACTOR_CONTACT_SEGMENT *seg, con
                 first += (uint32)((sint32)product_x / 4096);
                 last = seg->p[0].v[2];
                 last += (uint32)((sint32)product_z / 4096);
-                if (!endpoint) {
+                if (!endpoint)
+                {
                     x0 = first;
                     z0 = last;
-                } else {
+                }
+                else
+                {
                     x1 = first;
                     z1 = last;
                 }
@@ -1022,13 +1139,18 @@ static uint32 actor_contact_seg_intersects(const ACTOR_CONTACT_SEGMENT *seg, con
     relative_z = z0 - sphere_z;
     norm = dx * dx + dz * dz;
     proj = 0 - (dx * relative_x + dz * relative_z);
-    if (!norm || (sint32)proj < 0) {
+    if (!norm || (sint32)proj < 0)
+    {
         distance = relative_x * relative_x + relative_z * relative_z;
-    } else if ((sint32)norm < (sint32)proj) {
+    }
+    else if ((sint32)norm < (sint32)proj)
+    {
         relative_x = x1 - sphere_x;
         relative_z = z1 - sphere_z;
         distance = relative_x * relative_x + relative_z * relative_z;
-    } else {
+    }
+    else
+    {
         numerator = dx * proj;
         relative_x += (uint32)((sint64)(sint32)numerator / (sint64)(sint32)norm);
         numerator = dz * proj;
@@ -1051,16 +1173,17 @@ static uint32 actor_contact_find_attack_hit(const ACTOR_IDENTITY *actor, const A
     const ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
     animation = actor_motion_animation_rec(&motion_playback_actor->animation);
     model = animation_record_field(animation, special_script);
-    const uint8 *script_header = actor_motion_script_view(
-        animation_resource_payload_input(&motion_playback_actor->animation, model), 1);
+    const uint8 *script_header = actor_motion_script_view(animation_resource_payload_input(&motion_playback_actor->animation, model), 1);
     XASSERT(script_header != NULL);
-    if (script_header[0] < 24) {
+    if (script_header[0] < 24)
+    {
         count = combat_actor->attack_seg_count;
         seg = actor_contact_state.seg[(uint32)(actor - actor_identity)];
         if (count >= 5)
             count = 4;
     }
-    else {
+    else
+    {
         uint32 side = (uint32)(actor - actor_identity);
         if (!side)
             count = effect_control.seg_count[EFFECT_SIDE_PRIMARY];
@@ -1068,14 +1191,17 @@ static uint32 actor_contact_find_attack_hit(const ACTOR_IDENTITY *actor, const A
             count = effect_control.seg_count[EFFECT_SIDE_SECONDARY];
         seg = effects_get_segs(side != 0, 0);
     }
-    for (part = 0; (sint32)part < (sint32)count; ++part) {
+    for (part = 0; (sint32)part < (sint32)count; ++part)
+    {
         const ACTOR_CONTACT_HIT_SPHERE *sphere;
         uint32 idx;
         if ((sint16)combat_opponent->hit_pause_ticks)
             return 0;
         sphere = actor_contact_state.hit[(uint32)(opponent - actor_identity)];
-        for (idx = 0; idx < 14; ++idx) {
-            if (actor_contact_seg_intersects(seg, sphere)) {
+        for (idx = 0; idx < 14; ++idx)
+        {
+            if (actor_contact_seg_intersects(seg, sphere))
+            {
                 uint32 val;
                 uint32 start;
                 output->part = (uint16)idx;
@@ -1120,7 +1246,8 @@ uint32 actor_contact_init_hit_radii(const ACTOR_IDENTITY *object)
     ACTOR_CONTACT_HIT_SPHERE *hit = actor_contact_state.hit[(uint32)(object - actor_identity)];
     character = (sint16)object->character;
     radii = actor_contact_hit_radius_profiles[actor_contact_radius_profile_keys[character][1]];
-    for (idx = 0; idx < 14; ++idx) {
+    for (idx = 0; idx < 14; ++idx)
+    {
         sint32 val = radii[idx];
         hit[idx].radius = (sint16)val;
         hit[idx].radius_sq = (val * val);
@@ -1193,24 +1320,28 @@ uint32 actor_contact_test_sphere(const ACTOR_IDENTITY *first_actor, const ACTOR_
     uint32 start;
 
     FUNCTION_MARKER(0x80047D98, "SLUS_004.02");
-    for (pass = 0; pass < 2; ++pass) {
+    for (pass = 0; pass < 2; ++pass)
+    {
         animation = actor_motion_animation_rec(&actor_motion.playback[(uint32)(actor - actor_identity)].animation);
         model = animation_record_field(animation, special_script);
-        const uint8 *script_header = actor_motion_script_view(
-            animation_resource_payload_input(&actor_motion.playback[(uint32)(actor - actor_identity)].animation, model), 1);
+        const uint8 *script_header = actor_motion_script_view(animation_resource_payload_input(&actor_motion.playback[(uint32)(actor - actor_identity)].animation, model), 1);
         XASSERT(script_header != NULL);
-        if (script_header[0] < 24) {
+        if (script_header[0] < 24)
+        {
             count = actor_combat[(uint32)(actor - actor_identity)].attack_seg_count;
             seg = actor_contact_state.seg[(uint32)(actor - actor_identity)];
             if (count >= 5)
                 count = 4;
-        } else {
+        }
+        else
+        {
             side = (uint32)(actor - actor_identity);
             mask |= 8;
             count = (side ? effect_control.seg_count[EFFECT_SIDE_SECONDARY] : effect_control.seg_count[EFFECT_SIDE_PRIMARY]);
             seg = effects_get_segs(side != 0, 0);
         }
-        for (part = 0; (sint32)part < (sint32)count; ++part, ++seg) {
+        for (part = 0; (sint32)part < (sint32)count; ++part, ++seg)
+        {
             if (!actor_contact_seg_intersects(seg, sphere))
                 continue;
             end = seg->p[1].v[0];
@@ -1277,7 +1408,8 @@ void actor_contact_select_segs(const ACTOR_IDENTITY *object)
     const ACTOR_IDENTITY *identity_object = object;
     state = identity_object->character;
     idx = (uint32)(object - actor_identity);
-    if (state - 14 < 2) {
+    if (state - 14 < 2)
+    {
         actor_contact_state.seg_selector[idx] = 1;
         return;
     }
@@ -1319,7 +1451,8 @@ uint32 actor_contact_reset_results(const ACTOR_IDENTITY *object)
     combat_object->contact_pending = (uint8)0;
     combat_object->hit_freeze_frames = (uint16)0;
     combat_object->received_special_hit = (uint8)0;
-    for (idx = 0; idx < 2; ++idx) {
+    for (idx = 0; idx < 2; ++idx)
+    {
         ACTOR_HIT_RESULT *dst = &actor_contact_state.result[(uint32)(object - actor_identity)][idx];
         uint32 offset;
         dst->base_damage = (uint16)0;
@@ -1344,7 +1477,8 @@ uint32 actor_contact_update_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENTIT
     const ACTOR_MOTION_PLAYBACK *motion_playback_actor = &actor_motion.playback[(uint32)(actor - actor_identity)];
     ACTOR_COMBAT_STATE *combat_opponent = &actor_combat[(uint32)(opponent - actor_identity)];
     ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
-    for (row = 0; row < 2; ++row) {
+    for (row = 0; row < 2; ++row)
+    {
         if (!actor_contact_state.result[(uint32)(opponent - actor_identity)][row].flags[ACTOR_HIT_ACTIVE])
             rec = &actor_contact_state.result[(uint32)(opponent - actor_identity)][row];
     }
@@ -1353,7 +1487,8 @@ uint32 actor_contact_update_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENTIT
     side = (uint32)(opponent - actor_identity);
     if (motion_control_actor->attack_seen[side])
         goto animation_end;
-    if (motion_playback_actor->attack_mask == 0x10F && motion_playback_opponent->hit_height == 12) {
+    if (motion_playback_actor->attack_mask == 0x10F && motion_playback_opponent->hit_height == 12)
+    {
         animation = motion_playback_opponent->animation;
         frame = (sint16)motion_playback_opponent->frame;
         if (frame >= animation_record_field(actor_motion_animation_rec(&animation), secondary_kind) && frame <= (sint32)animation_record_field(actor_motion_animation_rec(&animation), airborne_last_frame) - 5)
@@ -1367,19 +1502,24 @@ uint32 actor_contact_update_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENTIT
     attack = motion_playback_actor->attack_mask;
     if (kind == 2)
         attack |= 1;
-    if (combat_actor->special_hit && combat_opponent->ai_enabled && combat_opponent->contact_actor[(uint32)(actor - actor_identity)]) {
-        for (row = 0; row < 3; ++row) {
+    if (combat_actor->special_hit && combat_opponent->ai_enabled && combat_opponent->contact_actor[(uint32)(actor - actor_identity)])
+    {
+        for (row = 0; row < 3; ++row)
+        {
             val = actor_pose_root[(uint32)(opponent - actor_identity)].word[5 + row];
             rec->pos.v[row] = val;
         }
-        for (row = 0; row < 3; ++row) {
+        for (row = 0; row < 3; ++row)
+        {
             val = actor_pose_root[(uint32)(actor - actor_identity)].word[5 + row];
             other = actor_pose_root[(uint32)(opponent - actor_identity)].word[5 + row];
             rec->dir[row] = (uint16)((sint32)(val - other) >> 1);
         }
         hit = 1;
         sound_play_special_contact();
-    } else {
+    }
+    else
+    {
         hit = actor_contact_test_attack(actor, opponent, rec);
     }
     if (!hit)
@@ -1411,7 +1551,8 @@ animation_end:
     animation = motion_playback_actor->animation;
     val = animation_record_field(actor_motion_animation_rec(&animation), attack_last_frame);
     frame = (sint16)motion_playback_actor->frame;
-    if (val == (uint32)frame) {
+    if (val == (uint32)frame)
+    {
         val = motion_control_actor->attack_registered;
         if (!val)
             combat_actor->attack_missed = (uint8)1;
@@ -1436,13 +1577,15 @@ uint32 actor_contact_classify_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENT
     ACTOR_MOTION_PLAYBACK *motion_playback_actor = &actor_motion.playback[(uint32)(actor - actor_identity)];
     const ACTOR_COMBAT_STATE *combat_opponent = &actor_combat[(uint32)(opponent - actor_identity)];
     const ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
-    if (!(sint16)motion_playback_opponent->power) {
+    if (!(sint16)motion_playback_opponent->power)
+    {
         flags->flags[ACTOR_HIT_ZERO_DAMAGE] = (uint8)1;
         return 1;
     }
     animation = actor_motion_animation_rec(&motion_playback_opponent->animation);
     idx = animation_record_field(animation, contact_limit_idx);
-    if (idx) {
+    if (idx)
+    {
         limit = actor_motion_contact_limit((uint16)idx);
         val = actor_contact_state.first_actor_distance;
         if (val < (uint32)limit)
@@ -1450,7 +1593,8 @@ uint32 actor_contact_classify_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENT
     }
     first = motion_playback_actor->guard_mask;
     second = motion_playback_opponent->attack_mask;
-    if ((first & second) && transform_actor->facing[0].mag < 0x4000) {
+    if ((first & second) && transform_actor->facing[0].mag < 0x4000)
+    {
         flags->flags[ACTOR_HIT_GUARD] = (uint8)1;
         val = match_control.guard_damage;
         if (!val)
@@ -1460,7 +1604,8 @@ uint32 actor_contact_classify_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENT
         return val;
     }
     flags->flags[ACTOR_HIT_HIT] = (uint8)1;
-    if ((sint16)motion_playback_actor->power) {
+    if ((sint16)motion_playback_actor->power)
+    {
         animation = actor_motion_animation_rec(&motion_playback_actor->animation);
         frame = (sint16)motion_playback_actor->frame;
         val = animation_record_field(animation, attack_first_frame);
@@ -1473,7 +1618,8 @@ uint32 actor_contact_classify_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENT
     if (active)
         flags->flags[ACTOR_HIT_COUNTER] = (uint8)1;
     val = combat_actor->airborne;
-    if (!val) {
+    if (!val)
+    {
         animation = actor_motion_animation_rec(&motion_playback_actor->animation);
         val = animation_record_field(animation, action_flags) & 0x400;
     }
@@ -1482,7 +1628,7 @@ uint32 actor_contact_classify_hit(const ACTOR_IDENTITY *actor, const ACTOR_IDENT
     return 1;
 }
 
-static const sint16 actor_contact_damage_weights[14] = { 90, 90, 90, 90, 100, 100, 120, 120, 130, 100, 100, 140, 125, 125 };
+static const sint16 actor_contact_damage_weights[14] = {90, 90, 90, 90, 100, 100, 120, 120, 130, 100, 100, 140, 125, 125};
 
 static uint32 actor_contact_scale_part_damage(uint32 damage, uint32 idx)
 {
@@ -1510,21 +1656,29 @@ uint32 actor_contact_compute_damage(const ACTOR_IDENTITY *actor, const ACTOR_IDE
     damage = motion_playback_opponent->power;
     guarded = rec->flags[ACTOR_HIT_GUARD];
     rec->base_damage = ((uint16)damage);
-    if (guarded) {
+    if (guarded)
+    {
         damage = rec->flags[ACTOR_HIT_CHIP] ? (uint32)((sint16)damage / 10 + 2) : 0;
-    } else {
-        if (rec->flags[ACTOR_HIT_SPECIAL]) {
+    }
+    else
+    {
+        if (rec->flags[ACTOR_HIT_SPECIAL])
+        {
             damage += (uint32)((sint16)damage / 2);
-        } else {
+        }
+        else
+        {
             val = (sint16)rec->part;
             damage = actor_contact_scale_part_damage(((sint32)(sint16)damage), val);
         }
-        if (rec->flags[ACTOR_HIT_COUNTER]) {
+        if (rec->flags[ACTOR_HIT_COUNTER])
+        {
             power = (sint16)motion_playback_actor->power;
             if (power < 0)
                 power = -power;
             extra = (3 * (sint16)power) / 10;
-            if (!(sint16)combat_actor->counter_window_ticks && !(sint16)combat_opponent->counter_window_ticks) {
+            if (!(sint16)combat_actor->counter_window_ticks && !(sint16)combat_opponent->counter_window_ticks)
+            {
                 animation = actor_motion_animation_rec(&motion_playback_actor->animation);
                 divisor = animation_record_field(animation, attack_first_frame);
                 if (!divisor || (sint32)divisor < (sint16)motion_playback_actor->frame)
@@ -1540,10 +1694,14 @@ uint32 actor_contact_compute_damage(const ACTOR_IDENTITY *actor, const ACTOR_IDE
             }
             damage = (uint32)extra + (uint32)((12 * (sint16)damage) / 10);
         }
-        if (rec->flags[ACTOR_HIT_AIR]) {
-            if (!(sint16)motion_control_actor->vertical_mode) {
+        if (rec->flags[ACTOR_HIT_AIR])
+        {
+            if (!(sint16)motion_control_actor->vertical_mode)
+            {
                 damage = ((80 * (sint16)damage) / 100);
-            } else {
+            }
+            else
+            {
                 val = (sint32)(sint16)damage;
                 damage = (val + (val >> 31)) >> 1;
             }
@@ -1563,8 +1721,10 @@ const ACTOR_HIT_RESULT *actor_contact_select_result(const ACTOR_IDENTITY *actor)
     recs = actor_contact_state.result[(uint32)(actor - actor_identity)];
     best = &recs[0];
     candidate = &recs[1];
-    for (pass = 0; pass < 2; ++pass) {
-        if (candidate->flags[ACTOR_HIT_ACTIVE]) {
+    for (pass = 0; pass < 2; ++pass)
+    {
+        if (candidate->flags[ACTOR_HIT_ACTIVE])
+        {
             uint32 best_score = 0, candidate_score = 0;
             for (item = 0; item < 7; ++item)
                 if (best->flags[priorities[item]])
@@ -1574,7 +1734,8 @@ const ACTOR_HIT_RESULT *actor_contact_select_result(const ACTOR_IDENTITY *actor)
                     candidate_score += item + 1;
             if (best_score < candidate_score)
                 best = candidate;
-            else if (best_score == candidate_score) {
+            else if (best_score == candidate_score)
+            {
                 sint32 other = (sint16)candidate->damage;
                 sint32 cur = (sint16)best->damage;
                 if (cur < other)
@@ -1610,11 +1771,18 @@ static void actor_contact_spawn_hit_particles(uint32 val, const ACTOR_IDENTITY *
     uint32 sel_slot, character, slot, kind;
     uint16 angles[2];
     EFFECT_BURST_SPAWN burst;
-    union { uint32 words[6]; uint16 halves[12]; } payload;
+
+    union
+    {
+        uint32 words[6];
+        uint16 halves[12];
+    } payload;
+
     FUNCTION_MARKER(0x80076C28, "SLUS_004.02");
     particles_spawn(3, 0, event, 0);
     attack_history_rec_event(3, 0, event);
-    if ((sint32)val >= 21) {
+    if ((sint32)val >= 21)
+    {
         particles_spawn(side, 0, event, 1);
         attack_history_rec_event(side, 0, event);
     }
@@ -1630,7 +1798,8 @@ static void actor_contact_spawn_hit_particles(uint32 val, const ACTOR_IDENTITY *
         return;
     if (character == 28)
         return;
-    if (character == 24 || character == 26) {
+    if (character == 24 || character == 26)
+    {
         effects_spawn_type11((uint32)(actor - actor_identity));
         slot = (uint32)(actor - actor_identity);
         attack_history_rec_event(slot, 0x82, 0);
@@ -1652,12 +1821,15 @@ static void actor_contact_spawn_hit_particles(uint32 val, const ACTOR_IDENTITY *
     burst.pos[2] = payload.words[2];
     burst.angle[0] = angles[0];
     burst.angle[1] = angles[1];
-    if ((sint16)actor_combat[sel_slot].counter_window_ticks) {
+    if ((sint16)actor_combat[sel_slot].counter_window_ticks)
+    {
         effects_spawn_type13(&burst);
         attack_history_rec_event(side, 0x84, payload.words);
         effects_spawn_type12(&burst);
         kind = 0x83;
-    } else {
+    }
+    else
+    {
         effects_spawn_type2(&burst);
         attack_history_rec_event(side, 0x81, payload.words);
         effects_spawn_type1(&burst);
@@ -1673,7 +1845,13 @@ void actor_contact_emit_hit(const ACTOR_IDENTITY *actor, const ACTOR_HIT_RESULT 
     uint32 minimum;
     uint32 side;
     sint32 signed_minimum;
-    union { uint32 words[6]; uint16 halves[12]; } payload;
+
+    union
+    {
+        uint32 words[6];
+        uint16 halves[12];
+    } payload;
+
     FUNCTION_MARKER(0x800448E0, "SLUS_004.02");
     const ACTOR_COMBAT_STATE *combat_actor = &actor_combat[(uint32)(actor - actor_identity)];
     payload.words[0] = event->pos.x;
@@ -1686,12 +1864,14 @@ void actor_contact_emit_hit(const ACTOR_IDENTITY *actor, const ACTOR_HIT_RESULT 
     flag = event->flags[ACTOR_HIT_HIT];
     if (!flag)
         flag = combat_actor->knocked_out;
-    if (flag) {
+    if (flag)
+    {
         signed_minimum = (sint16)event->base_damage;
         minimum = event->base_damage;
         if ((sint16)val < signed_minimum)
             val = minimum;
-        if (match_control.session.mode == 7) {
+        if (match_control.session.mode == 7)
+        {
             side = (uint32)(actor - actor_identity);
             actor_contact_spawn_hit_particles(((sint32)(sint16)val), actor, 1 - side, payload.words);
             return;
@@ -1700,7 +1880,8 @@ void actor_contact_emit_hit(const ACTOR_IDENTITY *actor, const ACTOR_HIT_RESULT 
         actor_contact_spawn_hit_particles(((sint32)(sint16)val), actor, side, payload.words);
         return;
     }
-    if (event->flags[ACTOR_HIT_GUARD]) {
+    if (event->flags[ACTOR_HIT_GUARD])
+    {
         particles_emit_variant(2, payload.words);
         return;
     }

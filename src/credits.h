@@ -3,7 +3,8 @@
 
 #include "xport.h"
 
-enum {
+enum
+{
     CREDITS_RESOURCE_RANK = 301,
     CREDITS_PROGRESS_FILE_OFFSET = 0x5600C,
     CREDITS_PROGRESS_FILE_BYTES = 12

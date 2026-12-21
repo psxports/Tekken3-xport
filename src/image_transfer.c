@@ -1,13 +1,15 @@
 #include "image_transfer.h"
 
-typedef struct {
+typedef struct
+{
     uint16 kind;
     PSX_RECT rect;
     const uint32 *pix;
     uint16 x, y;
 } IMAGE_TRANSFER_COMMAND;
 
-typedef struct {
+typedef struct
+{
     IMAGE_TRANSFER_COMMAND commands[33];
     uint32 count;
 } IMAGE_TRANSFER_QUEUE;
@@ -32,21 +34,25 @@ void image_transfer_submit(void)
     uint32 kind;
     FUNCTION_MARKER(0x800294C8, "SLUS_004.02");
     image_transfers.commands[image_transfers.count].kind = 0;
-    while ((kind = command->kind) != 0) {
-        if (kind == 1) {
+    while ((kind = command->kind) != 0)
+    {
+        if (kind == 1)
+        {
             PSX_RECT *rect = &command->rect;
             const uint32 *pix = command->pix;
             ++command;
             LoadImagePSX(rect, (uint32 *)pix);
         }
-        else if (kind == 2) {
+        else if (kind == 2)
+        {
             PSX_RECT *rect = &command->rect;
             uint32 x = command->x;
             uint32 y = command->y;
             ++command;
             MoveImage(rect, (sint16)(uint16)x, (sint16)(uint16)y);
         }
-        else if (kind == 3) {
+        else if (kind == 3)
+        {
             ClearImage2(&command->rect, 0, 0, 0);
             ++command;
         }

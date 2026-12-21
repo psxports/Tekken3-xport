@@ -22,6 +22,7 @@ typedef struct MATCH_COSTUME_INPUT
 typedef union MATCH_SELECTION_OPTIONS
 {
     uint32 word;
+
     struct
     {
         uint8 skip;
@@ -35,6 +36,7 @@ typedef union MATCH_OPTIONS
 {
     uint32 word[3];
     uint8 byte[12];
+
     struct
     {
         uint8 pause_enabled;
@@ -52,6 +54,7 @@ typedef union MATCH_OPTIONS
 typedef union MATCH_PROGRESS
 {
     uint32 word[5];
+
     struct
     {
         uint32 battle_idx;
@@ -99,6 +102,7 @@ typedef struct MATCH_STAGE_RESULT
 typedef union MATCH_MODE_STORAGE
 {
     uint32 word[34];
+
     struct
     {
         MATCH_RESULT_WORD player[2];
@@ -109,6 +113,7 @@ typedef union MATCH_MODE_STORAGE
         uint32 recent_character[4];
         uint16 defeat_count[22];
     } result;
+
     struct
     {
         uint16 history[16];
@@ -117,6 +122,7 @@ typedef union MATCH_MODE_STORAGE
         uint8 reserved;
         uint16 frequency[22];
     } team;
+
     struct
     {
         uint8 prefix[88];
@@ -124,12 +130,14 @@ typedef union MATCH_MODE_STORAGE
         uint32 reserved;
         uint32 final_round_latch;
     } arcade;
+
     struct
     {
         uint8 prefix[12];
         uint16 frequency[22];
         uint32 last_character;
     } ball;
+
     struct
     {
         uint32 score;
@@ -137,6 +145,7 @@ typedef union MATCH_MODE_STORAGE
         uint8 flags;
         uint8 sel[4];
     } force;
+
     struct
     {
         uint32 prefix[2];

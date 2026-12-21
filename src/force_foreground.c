@@ -193,7 +193,10 @@ uint32 force_draw_foreground(void)
     height = (force_foreground.rows);
     base_y = (uint32)(scr >> 16) - ((uint32)height << 6);
     first_column = ((sint32)offset / 64);
-    const HD_FORCE_FOREGROUND_PACKETS native_packets = {.data = {force_foreground_packets.sprs[buffer], force_foreground_packets.commands[buffer], &force_foreground_packets.mask[buffer], force_foreground_packets.bottom[buffer]}, .bytes = {sizeof(force_foreground_packets.sprs[buffer]), sizeof(force_foreground_packets.commands[buffer]), sizeof(force_foreground_packets.mask[buffer]), sizeof(force_foreground_packets.bottom[buffer])}};
+    const HD_FORCE_FOREGROUND_PACKETS native_packets = {
+        .data = {force_foreground_packets.sprs[buffer],         force_foreground_packets.commands[buffer],         &force_foreground_packets.mask[buffer],        force_foreground_packets.bottom[buffer]        },
+          .bytes = {sizeof(force_foreground_packets.sprs[buffer]), sizeof(force_foreground_packets.commands[buffer]), sizeof(force_foreground_packets.mask[buffer]), sizeof(force_foreground_packets.bottom[buffer])}
+    };
 
     hd_capture_force_foreground(&camera_state.matrix.data, &input, buffer, &native_packets);
     if (force_foreground.stage == 3 || force_script.boss_stage)

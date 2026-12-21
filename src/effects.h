@@ -20,24 +20,77 @@ typedef struct EFFECT_BURST_SPAWN
 
 uint32 effects_init_tex_state(void);
 
-enum { EFFECT_SLOT_COUNT = 80, EFFECT_STORAGE_BYTES = 160 };
+enum
+{
+    EFFECT_SLOT_COUNT = 80,
+    EFFECT_STORAGE_BYTES = 160
+};
 
 typedef struct EFFECT_PARAMETERS
 {
     union
     {
-        struct { uint32 remaining; } cleanup;
-        struct { uint32 age, duration, start_scale, end_scale; } burst;
-        struct { uint32 bone, frame; } attached;
-        struct { uint32 frame; } animation;
-        struct { uint32 age, duration, frame, attached; } projectile;
-        struct { uint32 age, duration, frame; } delayed;
-        struct { uint32 frame, alternate; } spr;
-        struct { uint32 remaining, age, row, bone; } tracked;
-        struct { uint32 variant; uint16 u, v; uint32 frame, mode; } ball;
-        struct { uint32 channel, packed, timer; } sound;
-        struct { uint32 elapsed, idx; } emitter;
-        struct { uint32 frame; } child;
+        struct
+        {
+            uint32 remaining;
+        } cleanup;
+
+        struct
+        {
+            uint32 age, duration, start_scale, end_scale;
+        } burst;
+
+        struct
+        {
+            uint32 bone, frame;
+        } attached;
+
+        struct
+        {
+            uint32 frame;
+        } animation;
+
+        struct
+        {
+            uint32 age, duration, frame, attached;
+        } projectile;
+
+        struct
+        {
+            uint32 age, duration, frame;
+        } delayed;
+
+        struct
+        {
+            uint32 frame, alternate;
+        } spr;
+
+        struct
+        {
+            uint32 remaining, age, row, bone;
+        } tracked;
+
+        struct
+        {
+            uint32 variant;
+            uint16 u, v;
+            uint32 frame, mode;
+        } ball;
+
+        struct
+        {
+            uint32 channel, packed, timer;
+        } sound;
+
+        struct
+        {
+            uint32 elapsed, idx;
+        } emitter;
+
+        struct
+        {
+            uint32 frame;
+        } child;
     };
 } EFFECT_PARAMETERS;
 

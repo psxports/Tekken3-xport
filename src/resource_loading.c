@@ -25,14 +25,12 @@ uint32 resource_load_begin(RESOURCE_LOAD_REGION region, sint32 file)
 {
     ACTOR_RESOURCE_INPUT dst = {0};
     FUNCTION_MARKER(0x800529CC, "SLUS_004.02");
-    dst.address = region == RESOURCE_LOAD_MAIN ? 0x800B0548 :
-        region == RESOURCE_LOAD_OVERLAY ? 0x800B8D58 :
-        region == RESOURCE_LOAD_INTRO_ARCHIVE ? 0x8010BE40 : 0;
+    dst.address = region == RESOURCE_LOAD_MAIN ? 0x800B0548 : region == RESOURCE_LOAD_OVERLAY ? 0x800B8D58 : region == RESOURCE_LOAD_INTRO_ARCHIVE ? 0x8010BE40 : 0;
     if (file < 10)
         resource_loading.cache_flush = 1;
     resource_queue_clear();
-    if ((uint32)file >= 10 &&
-        dst.address >= 0x800B0548u && dst.address < 0x80200000u) {
+    if ((uint32)file >= 10 && dst.address >= 0x800B0548u && dst.address < 0x80200000u)
+    {
         dst.size = 0x80200000u - dst.address;
         ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
         uint8 *resource_bytes = storage.data;
@@ -127,46 +125,49 @@ void resource_transition_update(void)
     idx = resource_loading.idx;
     phase = (sint16)game_flow.phase;
     rec = &resource_loading.recs[idx];
-    switch (phase) {
-    case 0:
-        frame_clock_set_manual(0);
-        game_flow.phase = (uint16)1;
-        return;
-    case 1:
+    switch (phase)
     {
-        RESOURCE_LOAD_REGION region = rec->region;
-        uint32 file = rec->file;
-        resource_load_begin(region, file);
-        game_flow.phase = (uint16)2;
-        goto phase_two;
-    }
-    case 2:
-phase_two:
-        if (resource_load_poll())
-            return;
-        remaining = resource_loading.remaining - 1;
-        resource_loading.remaining = (uint8)remaining;
-        if (remaining & 255) {
-            idx = resource_loading.idx + 1;
-            resource_loading.idx = (uint8)idx;
-            resource_prepare(rec[1].file);
-        }
-        game_flow.phase = (uint16)3;
-        goto phase_three;
-    case 3:
-phase_three:
-        if (resource_loading.remaining) {
+        case 0:
+            frame_clock_set_manual(0);
             game_flow.phase = (uint16)1;
             return;
+        case 1:
+        {
+            RESOURCE_LOAD_REGION region = rec->region;
+            uint32 file = rec->file;
+            resource_load_begin(region, file);
+            game_flow.phase = (uint16)2;
+            goto phase_two;
         }
-        goto phase_four;
-    case 4:
-phase_four:
-        game_flow.scr = (resource_loading.next_state);
-        game_flow.phase = (resource_loading.next_phase);
-        return;
-    default:
-        return;
+        case 2:
+        phase_two:
+            if (resource_load_poll())
+                return;
+            remaining = resource_loading.remaining - 1;
+            resource_loading.remaining = (uint8)remaining;
+            if (remaining & 255)
+            {
+                idx = resource_loading.idx + 1;
+                resource_loading.idx = (uint8)idx;
+                resource_prepare(rec[1].file);
+            }
+            game_flow.phase = (uint16)3;
+            goto phase_three;
+        case 3:
+        phase_three:
+            if (resource_loading.remaining)
+            {
+                game_flow.phase = (uint16)1;
+                return;
+            }
+            goto phase_four;
+        case 4:
+        phase_four:
+            game_flow.scr = (resource_loading.next_state);
+            game_flow.phase = (resource_loading.next_phase);
+            return;
+        default:
+            return;
     }
 }
 
@@ -180,9 +181,11 @@ uint32 resource_load_wait_to(ACTOR_RESOURCE_INPUT dst, sint32 file, uint8 *bytes
     else
         resource_queue_add_mapped(file, dst);
     resource_queue_start();
-    while (resource_queue_is_busy()) {
+    while (resource_queue_is_busy())
+    {
     }
-    if (resource_loading.cache_flush) {
+    if (resource_loading.cache_flush)
+    {
         EnterCriticalSectionPSX();
         FlushCache();
         ExitCriticalSection();

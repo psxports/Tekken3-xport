@@ -21,7 +21,8 @@ static uint32 training_clear_action_history(void)
     uint32 idx;
 
     FUNCTION_MARKER(0x800B7CB0, "SLUS_004.02-BNS-logical-01");
-    for (idx = 0; idx < 50; ++idx) {
+    for (idx = 0; idx < 50; ++idx)
+    {
         *entry = 0;
         ++entry;
     }
@@ -35,7 +36,8 @@ uint32 training_clear_recorded_commands(uint32 idx)
 
     FUNCTION_MARKER(0x800B744C, "SLUS_004.02-BNS-logical-01");
     cursor = training_commands.words;
-    for (row = 0; row < 50; ++row) {
+    for (row = 0; row < 50; ++row)
+    {
         *cursor = (*cursor & 0xFFFFFF00) | (((uint32)0 & 0xFF));
         *cursor = (*cursor & 0xFFFF00FF) | (((uint32)0 & 0xFF) << 8);
         *cursor = (*cursor & 0x8000FFFF);
@@ -51,14 +53,16 @@ void training_rewind_command_playback(uint32 idx)
     uint32 val;
 
     FUNCTION_MARKER(0x800B7C24, "SLUS_004.02-BNS-logical-01");
-    if ((sint32)training_commands.rec_pos[idx] < 0) {
+    if ((sint32)training_commands.rec_pos[idx] < 0)
+    {
         val = training_commands.playback_word;
         training_commands.playback_pos = (0);
         training_commands.playback_word = (val & 0x8000FFFF);
         training_commands.playback_word &= 0xFFFFFF00;
         training_commands.playback_word &= 0xFFFF00FF;
     }
-    else {
+    else
+    {
         val = training_commands.words[0];
         training_commands.playback_pos = (0);
         training_commands.playback_word = (val);
@@ -84,9 +88,11 @@ sint32 training_load_command_sequence(uint32 idx, uint32 sequence)
     desc = table->sequences + sequence;
     src = desc->commands;
     count = (sint16)desc->command_count;
-    if (!count) {
+    if (!count)
+    {
         dst = training_commands.words;
-        for (row = 0; row < 50; ++row) {
+        for (row = 0; row < 50; ++row)
+        {
             *dst = (*dst & 0xFFFFFF00) | (((uint32)0 & 0xFF));
             *dst = (*dst & 0xFFFF00FF) | (((uint32)0 & 0xFF) << 8);
             val = *dst;
@@ -99,7 +105,8 @@ sint32 training_load_command_sequence(uint32 idx, uint32 sequence)
     }
     training_commands.rec_pos[idx] = ((uint32)(count - 1));
     dst = training_commands.words;
-    for (row = 0; (sint32)row < count; ++row) {
+    for (row = 0; (sint32)row < count; ++row)
+    {
         val = *src;
         ++src;
         *dst = val;
@@ -125,7 +132,8 @@ void training_rec_command_input(uint32 idx)
     input = training_recording_io.held[idx] & 0xF0F0;
     entry = training_commands.words + pos;
     packed = (((*entry & 0xFF) << 4) | (((*entry >> 8) & 0xFF) << 12)) & 0xFFFF;
-    if (packed != input) {
+    if (packed != input)
+    {
         ++pos;
         if ((sint32)pos < 0)
             pos = 49;
@@ -163,13 +171,16 @@ void training_finish_command_recording(uint32 idx)
     entry = training_commands.words + pos;
     val = (*entry & 0x8000FFFF) | 0x10000;
     *entry = val;
-    if ((sint32)*slot < 0) {
+    if ((sint32)*slot < 0)
+    {
         val = training_commands.playback_word;
         training_commands.playback_pos = (0);
         training_commands.playback_word = (val & 0x8000FFFF);
         training_commands.playback_word &= 0xFFFFFF00;
         training_commands.playback_word &= 0xFFFF00FF;
-    } else {
+    }
+    else
+    {
         val = training_commands.words[0];
         training_commands.playback_pos = (0);
         training_commands.playback_word = (val);
@@ -186,7 +197,8 @@ uint32 training_apply_command_playback(uint32 idx)
 
     FUNCTION_MARKER(0x800B7D84, "SLUS_004.02-BNS-logical-01");
     samples = &actor_input_state.samples[idx];
-    for (;;) {
+    for (;;)
+    {
         word = training_commands.playback_word;
         count = ((sint32)(word << 1) >> 17) - 1;
         packed = (word & 0x8000FFFF) | (((uint32)count & 0x7FFF) << 16);
@@ -196,14 +208,18 @@ uint32 training_apply_command_playback(uint32 idx)
         next = training_commands.playback_pos + 1;
         training_commands.playback_pos = (next);
         limit = training_commands.rec_pos[idx];
-        if ((sint32)limit < (sint32)next || (sint32)next >= 50) {
-            if ((sint32)limit < 0) {
+        if ((sint32)limit < (sint32)next || (sint32)next >= 50)
+        {
+            if ((sint32)limit < 0)
+            {
                 val = training_commands.playback_word;
                 training_commands.playback_pos = (0);
                 training_commands.playback_word = (val & 0x8000FFFF);
                 training_commands.playback_word &= 0xFFFFFF00;
                 training_commands.playback_word &= 0xFFFF00FF;
-            } else {
+            }
+            else
+            {
                 val = training_commands.words[0];
                 training_commands.playback_pos = (0);
                 training_commands.playback_word = (val);
@@ -215,7 +231,8 @@ uint32 training_apply_command_playback(uint32 idx)
         training_commands.playback_word = (val);
     }
     dir = ((training_commands.playback_word >> 8) & 0xFF);
-    if ((sint32)packed < 0) {
+    if ((sint32)packed < 0)
+    {
         if (dir & 8)
             dir = (dir & 0xFFF7) | 2;
         else if (dir & 2)
@@ -261,9 +278,11 @@ uint32 training_load_action_sequence(uint32 side, uint32 selection)
     rec = table->sequences + selection;
     src = rec->actions;
     count = (sint16)rec->action_count;
-    if (!count) {
+    if (!count)
+    {
         cursor = training_commands.words;
-        for (idx = 0; idx < 50; ++idx) {
+        for (idx = 0; idx < 50; ++idx)
+        {
             uint32 val;
             *cursor = (*cursor & 0xFFFFFF00) | (((uint32)0 & 0xFF));
             *cursor = (*cursor & 0xFFFF00FF) | (((uint32)0 & 0xFF) << 8);
@@ -276,7 +295,8 @@ uint32 training_load_action_sequence(uint32 side, uint32 selection)
         return 0;
     }
     training_commands.action_pos = ((uint32)count);
-    for (idx = 0; (sint32)idx < count; ++idx) {
+    for (idx = 0; (sint32)idx < count; ++idx)
+    {
         uint32 val = *src;
         ++src;
         training_commands.actions[idx] = (uint16)val;
@@ -311,12 +331,15 @@ void training_draw_command_history(TRAINING_CONTROL *control)
     buttons_before = 1;
     dir_after = 0;
     buttons_after = 1;
-    if (state == 2 || (state == 3 && (control->command_ui_ticks & 0x10))) {
+    if (state == 2 || (state == 3 && (control->command_ui_ticks & 0x10)))
+    {
         dir_before = 3;
         buttons_before = 0;
         dir_after = 3;
         buttons_after = 0;
-    } else if (state == 4 || state == 5) {
+    }
+    else if (state == 4 || state == 5)
+    {
         dir_after = 3;
         buttons_after = 0;
     }
@@ -329,19 +352,22 @@ void training_draw_command_history(TRAINING_CONTROL *control)
     prev_buttons = 0;
     count = 0;
     recent = 0;
-    for (row = 0; row < 50; ++row) {
+    for (row = 0; row < 50; ++row)
+    {
         entry = training_commands.words + pos;
         if (!pos)
             recent = 0;
         dir = ((*entry >> 8) & 0xFF);
-        if (dir && dir != prev_dir) {
+        if (dir && dir != prev_dir)
+        {
             history[count][0] = (((*entry >> 8) & 0xFF) << 12);
             history[count][1] = ((sint32)played < (sint32)pos ? dir_after : dir_before);
             ++count;
             ++recent;
         }
         buttons = (*entry & 0xFF);
-        if (buttons & (buttons ^ prev_buttons)) {
+        if (buttons & (buttons ^ prev_buttons))
+        {
             history[count][0] = ((*entry & 0xFF) << 4);
             history[count][1] = ((sint32)played < (sint32)pos ? buttons_after : buttons_before);
             ++count;
@@ -355,11 +381,14 @@ void training_draw_command_history(TRAINING_CONTROL *control)
         else if ((sint32)pos >= 50)
             pos = 0;
     }
-    if (control->playback_input_mode) {
+    if (control->playback_input_mode)
+    {
         shown = recent < 16 ? recent : 15;
         if (count < shown)
             shown = count;
-    } else {
+    }
+    else
+    {
         shown = count < 16 ? count : 15;
     }
     if (!control->playback_enabled)
@@ -368,14 +397,18 @@ void training_draw_command_history(TRAINING_CONTROL *control)
         return;
     start = count - shown;
     x = 12;
-    for (row = 0; row < shown; ++row) {
+    for (row = 0; row < shown; ++row)
+    {
         buttons = history[start][0];
         state = history[start][1];
         ++start;
-        if (buttons & 0xF000) {
+        if (buttons & 0xF000)
+        {
             training_draw_dir_icon(x, 400, buttons, state);
             x += 23;
-        } else if (buttons & 0xF0) {
+        }
+        else if (buttons & 0xF0)
+        {
             training_draw_button_icon(x, 400, buttons, state);
             x += 23;
         }

@@ -5,7 +5,8 @@
 
 struct WORK_ORDERING_TABLE;
 
-enum {
+enum
+{
     FRAME_REBUILD_NONE,
     FRAME_REBUILD_MATCH,
     FRAME_REBUILD_MAIN_MENU,
@@ -15,7 +16,10 @@ enum {
     FRAME_REBUILD_OPAQUE_BACKDROP
 };
 
-enum { FRAME_RETAIN_UI_FULL = 1 };
+enum
+{
+    FRAME_RETAIN_UI_FULL = 1
+};
 
 typedef struct FRAME_CLOCK_STATE
 {

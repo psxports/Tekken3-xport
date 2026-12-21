@@ -75,7 +75,8 @@ uint32 frame_clock_set_manual(uint32 mode)
 void frame_clock_init(void)
 {
     FUNCTION_MARKER(0x80029894, "SLUS_004.02");
-    if (!gpu_bind_soft_reset(0x80098CB0, 0x80098CB4)) {
+    if (!gpu_bind_soft_reset(0x80098CB0, 0x80098CB4))
+    {
         game_exit(1);
         return;
     }
@@ -89,7 +90,8 @@ static void frame_clock_dispatch(sint32 capture)
     FUNCTION_MARKER(0x80029784, "SLUS_004.02");
     ++frame_clock.tick;
     ResetGraph(1);
-    if (!media_state.render_hold) {
+    if (!media_state.render_hold)
+    {
         GsSwapDispBuff();
         image_transfer_submit();
     }
@@ -201,6 +203,5 @@ static void frame_clock_submit_ordering(const struct WORK_ORDERING_TABLE *enviro
     sint32 automatic = frame_clock.auto_submit && !media_state.render_hold;
     uint32 rebuild_scene = automatic ? frame_clock.rebuild_scene : FRAME_REBUILD_NONE;
 
-    hd_submit_ordering(graphics_game_ordering_tail(environment), capture, rebuild_scene,
-        GsGetActiveBuff(), frame_clock.retained_ui_y);
+    hd_submit_ordering(graphics_game_ordering_tail(environment), capture, rebuild_scene, GsGetActiveBuff(), frame_clock.retained_ui_y);
 }

@@ -1208,15 +1208,23 @@ static uint32 hd_actor_light_hash(const HD_ACTOR_LIGHT_PAIR *pair)
     const uint8 *bytes = (const uint8 *)pair;
     uint32 hash = 2166136261u;
 
-    for (size_t i = 0; i < sizeof(*pair); ++i)
-        hash = (hash ^ bytes[i]) * 16777619u;
+    for (size_t i = 0; i < sizeof(*pair); i += sizeof(uint32))
+    {
+        uint32 word;
+
+        memcpy(&word, bytes + i, sizeof(word));
+        hash = (hash ^ word) * 16777619u;
+        hash ^= hash >> 16;
+    }
     return hash;
 }
 
 static uint32 hd_actor_bind_color(HD_ORDERING_SNAPSHOT *ordering, const HD_ACTOR_LIGHT_SOURCE *before, const HD_ACTOR_LIGHT_SOURCE *current)
 {
     HD_ACTOR_LIGHT_TABLE *table = &ordering->actor_colors;
-    HD_ACTOR_LIGHT_PAIR pair = {{before->identity == current->identity ? *before : *current, *current}};
+    HD_ACTOR_LIGHT_PAIR pair = {
+        {before->identity == current->identity ? *before : *current, *current}
+    };
 
     if (table->count >= table->capacity / 2)
     {
@@ -1719,28 +1727,37 @@ static sint32 hd_prepare_effect_buffers(HD_ORDERING_SNAPSHOT *ordering)
         for (uint32 corner = 0; corner < 4; ++corner)
         {
             uint32 color = current->gouraud ? current->vertex_colors[corner] : current->color;
-            VID_VERTEX16 vertex = {.pos = {current->geometry[corner].vx, current->geometry[corner].vy, current->geometry[corner].vz, (sint16)slot}, .n = {before->geometry[corner].vx, before->geometry[corner].vy, before->geometry[corner].vz, 0}, .uv = {(sint16)(current->uv[corner] & 255), (sint16)(current->uv[corner] >> 8)}, .color = {(uint8)color, (uint8)(color >> 8), (uint8)(color >> 16), 255}, .tex = {current->page, current->clut, (uint16)((current->command & 1) | (current->textured ? GPU_DRAW_TEXTURE : 0)), 0}};
+            VID_VERTEX16 vertex = {
+                .pos = {current->geometry[corner].vx, current->geometry[corner].vy, current->geometry[corner].vz, (sint16)slot},
+                  .n = {before->geometry[corner].vx, before->geometry[corner].vy, before->geometry[corner].vz, 0},
+                  .uv = {(sint16)(current->uv[corner] & 255), (sint16)(current->uv[corner] >> 8)},
+                  .color = {(uint8)color, (uint8)(color >> 8), (uint8)(color >> 16), 255},
+                  .tex = {current->page, current->clut, (uint16)((current->command & 1) | (current->textured ? GPU_DRAW_TEXTURE : 0)), 0}
+            };
             if (current->textured)
             {
                 hd_sample_vertex(&vertex, current->page, current->uv[0]);
-                if (!vertex.tex[3])
+                uint32 left = 255, top = 255, right = 0, bottom = 0;
+
+                for (uint32 point = 0; point < 4; ++point)
                 {
-                    // raw effect atlases declare their frame through the source quad
-                    uint32 left = 255, top = 255, right = 0, bottom = 0;
+                    uint32 u = current->uv[point] & 255, v = current->uv[point] >> 8;
 
-                    for (uint32 point = 0; point < 4; ++point)
-                    {
-                        uint32 u = current->uv[point] & 255, v = current->uv[point] >> 8;
+                    if (u < left)
+                        left = u;
+                    if (u > right)
+                        right = u;
+                    if (v < top)
+                        top = v;
+                    if (v > bottom)
+                        bottom = v;
+                }
+                uint32 image_left = vertex.rect[0] & 255, image_top = vertex.rect[0] >> 8;
+                uint32 image_right = image_left + (vertex.rect[1] & 255), image_bottom = image_top + (vertex.rect[1] >> 8);
 
-                        if (u < left)
-                            left = u;
-                        if (u > right)
-                            right = u;
-                        if (v < top)
-                            top = v;
-                        if (v > bottom)
-                            bottom = v;
-                    }
+                if (!vertex.tex[3] || left < image_left || top < image_top || right > image_right || bottom > image_bottom)
+                {
+                    // an overlapping upload must not clamp the rest of the source quad
                     vertex.rect[0] = (uint16)(left | (top << 8));
                     vertex.rect[1] = (uint16)((right - left) | ((bottom - top) << 8));
                     vertex.tex[3] = 1;
@@ -1815,7 +1832,12 @@ static sint32 hd_prepare_glyph_buffers(HD_ORDERING_SNAPSHOT *ordering)
         {
             uint32 source_corner = glyph->count == 2 ? corner & 1 : corner < glyph->count ? corner : glyph->count - 1;
             uint32 color = glyph->colors[source_corner];
-            VID_VERTEX2D vertex = {.pos = {glyph->xy[source_corner][0], glyph->xy[source_corner][1], glyph->corner_motion[source_corner][0], glyph->corner_motion[source_corner][1]}, .uv = {glyph->uv[source_corner][0], glyph->uv[source_corner][1]}, .alpha = 1.0f, .color = {(uint8)color, (uint8)(color >> 8), (uint8)(color >> 16), 255}, .tex = {glyph->page, glyph->clut, glyph->flags & (GPU_DRAW_RAW | GPU_DRAW_TEXTURE), 0}};
+            VID_VERTEX2D vertex = {
+                .pos = {glyph->xy[source_corner][0], glyph->xy[source_corner][1], glyph->corner_motion[source_corner][0], glyph->corner_motion[source_corner][1]},
+                  .uv = {glyph->uv[source_corner][0], glyph->uv[source_corner][1]},
+                  .alpha = 1.0f, .color = {(uint8)color, (uint8)(color >> 8), (uint8)(color >> 16), 255},
+                  .tex = {glyph->page, glyph->clut, glyph->flags & (GPU_DRAW_RAW | GPU_DRAW_TEXTURE), 0}
+            };
 
             if (glyph->count == 2)
             {
@@ -2306,7 +2328,10 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
         ordering->glyphs[index] = *glyph;
         gpu_export_raster(&raster);
         ordering->glyphs[index].page = glyph->page_explicit ? glyph->page : (uint16)raster.draw_mode;
-        *draw = (HD_ORDERED_DRAW){.native_glyph = index + 1, .anchor = glyph->anchor, .native_offset = {raster.offset[0], raster.offset[1]}, .primitive = {.count = glyph->count, .page = ordering->glyphs[index].page, .clut = glyph->clut, .flags = GPU_DRAW_OBSERVE_ONLY | glyph->flags, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+        *draw = (HD_ORDERED_DRAW){
+            .native_glyph = index + 1, .anchor = glyph->anchor, .native_offset = {raster.offset[0], raster.offset[1]},
+                      .primitive = {.count = glyph->count, .page = ordering->glyphs[index].page, .clut = glyph->clut, .flags = GPU_DRAW_OBSERVE_ONLY | glyph->flags, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+        };
         for (uint32 corner = 0; corner < 4; ++corner)
         {
             draw->primitive.vertex[corner].u = (sint32)glyph->uv[corner][0];
@@ -2339,7 +2364,10 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
         gpu_export_raster(&raster);
         HD_ORDERED_DRAW *draw = &ordering->data[ordering->count++];
 
-        *draw = (HD_ORDERED_DRAW){.native_ball = 1, .native_offset = {raster.offset[0], raster.offset[1]}, .primitive = {.count = 3, .flags = GPU_DRAW_OBSERVE_ONLY, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+        *draw = (HD_ORDERED_DRAW){
+            .native_ball = 1, .native_offset = {raster.offset[0], raster.offset[1]},
+                 .primitive = {.count = 3, .flags = GPU_DRAW_OBSERVE_ONLY, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+        };
         for (uint32 edge = 0; edge < 4; ++edge)
             draw->primitive.clip[edge] = (sint32)raster.area[edge] + (edge >= 2);
         ordering->mask_test |= (draw->primitive.mask & 2) != 0;
@@ -2360,7 +2388,10 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
         gpu_export_raster(&raster);
         HD_ORDERED_DRAW *draw = &ordering->data[ordering->count++];
 
-        *draw = (HD_ORDERED_DRAW){.native_effect = slot + 1, .native_offset = {raster.offset[0], raster.offset[1]}, .primitive = {.count = 4, .flags = GPU_DRAW_OBSERVE_ONLY | (effect->textured ? GPU_DRAW_TEXTURE : 0) | ((effect->command & 2) ? GPU_DRAW_BLEND : 0), .page = effect->textured ? effect->page : (uint16)raster.draw_mode, .clut = effect->clut, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+        *draw = (HD_ORDERED_DRAW){
+            .native_effect = slot + 1, .native_offset = {raster.offset[0], raster.offset[1]},
+                   .primitive = {.count = 4, .flags = GPU_DRAW_OBSERVE_ONLY | (effect->textured ? GPU_DRAW_TEXTURE : 0) | ((effect->command & 2) ? GPU_DRAW_BLEND : 0), .page = effect->textured ? effect->page : (uint16)raster.draw_mode, .clut = effect->clut, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+        };
         for (uint32 corner = 0; corner < 4; ++corner)
         {
             draw->primitive.vertex[corner].u = effect->uv[corner] & 255;
@@ -2389,7 +2420,10 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
         {
             HD_ORDERED_DRAW *draw = &ordering->data[ordering->count++];
 
-            *draw = (HD_ORDERED_DRAW){.native_force = kind, .native_offset = {raster.offset[0], raster.offset[1]}, .primitive = {.count = 3, .flags = GPU_DRAW_OBSERVE_ONLY | (kind == 2 ? GPU_DRAW_TEXTURE : 0), .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+            *draw = (HD_ORDERED_DRAW){
+                .native_force = kind, .native_offset = {raster.offset[0], raster.offset[1]},
+                     .primitive = {.count = 3, .flags = GPU_DRAW_OBSERVE_ONLY | (kind == 2 ? GPU_DRAW_TEXTURE : 0), .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+            };
             for (uint32 edge = 0; edge < 4; ++edge)
                 draw->primitive.clip[edge] = (sint32)raster.area[edge] + (edge >= 2);
             ordering->mask_test |= (draw->primitive.mask & 2) != 0;
@@ -2436,7 +2470,9 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
             {
                 HD_ORDERED_DRAW *draw = &ordering->data[ordering->count++];
 
-                *draw = (HD_ORDERED_DRAW){.primitive = {.count = 3, .flags = GPU_DRAW_TEXTURE | GPU_DRAW_OBSERVE_ONLY, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+                *draw = (HD_ORDERED_DRAW){
+                    .primitive = {.count = 3, .flags = GPU_DRAW_TEXTURE | GPU_DRAW_OBSERVE_ONLY, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+                };
                 for (uint32 edge = 0; edge < 4; ++edge)
                     draw->primitive.clip[edge] = (sint32)raster.area[edge] + (edge >= 2);
                 hd_actor_draw_source(draw, face, half, &raster);
@@ -2466,7 +2502,10 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
         {
             HD_ORDERED_DRAW *draw = &ordering->data[ordering->count++];
 
-            *draw = (HD_ORDERED_DRAW){.native_floor = 1, .native_first = range->first, .native_count = range->count, .native_offset = {raster.offset[0], raster.offset[1]}, .primitive = {.count = 3, .flags = GPU_DRAW_TEXTURE | GPU_DRAW_OBSERVE_ONLY, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+            *draw = (HD_ORDERED_DRAW){
+                .native_floor = 1, .native_first = range->first, .native_count = range->count, .native_offset = {raster.offset[0], raster.offset[1]},
+                           .primitive = {.count = 3, .flags = GPU_DRAW_TEXTURE | GPU_DRAW_OBSERVE_ONLY, .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+            };
             for (uint32 edge = 0; edge < 4; ++edge)
                 draw->primitive.clip[edge] = (sint32)raster.area[edge] + (edge >= 2);
         }
@@ -2499,7 +2538,10 @@ static void hd_observe_stage_boundary(void *context, const uint32 *tag)
             continue;
         HD_ORDERED_DRAW *draw = &ordering->data[ordering->count++];
 
-        *draw = (HD_ORDERED_DRAW){.native_stage = 1, .native_first = range->first, .native_count = range->count, .native_offset = {raster.offset[0], raster.offset[1]}, .primitive = {.count = 3, .flags = GPU_DRAW_OBSERVE_ONLY | (range->textured ? GPU_DRAW_TEXTURE : 0), .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}};
+        *draw = (HD_ORDERED_DRAW){
+            .native_stage = 1, .native_first = range->first, .native_count = range->count, .native_offset = {raster.offset[0], raster.offset[1]},
+                       .primitive = {.count = 3, .flags = GPU_DRAW_OBSERVE_ONLY | (range->textured ? GPU_DRAW_TEXTURE : 0), .texture_window = raster.texture_window, .mask = (uint8)((raster.draw_flags >> 11) & 3)}
+        };
     }
     for (uint32 row = 0; row < HD_VRAM_BLOCK_ROWS; ++row)
         ordering->sampled[row] |= mesh->sampled[row];
@@ -3593,7 +3635,11 @@ static void hd_prepare_ball_model(const HD_BALL_MODEL_SOURCE *source)
                     abort();
                 const SVECTOR *position = &source->vertices[point].vector, *normal = &source->normals[point];
 
-                vertices[vertex + corner] = (VID_VERTEX16){.pos = {position->vx, position->vy, position->vz, 1}, .n = {normal->vx, normal->vy, normal->vz, 0}, .tex = {faces[face][0], faces[face][1], faces[face][2], (uint16)((face & 7) + (pass ? 0 : 8))}};
+                vertices[vertex + corner] = (VID_VERTEX16){
+                    .pos = {position->vx,   position->vy,   position->vz,   1                                    },
+                      .n = {normal->vx,     normal->vy,     normal->vz,     0                                    },
+                      .tex = {faces[face][0], faces[face][1], faces[face][2], (uint16)((face & 7) + (pass ? 0 : 8))}
+                };
             }
             for (uint32 corner = 0; corner < (pass ? 3u : 6u); ++corner)
                 indices[index++] = vertex + corners[corner];
@@ -4177,7 +4223,11 @@ static void hd_capture_floor_source(const HD_FLOOR_SOURCE *scene, uint32 cell_x,
             AddPrim(graphics_game_ordering_entry(work_memory.ordering_table, 1021 - layer), &hd_floor_tags[bank][layer]);
             if (floor->deferred)
             {
-                HD_WORLD_RECOVERY source = {.asset = asset, .gte = floor->gte, .lighting = *lighting, .origin = {(sint32)floor->origin_x, (sint32)floor->origin_z}, .visibility = {(sint32)scene->threshold, (sint32)scene->pitch}, .kind = scene->flip ? 1u : 2u, .layer = layer, .variant = floor->variant, .valid = 1};
+                HD_WORLD_RECOVERY source = {
+                    .asset = asset, .gte = floor->gte, .lighting = *lighting, .origin = {(sint32)floor->origin_x,  (sint32)floor->origin_z},
+                               .visibility = {(sint32)scene->threshold, (sint32)scene->pitch   },
+                               .kind = scene->flip ? 1u : 2u, .layer = layer, .variant = floor->variant, .valid = 1
+                };
                 const HD_FLOOR_RANGE *range = &asset->ranges[floor->variant * asset->layer_count + layer];
 
                 hd_retain_world_entry(bank, &hd_floor_tags[bank][layer], range->page, 1, &source);
@@ -4389,7 +4439,9 @@ static sint32 hd_prepare_world_packets(const void *data, size_t bytes, const uin
         {
             const STAGE_GRID_VERTEX *vertex = &scene.grid->vertices[point];
 
-            points[point] = (GEOMETRY_VERTEX){.vector = {vertex->x, 0, vertex->z, 0}};
+            points[point] = (GEOMETRY_VERTEX){
+                .vector = {vertex->x, 0, vertex->z, 0}
+            };
         }
         hd_recovery_project(points, scene.grid->vertex_count, screen, depth);
         if (source->kind == 2)
@@ -4525,7 +4577,10 @@ static sint32 hd_defer_world_packets(GpuRenderList *list, uint32 bank)
 void hd_capture_floor_scene(const STAGE_SCENE_STATE *scene, uint32 cell_x, uint32 cell_z, uint32 bank, const HD_FLOOR_LIGHTING *lighting, const uint8 *attenuation)
 {
     XASSERT(bank < 2);
-    HD_FLOOR_SOURCE source = {.grid = &scene->grid, .tiles = &scene->floor.tiles[0][0], .uv = scene->uv, .layers = &scene->cell_layer[0][0], .rows = scene->rows, .columns = scene->columns, .layer_count = scene->layer_count, .flip = 1, .packet_first = {(uintptr_t)scene->floor_packets.match[bank], 0}, .packet_end = {(uintptr_t)(scene->floor_packets.match[bank] + STAGE_GRID_QUAD_WORDS), 0}};
+    HD_FLOOR_SOURCE source = {
+        .grid = &scene->grid, .tiles = &scene->floor.tiles[0][0], .uv = scene->uv, .layers = &scene->cell_layer[0][0], .rows = scene->rows, .columns = scene->columns, .layer_count = scene->layer_count, .flip = 1, .packet_first = {(uintptr_t)scene->floor_packets.match[bank],                           0},
+                                  .packet_end = {(uintptr_t)(scene->floor_packets.match[bank] + STAGE_GRID_QUAD_WORDS), 0}
+    };
 
     hd_capture_floor_source(&source, cell_x, cell_z, bank, lighting, attenuation);
 }
@@ -4533,7 +4588,10 @@ void hd_capture_floor_scene(const STAGE_SCENE_STATE *scene, uint32 cell_x, uint3
 void hd_capture_intro_floor(const STAGE_SCENE_STATE *scene, const STAGE_FLOOR_TILE *tiles, uint32 cell_x, uint32 cell_z, uint32 bank, uint32 pitch, uint32 threshold)
 {
     XASSERT(bank < 2);
-    HD_FLOOR_SOURCE source = {.grid = &scene->grid, .tiles = tiles, .uv = scene->intro_grid.uv, .layers = &scene->intro_grid.cell_layer[0][0], .rows = 10, .columns = 10, .pitch = pitch, .threshold = threshold, .packet_first = {(uintptr_t)scene->floor_packets.intro[bank], (uintptr_t)scene->floor_packets.intro_split[bank]}, .packet_end = {(uintptr_t)(scene->floor_packets.intro[bank] + STAGE_GRID_QUAD_WORDS), (uintptr_t)(scene->floor_packets.intro_split[bank] + STAGE_INTRO_SPLIT_PACKETS)}};
+    HD_FLOOR_SOURCE source = {
+        .grid = &scene->grid, .tiles = tiles, .uv = scene->intro_grid.uv, .layers = &scene->intro_grid.cell_layer[0][0], .rows = 10, .columns = 10, .pitch = pitch, .threshold = threshold, .packet_first = {(uintptr_t)scene->floor_packets.intro[bank],                           (uintptr_t)scene->floor_packets.intro_split[bank]                              },
+                                  .packet_end = {(uintptr_t)(scene->floor_packets.intro[bank] + STAGE_GRID_QUAD_WORDS), (uintptr_t)(scene->floor_packets.intro_split[bank] + STAGE_INTRO_SPLIT_PACKETS)}
+    };
     const HD_FLOOR_LIGHTING lighting = {.mode = 5, .fallback = 103};
 
     for (uint32 i = 0; i < 100; ++i)
@@ -5771,7 +5829,7 @@ static const char hd_stage_vertex_shader[] = "layout(location=0) in vec4 aPos;\n
                                              "}\n";
 
 #define HD_ACTOR_SHADER_FUNCTIONS \
-    "vec4 actorData(sampler2D image, uint index) {\n" \
+    "vec4 actorData(highp sampler2D image, uint index) {\n" \
     "    uint width = uint(textureSize(image,0).x);\n" \
     "    return texelFetch(image,ivec2(int(index%width),int(index/width)),0);\n" \
     "}\n" \
@@ -5850,8 +5908,8 @@ static const char hd_actor_vertex_shader[] = "layout(location=0) in vec4 aPos;\n
                                              "layout(location=3) in vec4 aNormal;\n"
                                              "layout(location=4) in vec4 aExtra;\n"
                                              "uniform vec4 uDraw[5];\n"
-                                             "uniform highp usampler2D uAux0; uniform sampler2D uAux1; uniform sampler2D uAux2;\n"
-                                             "uniform sampler2D uAux3; uniform sampler2D uAux5;\n"
+                                             "uniform highp usampler2D uAux0; uniform highp sampler2D uAux1; uniform highp sampler2D uAux2;\n"
+                                             "uniform highp sampler2D uAux3; uniform highp sampler2D uAux5;\n"
                                              "out vec2 vUV; out vec4 vColor; out float vDepth; out vec2 vFog;\n"
                                              "out vec2 vRaster; out float vRasterW; flat out vec4 vClip; flat out uvec4 vPrimitive; flat out uvec3 vSample;\n" HD_ACTOR_SHADER_FUNCTIONS "void main() {\n"
                                              "    vSample=uvec3(0u);\n"
@@ -5868,8 +5926,8 @@ static const char hd_actor_vertex_shader[] = "layout(location=0) in vec4 aPos;\n
 static const char hd_indexed_actor_vertex_shader[] = "layout(location=1) in vec2 aUV; layout(location=4) in vec4 aExtra;\n"
                                                      "layout(location=5) in uvec4 aTex; layout(location=6) in uvec2 aSampleRect;\n"
                                                      "uniform vec4 uDraw[5];\n"
-                                                     "uniform highp usampler2D uAux0; uniform sampler2D uAux1; uniform sampler2D uAux2;\n"
-                                                     "uniform sampler2D uAux3; uniform sampler2D uAux4; uniform sampler2D uAux5;\n"
+                                                     "uniform highp usampler2D uAux0; uniform highp sampler2D uAux1; uniform highp sampler2D uAux2;\n"
+                                                     "uniform highp sampler2D uAux3; uniform highp sampler2D uAux4; uniform highp sampler2D uAux5;\n"
                                                      "out vec2 vUV; out vec4 vColor; out float vDepth; out vec2 vFog;\n"
                                                      "out vec2 vRaster; out float vRasterW; flat out vec4 vClip; flat out uvec4 vPrimitive; flat out uvec3 vSample;\n"
                                                      "flat out vec4 vActorFace;\n" HD_ACTOR_SHADER_FUNCTIONS "void main() {\n"
@@ -5882,13 +5940,16 @@ static const char hd_indexed_actor_vertex_shader[] = "layout(location=1) in vec2
                                                      "    float nearZ=uDraw[4].x,farZ=uDraw[4].y;\n"
                                                      "    float depth=((farZ+nearZ)*projected.z-2.0*farZ*nearZ)/(farZ-nearZ);\n"
                                                      "    gl_Position=vec4((pos.x*2.0-1.0)*clipW,(1.0-pos.y*2.0)*clipW,depth,clipW);\n"
-                                                     "    uint first=uint(aExtra.y);\n"
-                                                     "    vec4 b0=actorData(uAux4,first),b1=actorData(uAux4,first+1u);\n"
-                                                     "    vec4 b2=actorData(uAux4,first+(aExtra.z>0.0?3u:2u));\n"
-                                                     "    vec2 p0=actorProject(uint(b0.x),uint(b0.y)).xy,p1=actorProject(uint(b1.x),uint(b1.y)).xy;\n"
-                                                     "    vec2 p2=actorProject(uint(b2.x),uint(b2.y)).xy;\n"
-                                                     "    float facing=(p1.x-p0.x)*(p2.y-p0.y)-(p1.y-p0.y)*(p2.x-p0.x);\n"
-                                                     "    float bias=aExtra.x*((aExtra.w>0.0 && facing<=0.0)?-1.0:1.0);\n"
+                                                     "    float bias=aExtra.x;\n"
+                                                     "    if(aExtra.w>0.0 && bias!=0.0) {\n"
+                                                     "        uint first=uint(aExtra.y);\n"
+                                                     "        vec4 b0=actorData(uAux4,first),b1=actorData(uAux4,first+1u);\n"
+                                                     "        vec4 b2=actorData(uAux4,first+(aExtra.z>0.0?3u:2u));\n"
+                                                     "        vec2 p0=actorProject(uint(b0.x),uint(b0.y)).xy,p1=actorProject(uint(b1.x),uint(b1.y)).xy;\n"
+                                                     "        vec2 p2=actorProject(uint(b2.x),uint(b2.y)).xy;\n"
+                                                     "        float facing=(p1.x-p0.x)*(p2.y-p0.y)-(p1.y-p0.y)*(p2.x-p0.x);\n"
+                                                     "        if(facing<=0.0)bias=-bias;\n"
+                                                     "    }\n"
                                                      "    vActorFace=vec4(nearZ,farZ,bias,1.0);\n"
                                                      "    vUV=aUV*0.5; vColor=vec4(uDraw[3].w>0.0?vec3(1.0):actorLight(uint(binding.z)),uDraw[3].z);\n"
                                                      "    if ((aTex.z&4u)==0u) vColor.rgb*=128.0/255.0;\n"
@@ -5899,8 +5960,8 @@ static const char hd_indexed_actor_vertex_shader[] = "layout(location=1) in vec2
 
 static const char hd_character_shadow_vertex_shader[] = "layout(location=1) in vec2 aUV;layout(location=5) in uvec4 aTex;layout(location=6) in uvec2 aSampleRect;\n"
                                                         "uniform vec4 uDraw[12];\n"
-                                                        "uniform highp usampler2D uAux0;uniform sampler2D uAux1;uniform sampler2D uAux2;\n"
-                                                        "uniform sampler2D uAux3;uniform sampler2D uAux4;uniform sampler2D uAux5;\n"
+                                                        "uniform highp usampler2D uAux0;uniform highp sampler2D uAux1;uniform highp sampler2D uAux2;\n"
+                                                        "uniform highp sampler2D uAux3;uniform highp sampler2D uAux4;uniform highp sampler2D uAux5;\n"
                                                         "out vec2 vUV;out vec4 vColor;out float vDepth;out vec2 vFog;\n"
                                                         "out vec2 vRaster;out float vRasterW;flat out vec4 vClip;flat out uvec4 vPrimitive;flat out uvec3 vSample;\n" HD_ACTOR_SHADER_FUNCTIONS "void main(){\n"
                                                         "    vec4 binding=actorData(uAux4,uint(gl_VertexID));\n"
@@ -5960,7 +6021,7 @@ static const char hd_effect_vertex_shader[] = "layout(location=0) in vec4 aPos;\
                                               "layout(location=3) in vec4 aNormal;\n"
                                               "layout(location=5) in uvec4 aTex; layout(location=6) in uvec2 aSampleRect;\n"
                                               "flat out vec4 vActorFace;\n"
-                                              "uniform vec4 uDraw[4]; uniform sampler2D uAux0; vec4 eDraw[28];\n"
+                                              "uniform vec4 uDraw[4]; uniform highp sampler2D uAux0; vec4 eDraw[28];\n"
                                               "out vec2 vUV; out vec4 vColor; out float vDepth; out vec2 vFog;\n"
                                               "out vec2 vRaster; out float vRasterW; flat out vec4 vClip; flat out uvec4 vPrimitive; flat out uvec3 vSample;\n"
                                               "vec3 effectWorld(vec3 source) {\n"
@@ -6619,11 +6680,11 @@ static sint32 hd_draw_retained_ui(const float *view)
         const HD_ORDERED_DRAW band = {
             .primitive =
                 {
-                    .vertex = {{.x = x, .y = y}, {.x = x + w, .y = y}, {.x = x, .y = y + h}, {.x = x + w, .y = y + h}},
-                    .clip = {x, y, x + w, y + h},
-                    .count = 4,
-                    .flags = HD_DRAW_RETAINED_COLOR,
-                },
+                            .vertex = {{.x = x, .y = y}, {.x = x + w, .y = y}, {.x = x, .y = y + h}, {.x = x + w, .y = y + h}},
+                            .clip = {x, y, x + w, y + h},
+                            .count = 4,
+                            .flags = HD_DRAW_RETAINED_COLOR,
+                            },
         };
 
         hd_ordering_pack(vid_mesh_data_3d(hd_retained_ui_mesh), &band, 1.0f, 0, NULL);
@@ -6771,7 +6832,9 @@ static sint32 hd_actor_prepare_skeletons(HD_ORDERING_SNAPSHOT *ordering)
                 }
                 QUATF rotation;
                 MATRIXF basis, inverse, residual;
-                float record[5][4] = {{0}};
+                float record[5][4] = {
+                    {0},
+                };
 
                 hd_view_rotation(matrix, &rotation);
                 QuatMatrixf(&rotation, &basis);
@@ -6809,7 +6872,9 @@ static void hd_actor_upload_poses(HD_ORDERING_SNAPSHOT *ordering, float phase)
         const HD_ACTOR_SOURCE_POSE *before = pair->before, *current = pair->current;
         HD_VIEW_POSE poses[2] = {before->view, current->view};
         HD_VIEW_POSE view = current->view.native_actor || before == current ? current->view : hd_interpolate_view(poses, phase);
-        float record[5][4] = {{0}};
+        float record[5][4] = {
+            {0},
+        };
 
         if (current->view.native_actor)
         {
@@ -6857,7 +6922,9 @@ static void hd_actor_upload_lights(HD_ORDERING_SNAPSHOT *ordering, float phase)
     {
         const HD_ACTOR_LIGHT_SOURCE *before = &ordering->actor_colors.pairs[i].sources[0];
         const HD_ACTOR_LIGHT_SOURCE *current = &ordering->actor_colors.pairs[i].sources[1];
-        float record[9][4] = {{(float)current->normal.vx, (float)current->normal.vy, (float)current->normal.vz, current->identity ? 1.0f : 0.0f}};
+        float record[9][4] = {
+            {(float)current->normal.vx, (float)current->normal.vy, (float)current->normal.vz, current->identity ? 1.0f : 0.0f},
+        };
         MATRIXF light = {0};
 
         if (current->skeleton)
@@ -7275,7 +7342,9 @@ sint32 hd_prepare_character_shadows(sint32 previous, float phase)
         data->depth_test = data->depth_write = 1;
         data->depth_compare = VID_DEPTH_LEQUAL;
         vid_mat_commit(material);
-        float uniforms[12][4] = {{0}};
+        float uniforms[12][4] = {
+            {0},
+        };
 
         uniforms[0][0] = ordering->observing_pose[1].focal;
         uniforms[0][1] = ordering->observing_pose[1].center_x;
@@ -7451,7 +7520,9 @@ static sint32 hd_submit_indexed_actor(HD_ORDERING_SNAPSHOT *ordering, const HD_O
     static const float alpha[HD_BLEND_COUNT] = {1.0f, 0.5f, 1.0f, 1.0f};
     const HD_ORDERED_DRAW *draw = &ordering->data[range->first];
     VID_MATERIAL *material = hd_actor_material(ordering, range->blend, range->mask, draw->native_shadow ? 2 : 1, draw->actor);
-    float uniforms[5][4] = {{0}};
+    float uniforms[5][4] = {
+        {0},
+    };
 
     if (!material || !hd_actor_geometry[draw->actor] || !ordering->actor_indices)
         return 0;
@@ -7510,7 +7581,9 @@ static sint32 hd_submit_native_floor(const HD_ORDERING_SNAPSHOT *ordering, const
     const HD_FLOOR_LIGHTING *a = &ordering->floor_lighting[0], *b = &ordering->floor_lighting[1];
     uint32 shadow = ordering->shadow_valid;
     VID_MATERIAL *material = hd_floor_materials[shadow][range->mask];
-    float uniforms[15][4] = {{0}};
+    float uniforms[15][4] = {
+        {0},
+    };
 
     if (view.focal <= 0.0f || !ordering->floor_mesh || !ordering->floor_indices)
         return 0;
@@ -7604,7 +7677,9 @@ static sint32 hd_submit_glyphs(HD_ORDERING_SNAPSHOT *ordering, const HD_ORDERING
 {
     const HD_ORDERED_DRAW *draw = &ordering->data[range->first];
     VID_MATERIAL **owner = &ordering->glyph_materials[range->mask][range->blend];
-    float uniforms[5][4] = {{0}};
+    float uniforms[5][4] = {
+        {0},
+    };
 
     if (!*owner)
     {
@@ -7666,7 +7741,9 @@ static sint32 hd_submit_ball_model(HD_ORDERING_SNAPSHOT *ordering, const HD_ORDE
     HD_VIEW_POSE camera = hd_interpolate_view(cameras, phase), model = hd_interpolate_view(models, phase);
     HD_VIEW_POSE base = hd_interpolate_view(bases, phase);
     MATRIXF light;
-    float uniforms[36][4] = {{0}};
+    float uniforms[36][4] = {
+        {0},
+    };
     VID_MATERIAL **owner = &ordering->ball_materials[current->overlay != 0][range->mask];
 
     if (!*owner)
@@ -7795,7 +7872,9 @@ static sint32 hd_upload_effect_poses(HD_ORDERING_SNAPSHOT *ordering, float phase
     {
         if (!ordering->effects[1][slot].valid)
             continue;
-        float record[28][4] = {{0}};
+        float record[28][4] = {
+            {0},
+        };
         hd_effect_pose_uniforms(&ordering->effects[0][slot], &ordering->effects[1][slot], phase, record);
         if (memcmp(data + slot * 28 * 4, record, sizeof(record)))
         {
@@ -7839,7 +7918,9 @@ static sint32 hd_submit_effect(HD_ORDERING_SNAPSHOT *ordering, const HD_ORDERING
     const HD_EFFECT_FRAME *current = &ordering->effects[1][slot];
     const HD_ORDERED_DRAW *draw = &ordering->data[range->first];
     VID_MATERIAL **owner = &ordering->effect_materials[current->particle == 2 || current->overlay][range->mask][range->blend];
-    float uniforms[4][4] = {{0}};
+    float uniforms[4][4] = {
+        {0},
+    };
 
     if (!*owner)
     {
@@ -7888,7 +7969,9 @@ static sint32 hd_submit_force_foreground(HD_ORDERING_SNAPSHOT *ordering, const H
     uint32 tile_size = asset && asset->ball ? 32 : 64;
     uint64 columns = ((uint64)(uint32)logical_width + tile_size - 1) / tile_size + 1;
     uint64 tiles = columns * (asset ? asset->rows : 0);
-    float uniforms[13][4] = {{0}};
+    float uniforms[13][4] = {
+        {0},
+    };
 
     if (logical_width <= 0 || !asset || !tiles || tiles > UINT32_MAX / 6 || columns > (1u << 24))
         return 0;
@@ -8278,7 +8361,9 @@ sint32 hd_ordering_submit(sint32 previous, VID_RECT logical_view, float phase, s
             return 0;
         if (range->native_actor)
         {
-            float uniforms[5][4] = {{0}};
+            float uniforms[5][4] = {
+                {0},
+            };
 
             memcpy(uniforms[0], view, sizeof(uniforms[0]));
             uniforms[4][3] = phase;

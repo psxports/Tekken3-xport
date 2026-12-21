@@ -4,7 +4,10 @@
 #include "xport.h"
 #include "psx.h"
 
-enum { UI_TRANSITION_CAPACITY = 64 };
+enum
+{
+    UI_TRANSITION_CAPACITY = 64
+};
 
 typedef struct UI_TRANSITION_FORMAT
 {
@@ -37,23 +40,7 @@ typedef struct UI_TRANSITION_STATE
     UI_TRANSITION_SLOT slots[UI_TRANSITION_CAPACITY];
 } UI_TRANSITION_STATE;
 
-typedef char UI_TRANSITION_LAYOUT_CHECK[
-    (sizeof(UI_TRANSITION_SLOT) == 40 &&
-     offsetof(UI_TRANSITION_SLOT, kind) == 0 &&
-     offsetof(UI_TRANSITION_SLOT, reserved_first) == 2 &&
-     offsetof(UI_TRANSITION_SLOT, rect) == 4 &&
-     offsetof(UI_TRANSITION_SLOT, u) == 12 &&
-     offsetof(UI_TRANSITION_SLOT, v) == 14 &&
-     offsetof(UI_TRANSITION_SLOT, pal_or_page) == 16 &&
-     offsetof(UI_TRANSITION_SLOT, font_or_clut) == 18 &&
-     offsetof(UI_TRANSITION_SLOT, color) == 20 &&
-     offsetof(UI_TRANSITION_SLOT, text_code) == 24 &&
-     offsetof(UI_TRANSITION_SLOT, val) == 28 &&
-     offsetof(UI_TRANSITION_SLOT, style_flags) == 32 &&
-     offsetof(UI_TRANSITION_SLOT, flip) == 36 &&
-     offsetof(UI_TRANSITION_SLOT, reserved_last) == 38 &&
-     offsetof(UI_TRANSITION_STATE, slots) == 8 &&
-     sizeof(UI_TRANSITION_STATE) == 2568) ? 1 : -1];
+typedef char UI_TRANSITION_LAYOUT_CHECK[(sizeof(UI_TRANSITION_SLOT) == 40 && offsetof(UI_TRANSITION_SLOT, kind) == 0 && offsetof(UI_TRANSITION_SLOT, reserved_first) == 2 && offsetof(UI_TRANSITION_SLOT, rect) == 4 && offsetof(UI_TRANSITION_SLOT, u) == 12 && offsetof(UI_TRANSITION_SLOT, v) == 14 && offsetof(UI_TRANSITION_SLOT, pal_or_page) == 16 && offsetof(UI_TRANSITION_SLOT, font_or_clut) == 18 && offsetof(UI_TRANSITION_SLOT, color) == 20 && offsetof(UI_TRANSITION_SLOT, text_code) == 24 && offsetof(UI_TRANSITION_SLOT, val) == 28 && offsetof(UI_TRANSITION_SLOT, style_flags) == 32 && offsetof(UI_TRANSITION_SLOT, flip) == 36 && offsetof(UI_TRANSITION_SLOT, reserved_last) == 38 && offsetof(UI_TRANSITION_STATE, slots) == 8 && sizeof(UI_TRANSITION_STATE) == 2568) ? 1 : -1];
 
 typedef struct UI_IMAGE_CACHE
 {

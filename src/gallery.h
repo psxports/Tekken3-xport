@@ -4,7 +4,8 @@
 #include "xport.h"
 #include "tim.h"
 
-enum {
+enum
+{
     GALLERY_LABEL_BYTES = 216,
     GALLERY_BNS_SECTOR = 18217,
     GALLERY_PANEL_BANK_BYTES = 20480,

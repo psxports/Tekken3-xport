@@ -40,12 +40,10 @@ SELECTION_NAV_ROW selection_navigation[23] = {
     {0},
     {0},
     {0},
-    {22, {22, 22, 22, 22}, 0, 22, 0, 0}
+    {22, {22, 22, 22, 22}, 0, 22, 0, 0},
 };
 
-static const uint8 selection_navigation_characters[22] = {
-    7, 4, 5, 1, 6, 8, 0, 3, 2, 9, 17, 19, 12, 11, 13, 14, 20, 10, 16, 15, 18, 17
-};
+static const uint8 selection_navigation_characters[22] = {7, 4, 5, 1, 6, 8, 0, 3, 2, 9, 17, 19, 12, 11, 13, 14, 20, 10, 16, 15, 18, 17};
 
 static uint32 selection_navigation_layout(SELECTION_NAV_CHAIN *first, SELECTION_NAV_CHAIN *second);
 static SELECTION_NAV_ROW *selection_navigation_advance(SELECTION_NAV_CHAIN *control, SELECTION_NAV_ROW *entry);

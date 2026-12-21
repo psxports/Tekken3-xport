@@ -36,7 +36,10 @@ typedef struct REPLAY_CONTROL_STATE
 
 extern REPLAY_CONTROL_STATE replay_control;
 
-enum { REPLAY_ARENA_BYTES = 0x8330 };
+enum
+{
+    REPLAY_ARENA_BYTES = 0x8330
+};
 
 uint32 replay_reset_control(sint32 mode);
 uint32 replay_set_actor_cursor(const ACTOR_IDENTITY *actor);

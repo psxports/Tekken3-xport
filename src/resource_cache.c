@@ -51,20 +51,22 @@ uint32 resource_cache_changed(uint32 component, uint32 update)
     uint32 replacement;
     uint32 result;
     FUNCTION_MARKER(0x8006C63C, "SLUS_004.02");
-    switch (component) {
-    case 1:
-        cur_key = &resource_cache.cur.model[0];
-        requested_key = &resource_cache.requested.model[0];
-        break;
-    case 2:
-        cur_key = &resource_cache.cur.model[1];
-        requested_key = &resource_cache.requested.model[1];
-        break;
-    case 16:
-        cur_key = &resource_cache.cur.stage;
-        requested_key = &resource_cache.requested.stage;
-        break;
-    default: return 1;
+    switch (component)
+    {
+        case 1:
+            cur_key = &resource_cache.cur.model[0];
+            requested_key = &resource_cache.requested.model[0];
+            break;
+        case 2:
+            cur_key = &resource_cache.cur.model[1];
+            requested_key = &resource_cache.requested.model[1];
+            break;
+        case 16:
+            cur_key = &resource_cache.cur.stage;
+            requested_key = &resource_cache.requested.stage;
+            break;
+        default:
+            return 1;
     }
     prev = (sint16)*cur_key;
     cur = (sint16)*requested_key;

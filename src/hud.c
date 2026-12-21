@@ -23,7 +23,7 @@ typedef struct HUD_PORTRAIT_LAYOUT
 } HUD_PORTRAIT_LAYOUT;
 
 static const HUD_PORTRAIT_LAYOUT hud_portrait_layouts[HUD_SIDE_COUNT] = {
-    {14, 66, 0x00000040},
+    {14,  66, 0x00000040},
     {354, 66, 0x00000040},
 };
 
@@ -122,7 +122,7 @@ typedef struct HUD_HEALTH_BAR_PLACEMENT
 } HUD_HEALTH_BAR_PLACEMENT;
 
 static const HUD_HEALTH_BAR_PLACEMENT hud_health_bar_placements[HUD_SIDE_COUNT] = {
-    {0, 10, 40},
+    {0, 10,  40},
     {1, 202, 40},
 };
 
@@ -255,8 +255,14 @@ static uint32 hud_draw_health_bars(uint32 first_val, uint32 first_maximum, uint3
         y = placement->y;
         top = y << 16;
         bottom = (y + 24) << 16;
-        HUD_NATIVE_BAR before = {(float)cursor, (float)y, {0, (float)old_cur, (float)old_trailing, 152.0f}, placement->forward == 1};
-        HUD_NATIVE_BAR current = {(float)cursor, (float)y, {0, (float)cur, (float)trailing, 152.0f}, placement->forward == 1};
+        HUD_NATIVE_BAR before = {
+            (float)cursor, (float)y, {0, (float)old_cur, (float)old_trailing, 152.0f},
+              placement->forward == 1
+        };
+        HUD_NATIVE_BAR current = {
+            (float)cursor, (float)y, {0, (float)cur, (float)trailing, 152.0f},
+              placement->forward == 1
+        };
 
         for (seg = 0; seg < 3; ++seg)
         {
@@ -299,7 +305,10 @@ typedef struct
 } BALL_POWER_GAUGE;
 
 static BALL_POWER_GAUGE ball_power_gauges[2];
-static const uint16 ball_power_layout[2][3] = {{1, 10, 434}, {0, 278, 434}};
+static const uint16 ball_power_layout[2][3] = {
+    {1, 10,  434},
+    {0, 278, 434},
+};
 
 void hud_prepare_portraits(uint32 first_character, uint32 first_variant, uint32 second_character, uint32 second_variant)
 {
@@ -551,8 +560,14 @@ void hud_draw_ball_power(uint32 first, uint32 maximum, uint32 second, uint32 hig
         x = ball_power_layout[side][1];
         x += dir == 1 ? 2 : 78;
         y = ball_power_layout[side][2];
-        HUD_NATIVE_BAR before = {(float)x, (float)y, {0, (float)old_cur, (float)old_trailing, 76.0f}, dir == 1};
-        HUD_NATIVE_BAR current = {(float)x, (float)y, {0, (float)(sint32)cur, (float)(sint32)trailing, 76.0f}, dir == 1};
+        HUD_NATIVE_BAR before = {
+            (float)x, (float)y, {0, (float)old_cur, (float)old_trailing, 76.0f},
+              dir == 1
+        };
+        HUD_NATIVE_BAR current = {
+            (float)x, (float)y, {0, (float)(sint32)cur, (float)(sint32)trailing, 76.0f},
+              dir == 1
+        };
 
         for (idx = 0; idx < 3; ++idx)
         {

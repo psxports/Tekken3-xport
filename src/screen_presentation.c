@@ -82,7 +82,7 @@ static const uint8 pad_player_one_start[] = "PUSH P1 START";
 static const uint8 pad_player_two_start[] = "PUSH P2 START";
 
 static const CONTROLLER_PROMPT pad_start_prompts[] = {
-    {pad_insert_coin, 49},
+    {pad_insert_coin,      49},
     {pad_player_one_start, 58},
     {pad_player_two_start, 58},
 };
@@ -91,7 +91,7 @@ static const uint8 pad_free_play[] = " FREE PLAY";
 static const uint8 pad_zero_credits[] = " CREDIT 0";
 
 static const CONTROLLER_PROMPT pad_credit_prompts[] = {
-    {pad_free_play, 45},
+    {pad_free_play,    45},
     {pad_zero_credits, 40},
 };
 

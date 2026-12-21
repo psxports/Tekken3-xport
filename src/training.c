@@ -18,7 +18,11 @@ static void training_update_settings(void);
 static uint32 training_check_rec_idle(uint32 index);
 static void training_menu_noop(void);
 
-static const uint8 training_menu_commands[3][8] = {{0, 7, 13, 2, 1, 3, 4, 14}, {0, 7, 9, 10, 1, 3, 4, 14}, {0, 7, 15, 16, 1, 3, 4, 14}};
+static const uint8 training_menu_commands[3][8] = {
+    {0, 7, 13, 2,  1, 3, 4, 14},
+    {0, 7, 9,  10, 1, 3, 4, 14},
+    {0, 7, 15, 16, 1, 3, 4, 14},
+};
 #include <string.h>
 
 static const uint8 training_text_800b08a8[20] = "%c%h%vPLAY = SELECT";
@@ -55,13 +59,94 @@ static const uint16 training_action_data[605] = {
     296,  1267, 1268, 1269, 1270, 1271, 1276, 1277, 1279, 1281, 10,   296,  1267, 1268, 1269, 1270, 1271, 1276, 1282, 1283, 1284, 10,   309,  2097, 2098, 2099, 2100, 2101, 2102, 2103, 2104, 2105, 8,    309,  2097, 2098, 2099, 2100, 2101, 2102, 361,  8,    309,  2097, 2098, 2099, 2100, 2101, 2090, 2092, 10,   594,  595,  596,  597,  598,  599,  600,  601,  602,  603,  10,   360,  684,  685,  686,  687, 688, 689,  690,  691,  692,  10,   360,  684,  685,  686,  687, 688, 689, 690, 691, 697, 10,  360, 684, 685, 686, 687,  688, 693, 694, 695, 696, 10,  354, 2154, 2155, 2156, 2157, 2158, 2159, 2160, 2161, 2162, 10,   354,  2154, 2155, 2156, 2157, 2158, 2159, 2160, 2169, 2170, 10,   3334, 2163, 2164, 2165, 2166, 2167, 2168, 2160, 2161, 2162, 10,   3334, 2163, 2164, 2165, 2166, 2167, 2168, 2160, 2169, 2170, 10,   295,  297,  882,  889,  987,  988,  989,  990,  991,  992,
 };
 
-static const TRAINING_SEQUENCE training_sequence_data[63] = {{training_command_data + 0, training_action_data + 0, 14, 4},      {training_command_data + 14, training_action_data + 4, 17, 6},     {training_command_data + 31, training_action_data + 10, 20, 11},    {training_command_data + 51, training_action_data + 21, 20, 11},    {training_command_data + 71, training_action_data + 32, 22, 11},    {training_command_data + 93, training_action_data + 43, 24, 11},    {training_command_data + 117, training_action_data + 54, 24, 11},   {training_command_data + 141, training_action_data + 65, 24, 11},   {training_command_data + 165, training_action_data + 76, 24, 11},   {training_command_data + 189, training_action_data + 87, 11, 4},    {training_command_data + 200, training_action_data + 91, 17, 7},   {training_command_data + 217, training_action_data + 98, 20, 11},  {training_command_data + 237, training_action_data + 109, 21, 11},
-                                                             {training_command_data + 258, training_action_data + 120, 19, 10}, {training_command_data + 277, training_action_data + 130, 18, 6},  {training_command_data + 295, training_action_data + 136, 20, 6},   {training_command_data + 315, training_action_data + 142, 20, 11},  {training_command_data + 335, training_action_data + 153, 20, 11},  {training_command_data + 355, training_action_data + 164, 21, 10},  {training_command_data + 376, training_action_data + 174, 14, 6},   {training_command_data + 390, training_action_data + 180, 15, 7},   {training_command_data + 405, training_action_data + 187, 20, 11},  {training_command_data + 425, training_action_data + 198, 20, 11},  {training_command_data + 445, training_action_data + 209, 17, 9},  {training_command_data + 462, training_action_data + 218, 20, 11}, {training_command_data + 482, training_action_data + 229, 20, 11},
-                                                             {training_command_data + 502, training_action_data + 240, 20, 11}, {training_command_data + 522, training_action_data + 251, 20, 11}, {training_command_data + 542, training_action_data + 262, 18, 6},   {training_command_data + 560, training_action_data + 268, 15, 6},   {training_command_data + 575, training_action_data + 274, 21, 6},   {training_command_data + 596, training_action_data + 280, 24, 11},  {training_command_data + 620, training_action_data + 291, 24, 12},  {training_command_data + 644, training_action_data + 303, 23, 11},  {training_command_data + 667, training_action_data + 314, 23, 11},  {training_command_data + 690, training_action_data + 325, 18, 6},   {training_command_data + 708, training_action_data + 331, 26, 7},  {training_command_data + 734, training_action_data + 338, 19, 4},  {training_command_data + 753, training_action_data + 342, 18, 8},
-                                                             {training_command_data + 771, training_action_data + 350, 14, 5},  {training_command_data + 785, training_action_data + 355, 27, 14}, {training_command_data + 812, training_action_data + 369, 19, 11},  {training_command_data + 831, training_action_data + 380, 14, 9},   {training_command_data + 845, training_action_data + 389, 20, 11},  {training_command_data + 865, training_action_data + 400, 22, 12},  {training_command_data + 887, training_action_data + 412, 23, 11},  {training_command_data + 910, training_action_data + 423, 24, 11},  {training_command_data + 934, training_action_data + 434, 22, 10},  {training_command_data + 956, training_action_data + 444, 20, 11},  {training_command_data + 976, training_action_data + 455, 20, 11}, {training_command_data + 996, training_action_data + 466, 20, 11}, {training_command_data + 1016, training_action_data + 477, 22, 11},
-                                                             {training_command_data + 1038, training_action_data + 488, 18, 9}, {training_command_data + 1056, training_action_data + 497, 17, 9}, {training_command_data + 1073, training_action_data + 506, 23, 11}, {training_command_data + 1096, training_action_data + 517, 22, 11}, {training_command_data + 1118, training_action_data + 528, 22, 11}, {training_command_data + 1140, training_action_data + 539, 22, 11}, {training_command_data + 1162, training_action_data + 550, 23, 11}, {training_command_data + 1185, training_action_data + 561, 25, 11}, {training_command_data + 1210, training_action_data + 572, 22, 11}, {training_command_data + 1232, training_action_data + 583, 24, 11}, {training_command_data + 1256, training_action_data + 594, 20, 11}};
+static const TRAINING_SEQUENCE training_sequence_data[63] = {
+    {training_command_data + 0,    training_action_data + 0,   14, 4 },
+    {training_command_data + 14,   training_action_data + 4,   17, 6 },
+    {training_command_data + 31,   training_action_data + 10,  20, 11},
+    {training_command_data + 51,   training_action_data + 21,  20, 11},
+    {training_command_data + 71,   training_action_data + 32,  22, 11},
+    {training_command_data + 93,   training_action_data + 43,  24, 11},
+    {training_command_data + 117,  training_action_data + 54,  24, 11},
+    {training_command_data + 141,  training_action_data + 65,  24, 11},
+    {training_command_data + 165,  training_action_data + 76,  24, 11},
+    {training_command_data + 189,  training_action_data + 87,  11, 4 },
+    {training_command_data + 200,  training_action_data + 91,  17, 7 },
+    {training_command_data + 217,  training_action_data + 98,  20, 11},
+    {training_command_data + 237,  training_action_data + 109, 21, 11},
+    {training_command_data + 258,  training_action_data + 120, 19, 10},
+    {training_command_data + 277,  training_action_data + 130, 18, 6 },
+    {training_command_data + 295,  training_action_data + 136, 20, 6 },
+    {training_command_data + 315,  training_action_data + 142, 20, 11},
+    {training_command_data + 335,  training_action_data + 153, 20, 11},
+    {training_command_data + 355,  training_action_data + 164, 21, 10},
+    {training_command_data + 376,  training_action_data + 174, 14, 6 },
+    {training_command_data + 390,  training_action_data + 180, 15, 7 },
+    {training_command_data + 405,  training_action_data + 187, 20, 11},
+    {training_command_data + 425,  training_action_data + 198, 20, 11},
+    {training_command_data + 445,  training_action_data + 209, 17, 9 },
+    {training_command_data + 462,  training_action_data + 218, 20, 11},
+    {training_command_data + 482,  training_action_data + 229, 20, 11},
+    {training_command_data + 502,  training_action_data + 240, 20, 11},
+    {training_command_data + 522,  training_action_data + 251, 20, 11},
+    {training_command_data + 542,  training_action_data + 262, 18, 6 },
+    {training_command_data + 560,  training_action_data + 268, 15, 6 },
+    {training_command_data + 575,  training_action_data + 274, 21, 6 },
+    {training_command_data + 596,  training_action_data + 280, 24, 11},
+    {training_command_data + 620,  training_action_data + 291, 24, 12},
+    {training_command_data + 644,  training_action_data + 303, 23, 11},
+    {training_command_data + 667,  training_action_data + 314, 23, 11},
+    {training_command_data + 690,  training_action_data + 325, 18, 6 },
+    {training_command_data + 708,  training_action_data + 331, 26, 7 },
+    {training_command_data + 734,  training_action_data + 338, 19, 4 },
+    {training_command_data + 753,  training_action_data + 342, 18, 8 },
+    {training_command_data + 771,  training_action_data + 350, 14, 5 },
+    {training_command_data + 785,  training_action_data + 355, 27, 14},
+    {training_command_data + 812,  training_action_data + 369, 19, 11},
+    {training_command_data + 831,  training_action_data + 380, 14, 9 },
+    {training_command_data + 845,  training_action_data + 389, 20, 11},
+    {training_command_data + 865,  training_action_data + 400, 22, 12},
+    {training_command_data + 887,  training_action_data + 412, 23, 11},
+    {training_command_data + 910,  training_action_data + 423, 24, 11},
+    {training_command_data + 934,  training_action_data + 434, 22, 10},
+    {training_command_data + 956,  training_action_data + 444, 20, 11},
+    {training_command_data + 976,  training_action_data + 455, 20, 11},
+    {training_command_data + 996,  training_action_data + 466, 20, 11},
+    {training_command_data + 1016, training_action_data + 477, 22, 11},
+    {training_command_data + 1038, training_action_data + 488, 18, 9 },
+    {training_command_data + 1056, training_action_data + 497, 17, 9 },
+    {training_command_data + 1073, training_action_data + 506, 23, 11},
+    {training_command_data + 1096, training_action_data + 517, 22, 11},
+    {training_command_data + 1118, training_action_data + 528, 22, 11},
+    {training_command_data + 1140, training_action_data + 539, 22, 11},
+    {training_command_data + 1162, training_action_data + 550, 23, 11},
+    {training_command_data + 1185, training_action_data + 561, 25, 11},
+    {training_command_data + 1210, training_action_data + 572, 22, 11},
+    {training_command_data + 1232, training_action_data + 583, 24, 11},
+    {training_command_data + 1256, training_action_data + 594, 20, 11},
+};
 
-const TRAINING_SEQUENCE_SET training_sequence_sets[20] = {{training_sequence_data + 0, 4}, {training_sequence_data + 4, 7}, {training_sequence_data + 11, 5}, {training_sequence_data + 16, 4}, {training_sequence_data + 20, 5}, {training_sequence_data + 25, 4}, {training_sequence_data + 29, 4}, {training_sequence_data + 33, 6}, {training_sequence_data + 39, 2}, {training_sequence_data + 41, 7}, {training_sequence_data + 48, 3}, {NULL, 0}, {training_sequence_data + 51, 3}, {training_sequence_data + 54, 4}, {NULL, 0}, {NULL, 0}, {training_sequence_data + 58, 4}, {training_sequence_data + 62, 1}, {NULL, 0}, {NULL, 0}};
+const TRAINING_SEQUENCE_SET training_sequence_sets[20] = {
+    {training_sequence_data + 0,  4},
+    {training_sequence_data + 4,  7},
+    {training_sequence_data + 11, 5},
+    {training_sequence_data + 16, 4},
+    {training_sequence_data + 20, 5},
+    {training_sequence_data + 25, 4},
+    {training_sequence_data + 29, 4},
+    {training_sequence_data + 33, 6},
+    {training_sequence_data + 39, 2},
+    {training_sequence_data + 41, 7},
+    {training_sequence_data + 48, 3},
+    {NULL,                        0},
+    {training_sequence_data + 51, 3},
+    {training_sequence_data + 54, 4},
+    {NULL,                        0},
+    {NULL,                        0},
+    {training_sequence_data + 58, 4},
+    {training_sequence_data + 62, 1},
+    {NULL,                        0},
+    {NULL,                        0},
+};
 
 static const uint8 *const training_toggle_labels[2] = {
     (const uint8 *)"OFF",
@@ -74,11 +159,23 @@ static const uint8 *const training_confirm_labels[2] = {
 };
 
 static const uint8 *const training_behavior_labels[9] = {
-    (const uint8 *)"STAND", (const uint8 *)"CROUCH", (const uint8 *)"STAND GUARD", (const uint8 *)"CROUCH GUARD", (const uint8 *)"GUARD ALL", (const uint8 *)"AUTO GUARD", (const uint8 *)"UKEMI MAE", (const uint8 *)"UKEMI OKU", (const uint8 *)"CONTROLLER",
+    (const uint8 *)"STAND",
+    (const uint8 *)"CROUCH",
+    (const uint8 *)"STAND GUARD",
+    (const uint8 *)"CROUCH GUARD",
+    (const uint8 *)"GUARD ALL",
+    (const uint8 *)"AUTO GUARD",
+    (const uint8 *)"UKEMI MAE",
+    (const uint8 *)"UKEMI OKU",
+    (const uint8 *)"CONTROLLER",
 };
 
 static const uint8 *const training_replay_labels[5] = {
-    (const uint8 *)"OFF", (const uint8 *)"+4 COMBO", (const uint8 *)"+5 COMBO", (const uint8 *)"+6 COMBO", (const uint8 *)"MANUAL",
+    (const uint8 *)"OFF",
+    (const uint8 *)"+4 COMBO",
+    (const uint8 *)"+5 COMBO",
+    (const uint8 *)"+6 COMBO",
+    (const uint8 *)"MANUAL",
 };
 
 static const uint8 *const training_difficulty_labels[3] = {
@@ -88,11 +185,26 @@ static const uint8 *const training_difficulty_labels[3] = {
 };
 
 static const uint8 *const training_stage_labels[10] = {
-    (const uint8 *)"STAGE 1", (const uint8 *)"STAGE 2", (const uint8 *)"STAGE 3", (const uint8 *)"STAGE 4", (const uint8 *)"STAGE 5", (const uint8 *)"STAGE 6", (const uint8 *)"STAGE 7", (const uint8 *)"STAGE 8", (const uint8 *)"STAGE 9", (const uint8 *)"FINAL STAGE",
+    (const uint8 *)"STAGE 1",
+    (const uint8 *)"STAGE 2",
+    (const uint8 *)"STAGE 3",
+    (const uint8 *)"STAGE 4",
+    (const uint8 *)"STAGE 5",
+    (const uint8 *)"STAGE 6",
+    (const uint8 *)"STAGE 7",
+    (const uint8 *)"STAGE 8",
+    (const uint8 *)"STAGE 9",
+    (const uint8 *)"FINAL STAGE",
 };
 
 static const uint8 *const training_sequence_labels[7] = {
-    (const uint8 *)"1", (const uint8 *)"2", (const uint8 *)"3", (const uint8 *)"4", (const uint8 *)"5", (const uint8 *)"6", (const uint8 *)"7",
+    (const uint8 *)"1",
+    (const uint8 *)"2",
+    (const uint8 *)"3",
+    (const uint8 *)"4",
+    (const uint8 *)"5",
+    (const uint8 *)"6",
+    (const uint8 *)"7",
 };
 
 static const uint8 training_mode_heading[20] = "%c%f%H%VMODE SELECT";
@@ -1118,7 +1230,17 @@ static const uint8 training_combo_label[14] = "%H%V%f%cCOMBO";
 
 static const uint8 training_damage_label[15] = "%H%V%f%cDAMAGE";
 
-static const uint16 training_dir_icons[9][2] = {{57384, 0}, {57424, 2}, {57404, 3}, {57444, 1}, {57404, 1}, {57424, 0}, {57404, 0}, {57444, 0}, {57404, 2}};
+static const uint16 training_dir_icons[9][2] = {
+    {57384, 0},
+    {57424, 2},
+    {57404, 3},
+    {57444, 1},
+    {57404, 1},
+    {57424, 0},
+    {57404, 0},
+    {57444, 0},
+    {57404, 2},
+};
 
 static const uint32 training_hit_icon_texs[3] = {2142683296, 2142687392, 2142691488};
 

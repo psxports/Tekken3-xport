@@ -12,13 +12,14 @@ uint32 game_sort_val_pairs(GAME_VALUE_PAIR *pairs, uint32 count, uint32 dir)
     FUNCTION_MARKER(0x8004CD80, "SLUS_004.02");
     if ((sint32)count < 2)
         return 1;
-    for (idx = 0; idx < count - 1; ++idx) {
+    for (idx = 0; idx < count - 1; ++idx)
+    {
         pos = idx + 1;
-        while (pos) {
+        while (pos)
+        {
             left = pos - 1;
             right = pos;
-            if (dir ? pairs[right].val >= pairs[left].val
-                          : pairs[left].val >= pairs[right].val)
+            if (dir ? pairs[right].val >= pairs[left].val : pairs[left].val >= pairs[right].val)
                 break;
             left_val = pairs[left].val;
             left_key = pairs[left].key;
@@ -61,7 +62,8 @@ uint32 game_ratio_per_thousand(uint32 numerator, uint32 denominator)
     FUNCTION_MARKER(0x8004CD20, "SLUS_004.02");
     if (denominator < numerator)
         return 1000;
-    while (denominator > 0x3FFFFF) {
+    while (denominator > 0x3FFFFF)
+    {
         denominator >>= 1;
         numerator >>= 1;
     }

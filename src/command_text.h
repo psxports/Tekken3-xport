@@ -11,12 +11,14 @@ extern const uint8 command_text_footer_format[8];
 extern const uint8 command_small_widths[32];
 void command_text_initialize_state(void);
 
-typedef union {
+typedef union
+{
     uint16 half[2];
     uint32 word;
 } COMMAND_TEXT_PAIR;
 
-typedef struct {
+typedef struct
+{
     COMMAND_TEXT_PAIR cursor, size;
     uint16 tex_page, reserved;
     uint32 color;

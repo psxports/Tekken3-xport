@@ -131,7 +131,11 @@ extern ACTOR_IDENTITY actor_identity[3];
 
 typedef union ACTOR_FACING
 {
-    struct { uint16 axis, heading, delta, mag, quadrant, movement_heading; };
+    struct
+    {
+        uint16 axis, heading, delta, mag, quadrant, movement_heading;
+    };
+
     uint16 v[6];
 } ACTOR_FACING;
 
@@ -153,7 +157,12 @@ extern ACTOR_TRANSFORM actor_transform[3];
 uint32 actor_model_for_variant(uint16 variant_key);
 uint32 actor_set_model(ACTOR_IDENTITY *actor, uint32 model_slot);
 uint32 actor_set_character(ACTOR_IDENTITY *actor, uint32 character, uint32 variant);
-enum { ACTOR_ANIMATION_DIRECTORY_COUNT = 4023 };
+
+enum
+{
+    ACTOR_ANIMATION_DIRECTORY_COUNT = 4023
+};
+
 ACTOR_ANIMATION_REFERENCE actor_get_animation(const ACTOR_IDENTITY *actor, sint16 key);
 uint32 actor_reset_round(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, uint32 reset_pos);
 

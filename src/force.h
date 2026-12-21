@@ -77,10 +77,12 @@ typedef struct FORCE_PORTRAIT
 
 typedef struct FORCE_BALL_STATE
 {
-    union {
+    union
+    {
         uint32 settle_ticks;
         sint16 width[2];
     } shared;
+
     sint16 third_width;
     FORCE_PORTRAIT portrait[3];
 } FORCE_BALL_STATE;
@@ -92,7 +94,10 @@ uint32 force_draw_portraits(void);
 uint32 force_init_foreground(const uint8 *cfg, uint32 size);
 uint32 force_draw_foreground(void);
 
-enum { FORCE_RESOURCE_RANK = 7 };
+enum
+{
+    FORCE_RESOURCE_RANK = 7
+};
 
 typedef struct FORCE_HEALTH_GAUGE
 {

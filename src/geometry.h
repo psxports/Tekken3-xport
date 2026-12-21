@@ -4,7 +4,8 @@
 #include "xport.h"
 #include "psx.h"
 
-typedef union {
+typedef union
+{
     uint32 words[2];
     SVECTOR vector;
 } GEOMETRY_VERTEX;

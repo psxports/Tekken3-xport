@@ -17,11 +17,10 @@ typedef struct ATTACK_HISTORY_FRAME
     uint32 count;
 } ATTACK_HISTORY_FRAME;
 
-typedef char ATTACK_HISTORY_RECORD_LAYOUT[
-    (sizeof(ATTACK_HISTORY_RECORD) == 28 && offsetof(ATTACK_HISTORY_RECORD, parameter) == 16 &&
-     offsetof(ATTACK_HISTORY_RECORD, type) == 22 && offsetof(ATTACK_HISTORY_RECORD, kind) == 26) ? 1 : -1];
+typedef char ATTACK_HISTORY_RECORD_LAYOUT[(sizeof(ATTACK_HISTORY_RECORD) == 28 && offsetof(ATTACK_HISTORY_RECORD, parameter) == 16 && offsetof(ATTACK_HISTORY_RECORD, type) == 22 && offsetof(ATTACK_HISTORY_RECORD, kind) == 26) ? 1 : -1];
 
-enum {
+enum
+{
     ATTACK_HISTORY_FRAME_COUNT = 300,
     ATTACK_HISTORY_RECORD_COUNT = 64,
     ATTACK_HISTORY_WIRE_FRAME_BYTES = 8
@@ -33,15 +32,9 @@ typedef struct ATTACK_HISTORY_ARENA
     ATTACK_HISTORY_RECORD recs[ATTACK_HISTORY_RECORD_COUNT];
 } ATTACK_HISTORY_ARENA;
 
-typedef char ATTACK_HISTORY_WIRE_ARENA_LAYOUT[
-    ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES +
-    ATTACK_HISTORY_RECORD_COUNT * sizeof(ATTACK_HISTORY_RECORD) == ATTACK_HISTORY_ARENA_BYTES ? 1 : -1];
+typedef char ATTACK_HISTORY_WIRE_ARENA_LAYOUT[ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES + ATTACK_HISTORY_RECORD_COUNT * sizeof(ATTACK_HISTORY_RECORD) == ATTACK_HISTORY_ARENA_BYTES ? 1 : -1];
 
-typedef char ATTACK_HISTORY_LIVE_STORAGE_LAYOUT[
-    (sizeof(ATTACK_HISTORY_FRAME) == ATTACK_HISTORY_WIRE_FRAME_BYTES &&
-     offsetof(ATTACK_HISTORY_FRAME, count) == 4 &&
-     offsetof(ATTACK_HISTORY_ARENA, recs) == ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES &&
-     sizeof(ATTACK_HISTORY_ARENA) == ATTACK_HISTORY_ARENA_BYTES) ? 1 : -1];
+typedef char ATTACK_HISTORY_LIVE_STORAGE_LAYOUT[(sizeof(ATTACK_HISTORY_FRAME) == ATTACK_HISTORY_WIRE_FRAME_BYTES && offsetof(ATTACK_HISTORY_FRAME, count) == 4 && offsetof(ATTACK_HISTORY_ARENA, recs) == ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES && sizeof(ATTACK_HISTORY_ARENA) == ATTACK_HISTORY_ARENA_BYTES) ? 1 : -1];
 
 ATTACK_HISTORY_STATE attack_history;
 
@@ -50,9 +43,7 @@ static ATTACK_HISTORY_RECORD *attack_history_first_rec(const ATTACK_HISTORY_FRAM
     uint32 origin = work_memory.attack_history.address + ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES;
     uint32 relative = frame->first_rec_link - origin;
 
-    if (work_memory.attack_history.address &&
-        relative < ATTACK_HISTORY_RECORD_COUNT * sizeof(ATTACK_HISTORY_RECORD) &&
-        relative % sizeof(ATTACK_HISTORY_RECORD) == 0)
+    if (work_memory.attack_history.address && relative < ATTACK_HISTORY_RECORD_COUNT * sizeof(ATTACK_HISTORY_RECORD) && relative % sizeof(ATTACK_HISTORY_RECORD) == 0)
         return &((ATTACK_HISTORY_ARENA *)work_memory.attack_history.data)->recs[relative / sizeof(ATTACK_HISTORY_RECORD)];
     return NULL;
 }
@@ -106,13 +97,17 @@ static void attack_history_append(uint32 mode, uint32 kind, const uint32 *payloa
     node = attack_history_rec_at(attack_history.next_rec);
     frame->count = count + 1;
     node->type = (uint16)rec_type;
-    if (rec_type == 0) {
+    if (rec_type == 0)
+    {
         uint32 tail;
-        if (!payload && (uint16)kind == 0x82) {
+        if (!payload && (uint16)kind == 0x82)
+        {
             /* This replay operation consumes only the actor slot */
             node->mode = (uint16)mode;
             node->kind = (uint16)kind;
-        } else {
+        }
+        else
+        {
             node->pos[0] = payload[0];
             node->pos[1] = payload[1];
             node->pos[2] = payload[2];
@@ -124,7 +119,8 @@ static void attack_history_append(uint32 mode, uint32 kind, const uint32 *payloa
             node->parameter[2] = (uint16)tail;
         }
     }
-    else if (rec_type == 1) {
+    else if (rec_type == 1)
+    {
         node->pos[0] = payload[0];
         node->pos[1] = payload[1];
         node->pos[2] = payload[2];
@@ -159,14 +155,14 @@ void attack_history_advance(void)
     if (!val)
         return;
     ++attack_history.next_frame;
-    if (attack_history.next_frame == ATTACK_HISTORY_FRAME_COUNT) {
+    if (attack_history.next_frame == ATTACK_HISTORY_FRAME_COUNT)
+    {
         attack_history.next_frame = 0;
         attack_history.attempt_count = 0;
     }
     frame = attack_history_frame_at(attack_history.next_frame);
     frame->count = 0;
-    frame->first_rec_link = work_memory.attack_history.address + ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES
-        + attack_history.next_rec * sizeof(ATTACK_HISTORY_RECORD);
+    frame->first_rec_link = work_memory.attack_history.address + ATTACK_HISTORY_FRAME_COUNT * ATTACK_HISTORY_WIRE_FRAME_BYTES + attack_history.next_rec * sizeof(ATTACK_HISTORY_RECORD);
 }
 
 void attack_history_stop(void)
@@ -188,7 +184,12 @@ void attack_history_seek(uint32 frames)
 
 void attack_history_update(uint32 update)
 {
-    union { uint32 words[6]; uint16 halves[12]; } payload;
+    union
+    {
+        uint32 words[6];
+        uint16 halves[12];
+    } payload;
+
     uint32 next, remaining;
     sint32 count;
     const ATTACK_HISTORY_RECORD *node;

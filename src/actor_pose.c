@@ -63,7 +63,11 @@ ACTOR_POSE_LOOK_STATE actor_pose_look;
 
 static const uint32 pose_look_basis[6] = {0x00001000, 0x00000000, 0x10000000, 0x00000000, 0x00000000, 0x00001000};
 
-static const SVECTOR pose_look_vectors[3] = {{16384, 0, 16384, 0}, {4096, 0, 0, 0}, {0, 0, 4096, 0}};
+static const SVECTOR pose_look_vectors[3] = {
+    {16384, 0, 16384, 0},
+    {4096,  0, 0,     0},
+    {0,     0, 4096,  0},
+};
 
 static const uint16 pose_normalization_lookup[384] = {0x3308, 0x8003, 0x33A4, 0x8003, 0x329C, 0x8003, 0x334C, 0x8003, 0x0000, 0x0000, 0x3428, 0x8003, 0x3520, 0x8003, 0x33F4, 0x8003, 0x3498, 0x8003, 0x3520, 0x8003, 0x3428, 0x8003, 0x34D4, 0x8003, 0x0100, 0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0100, 0x0000, 0x0000, 0x0000, 0x0100, 0x0503, 0x0706, 0x0908, 0x0B0A, 0x0D0C, 0x0F0E, 0x1110, 0x1312, 0x1615, 0x1817, 0x1A19, 0x0100, 0x0C0B, 0x0E0D, 0x100F, 0x0311, 0x0504, 0x0706, 0x0908, 0x020A, 0x1312, 0x1514, 0x1716, 0xFFFF, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0000, 0x0001, 0x0001, 0x0001, 0x0000, 0x0001, 0x0001, 0x0001, 0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000,
                                                       0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x4000, 0x0000, 0x4000, 0x0000, 0x1000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x1000, 0x0000, 0x00FF, 0x0000, 0xFF00, 0x0000, 0xFCB8, 0x00F0, 0xF8B0, 0x00E0, 0xF4A8, 0x00D0, 0xF0A0, 0x00C0, 0xEC98, 0x00B0, 0xE890, 0x00A0, 0xE488, 0x0090, 0xE080, 0x0080, 0xDC78, 0x0070, 0xD870, 0x0060, 0xD468, 0x0050, 0xD060, 0x0040, 0xCC58, 0x0030, 0xC850, 0x0020, 0xC448, 0x0010, 0xC040, 0x0000, 0xC040, 0x0000, 0xC448, 0x0010, 0xC850, 0x0020, 0xCC58, 0x0030, 0xD060, 0x0040, 0xD468, 0x0050, 0xD870, 0x0060, 0xDC78, 0x0070, 0xE080, 0x0080, 0xE488, 0x0090, 0xE890, 0x00A0, 0xEC98, 0x00B0, 0xF0A0, 0x00C0, 0xF4A8, 0x00D0, 0xF8B0, 0x00E0, 0xFCB8, 0x00F0,
@@ -74,30 +78,139 @@ static const uint8 pose_rotation_bones[ACTOR_POSE_ROTATION_COUNT] = {0, 1, 11, 2
 
 static const uint32 pose_solver_basis[ACTOR_POSE_BASIS_WORD_COUNT] = {0x00000000, 0x0000F000, 0x00001000, 0x00001000, 0x00000000};
 
-static const uint32 pose_solver_link_offsets[ACTOR_POSE_LINK_COUNT][3] = {{0x00000000, 0x00000000, 0x00000000}, {0x0000015E, 0x00000000, 0xFFFFFF9C}, {0x0000015E, 0x00000000, 0x00000064}, {0x00000000, 0x00000000, 0x00000000}};
+static const uint32 pose_solver_link_offsets[ACTOR_POSE_LINK_COUNT][3] = {
+    {0x00000000, 0x00000000, 0x00000000},
+    {0x0000015E, 0x00000000, 0xFFFFFF9C},
+    {0x0000015E, 0x00000000, 0x00000064},
+    {0x00000000, 0x00000000, 0x00000000},
+};
 
-static const uint32 pose_solver_target_offsets[ACTOR_POSE_TARGET_COUNT][3] = {{0xFFFFFF74, 0x00000000, 0x00000000}, {0xFFFFFF74, 0x00000000, 0x00000000}, {0xFFFFFF60, 0x00000000, 0x00000064}, {0xFFFFFF60, 0x00000000, 0xFFFFFF9C}};
+static const uint32 pose_solver_target_offsets[ACTOR_POSE_TARGET_COUNT][3] = {
+    {0xFFFFFF74, 0x00000000, 0x00000000},
+    {0xFFFFFF74, 0x00000000, 0x00000000},
+    {0xFFFFFF60, 0x00000000, 0x00000064},
+    {0xFFFFFF60, 0x00000000, 0xFFFFFF9C},
+};
 
 typedef struct
 {
     uint32 yaw_z, yaw_x, pitch_y, pitch_len, yaw_scale, pitch_scale;
 } ACTOR_ATTACHMENT_AXES;
 
-static const ACTOR_ATTACHMENT_PROFILE attachment_profiles[39] = {{0, 0, 1, 2, 192, 32, 256, 128, 0, 0, 1, 1},      {1, 2, 192, 32, 256, 128, 0, 0, 1, 1, 128, 64}, {1, 1, 128, 64, 128, 192, 0, 0, 1, 1, 128, 64},  {1, 1, 128, 64, 128, 192, 0, 0, 1, 2, 128, 64},  {1, 2, 128, 64, 144, 128, 0, 0, 1, 2, 128, 64},   {1, 2, 128, 64, 144, 128, 0, 0, 1, 2, 128, 64}, {1, 2, 128, 64, 144, 128, 0, 0, 5, 1, 160, 64}, {5, 1, 160, 64, 128, 192, 0, 0, 1, 1, 128, 24}, {5, 2, 160, 48, 128, 192, 0, 0, 5, 2, 112, 128}, {5, 2, 112, 128, 256, 96, 0, 0, 5, 1, 128, 16}, {5, 1, 128, 16, 128, 192, 0, 0, 5, 1, 160, 64}, {5, 1, 160, 64, 64, 192, 0, 0, 1, 2, 208, 32}, {1, 2, 208, 32, 128, 192, 0, 0, 5, 1, 160, 32},
-                                                                 {5, 2, 128, 64, 128, 192, 0, 0, 5, 2, 128, 64},   {5, 2, 128, 64, 128, 192, 0, 0, 5, 2, 144, 48}, {5, 2, 144, 48, 96, 192, 1, 12, 320, -48, 0, 9}, {5, 2, 144, 48, 96, 192, 1, 15, 352, -96, 0, 0}, {5, 1, 144, 32, 128, 192, 0, 12, 400, 128, 0, 1}, {5, 2, 160, 48, 128, 192, 0, 0, 5, 2, 144, 48}, {5, 2, 144, 48, 128, 192, 0, 0, 5, 2, 144, 48}, {5, 2, 144, 48, 128, 192, 0, 0, 5, 1, 128, 96}, {5, 1, 128, 96, 112, 192, 0, 0, 5, 1, 128, 96},  {5, 1, 128, 96, 112, 192, 0, 0, 5, 1, 128, 32}, {5, 1, 128, 32, 384, 192, 0, 0, 5, 1, 128, 32}, {5, 1, 128, 32, 384, 192, 0, 0, 5, 2, 96, 40}, {5, 2, 96, 40, 256, 192, 1, 12, 400, -150, 0, 9},
-                                                                 {5, 2, 96, 40, 256, 192, 1, 15, 400, -150, 0, 0}, {5, 2, 160, 40, 256, 192, 0, 0, 5, 2, 160, 40}, {5, 2, 160, 40, 224, 160, 0, 0, 5, 2, 160, 40},  {5, 2, 160, 40, 320, 160, 0, 0, 5, 1, 160, 128}, {5, 1, 160, 128, 256, 192, 0, 0, 5, 1, 64, 192},  {5, 1, 64, 192, 256, 192, 0, 0, 5, 1, 96, 0},   {5, 1, 96, 0, 128, 192, 0, 0, 5, 2, 64, 96},    {5, 2, 64, 96, 128, 128, 0, 0, 5, 2, 96, 96},   {5, 2, 96, 96, 160, 128, 0, 0, 5, 2, 96, 32},    {5, 2, 96, 32, 160, 192, 0, 0, 5, 1, 128, 48},  {5, 1, 128, 48, 256, 192, 0, 0, 5, 1, 96, 48},  {5, 1, 96, 48, 256, 192, 0, 0, 0, 0, 0, 0},    {0, 0, 0, 0, 0, 0, 0, 0, 24392, -32759, 24392, -32759}};
+static const ACTOR_ATTACHMENT_PROFILE attachment_profiles[39] = {
+    {0, 0, 1,   2,   192, 32,  256, 128, 0,     0,      1,     1     },
+    {1, 2, 192, 32,  256, 128, 0,   0,   1,     1,      128,   64    },
+    {1, 1, 128, 64,  128, 192, 0,   0,   1,     1,      128,   64    },
+    {1, 1, 128, 64,  128, 192, 0,   0,   1,     2,      128,   64    },
+    {1, 2, 128, 64,  144, 128, 0,   0,   1,     2,      128,   64    },
+    {1, 2, 128, 64,  144, 128, 0,   0,   1,     2,      128,   64    },
+    {1, 2, 128, 64,  144, 128, 0,   0,   5,     1,      160,   64    },
+    {5, 1, 160, 64,  128, 192, 0,   0,   1,     1,      128,   24    },
+    {5, 2, 160, 48,  128, 192, 0,   0,   5,     2,      112,   128   },
+    {5, 2, 112, 128, 256, 96,  0,   0,   5,     1,      128,   16    },
+    {5, 1, 128, 16,  128, 192, 0,   0,   5,     1,      160,   64    },
+    {5, 1, 160, 64,  64,  192, 0,   0,   1,     2,      208,   32    },
+    {1, 2, 208, 32,  128, 192, 0,   0,   5,     1,      160,   32    },
+    {5, 2, 128, 64,  128, 192, 0,   0,   5,     2,      128,   64    },
+    {5, 2, 128, 64,  128, 192, 0,   0,   5,     2,      144,   48    },
+    {5, 2, 144, 48,  96,  192, 1,   12,  320,   -48,    0,     9     },
+    {5, 2, 144, 48,  96,  192, 1,   15,  352,   -96,    0,     0     },
+    {5, 1, 144, 32,  128, 192, 0,   12,  400,   128,    0,     1     },
+    {5, 2, 160, 48,  128, 192, 0,   0,   5,     2,      144,   48    },
+    {5, 2, 144, 48,  128, 192, 0,   0,   5,     2,      144,   48    },
+    {5, 2, 144, 48,  128, 192, 0,   0,   5,     1,      128,   96    },
+    {5, 1, 128, 96,  112, 192, 0,   0,   5,     1,      128,   96    },
+    {5, 1, 128, 96,  112, 192, 0,   0,   5,     1,      128,   32    },
+    {5, 1, 128, 32,  384, 192, 0,   0,   5,     1,      128,   32    },
+    {5, 1, 128, 32,  384, 192, 0,   0,   5,     2,      96,    40    },
+    {5, 2, 96,  40,  256, 192, 1,   12,  400,   -150,   0,     9     },
+    {5, 2, 96,  40,  256, 192, 1,   15,  400,   -150,   0,     0     },
+    {5, 2, 160, 40,  256, 192, 0,   0,   5,     2,      160,   40    },
+    {5, 2, 160, 40,  224, 160, 0,   0,   5,     2,      160,   40    },
+    {5, 2, 160, 40,  320, 160, 0,   0,   5,     1,      160,   128   },
+    {5, 1, 160, 128, 256, 192, 0,   0,   5,     1,      64,    192   },
+    {5, 1, 64,  192, 256, 192, 0,   0,   5,     1,      96,    0     },
+    {5, 1, 96,  0,   128, 192, 0,   0,   5,     2,      64,    96    },
+    {5, 2, 64,  96,  128, 128, 0,   0,   5,     2,      96,    96    },
+    {5, 2, 96,  96,  160, 128, 0,   0,   5,     2,      96,    32    },
+    {5, 2, 96,  32,  160, 192, 0,   0,   5,     1,      128,   48    },
+    {5, 1, 128, 48,  256, 192, 0,   0,   5,     1,      96,    48    },
+    {5, 1, 96,  48,  256, 192, 0,   0,   0,     0,      0,     0     },
+    {0, 0, 0,   0,   0,   0,   0,   0,   24392, -32759, 24392, -32759},
+};
 
-static const ACTOR_ATTACHMENT_PROFILE *const attachment_profile_map[52][4] = {{&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[1], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[2], &attachment_profiles[3], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[2], &attachment_profiles[3], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[4], &attachment_profiles[5], &attachment_profiles[6], &attachment_profiles[0]},     {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[7], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[7], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[8], &attachment_profiles[9], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[10], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[11], &attachment_profiles[12], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[13], &attachment_profiles[14], &attachment_profiles[11], &attachment_profiles[0]},
-                                                                              {&attachment_profiles[18], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[18], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[19], &attachment_profiles[20], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[21], &attachment_profiles[22], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},     {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[23], &attachment_profiles[24], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[25], &attachment_profiles[26], &attachment_profiles[27], &attachment_profiles[0]}, {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[38], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[38], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-                                                                              {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0]}, {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[17], &attachment_profiles[16], &attachment_profiles[15], &attachment_profiles[11]}, {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0]}, {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0], &attachment_profiles[0]}, {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0], &attachment_profiles[0]},  {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},     {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},
-                                                                              {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},    {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]},   {&attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0], &attachment_profiles[0]}};
+static const ACTOR_ATTACHMENT_PROFILE *const attachment_profile_map[52][4] = {
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[1],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[2],  &attachment_profiles[3],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[2],  &attachment_profiles[3],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[4],  &attachment_profiles[5],  &attachment_profiles[6],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[7],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[7],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[8],  &attachment_profiles[9],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[10], &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[11], &attachment_profiles[12], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[13], &attachment_profiles[14], &attachment_profiles[11], &attachment_profiles[0] },
+    {&attachment_profiles[18], &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[18], &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[19], &attachment_profiles[20], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[21], &attachment_profiles[22], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[23], &attachment_profiles[24], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[25], &attachment_profiles[26], &attachment_profiles[27], &attachment_profiles[0] },
+    {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[28], &attachment_profiles[29], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[38], &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[38], &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0] },
+    {&attachment_profiles[30], &attachment_profiles[31], &attachment_profiles[32], &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[17], &attachment_profiles[16], &attachment_profiles[15], &attachment_profiles[11]},
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[33], &attachment_profiles[34], &attachment_profiles[35], &attachment_profiles[0] },
+    {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[36], &attachment_profiles[37], &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+    {&attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0],  &attachment_profiles[0] },
+};
 
-static const ACTOR_ATTACHMENT_AXES attachment_axes[10] = {{0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001}, {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0x00000001}, {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF}, {0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF}, {0x00000001, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0x00000001}, {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001}, {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF}, {0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001}, {0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001}, {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF}};
+static const ACTOR_ATTACHMENT_AXES attachment_axes[10] = {
+    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001},
+    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0x00000001},
+    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF},
+    {0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF},
+    {0x00000001, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0x00000001},
+    {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001},
+    {0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF, 0xFFFFFFFF},
+    {0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001, 0x00000001},
+    {0xFFFFFFFF, 0xFFFFFFFF, 0x00000001, 0xFFFFFFFF, 0x00000001, 0x00000001},
+    {0x00000001, 0x00000001, 0x00000001, 0x00000001, 0x00000001, 0xFFFFFFFF},
+};
 
-static const sint16 attachment_limits[2][2] = {{4096, -4096}, {8192, -8192}};
+static const sint16 attachment_limits[2][2] = {
+    {4096, -4096},
+    {8192, -8192},
+};
 
 static uint32 actor_pose_bias_attachment(const ACTOR_IDENTITY *actor, MATRIX *matrix, uint32 *point)
 {

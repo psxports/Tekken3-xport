@@ -34,7 +34,8 @@ typedef struct ACTOR_AUX_RESOURCE
 
 #define auxiliary_resource_field(record, field) (*((record)->fields.field))
 
-typedef struct {
+typedef struct
+{
     ACTOR_AUX_RESOURCE *resource;
     uint32 encoded_base;
 } ACTOR_AUX_RESOURCE_SOURCE;
@@ -43,9 +44,12 @@ typedef char ACTOR_AUX_RESOURCE_LAYOUT[(sizeof(ACTOR_AUX_RESOURCE_WIRE) == 92 &&
 
 typedef union ACTOR_MODEL_STREAMS ACTOR_MODEL_STREAMS;
 
-union ACTOR_MODEL_STREAMS {
+union ACTOR_MODEL_STREAMS
+{
     uint32 word[5];
-    struct {
+
+    struct
+    {
         uint32 vertex_stream;
         uint32 animation_table;
         uint32 lighting_stream;
@@ -89,16 +93,15 @@ typedef struct ACTOR_MODEL_RECORD
 #define model_resource_field(record, field) (*((record)->fields.field))
 #define model_stream_field(view, stream) (*((view).word[stream]))
 
-typedef char ACTOR_MODEL_LAYOUT[
-    sizeof(ACTOR_MODEL_STREAMS) == 20 && sizeof(ACTOR_MODEL_RECORD_WIRE) == 56 &&
-    offsetof(ACTOR_MODEL_RECORD_WIRE, streams) == 16 &&
-    offsetof(ACTOR_MODEL_RECORD_WIRE, bind_translation) == 36 &&
-    offsetof(ACTOR_MODEL_RECORD_WIRE, parent) == 48 &&
-    offsetof(ACTOR_MODEL_RECORD_WIRE, metadata_tail) == 52 ? 1 : -1];
+typedef char ACTOR_MODEL_LAYOUT[sizeof(ACTOR_MODEL_STREAMS) == 20 && sizeof(ACTOR_MODEL_RECORD_WIRE) == 56 && offsetof(ACTOR_MODEL_RECORD_WIRE, streams) == 16 && offsetof(ACTOR_MODEL_RECORD_WIRE, bind_translation) == 36 && offsetof(ACTOR_MODEL_RECORD_WIRE, parent) == 48 && offsetof(ACTOR_MODEL_RECORD_WIRE, metadata_tail) == 52 ? 1 : -1];
 
-enum { ACTOR_MODEL_RECORD_COUNT = 27 };
+enum
+{
+    ACTOR_MODEL_RECORD_COUNT = 27
+};
 
-typedef struct {
+typedef struct
+{
     ACTOR_MODEL_RECORD *recs;
     uint32 encoded_base;
 } ACTOR_MODEL_RESOURCE_SOURCE;

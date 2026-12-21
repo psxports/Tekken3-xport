@@ -9,9 +9,27 @@
 typedef union SCORE_RECORD
 {
     uint32 word[2];
-    struct { uint32 frames; char name[4]; } time;
-    struct { uint16 character; uint16 wins; char name[4]; } survival;
-    struct { uint16 played; uint16 wins; uint16 losses; uint16 draws; } usage;
+
+    struct
+    {
+        uint32 frames;
+        char name[4];
+    } time;
+
+    struct
+    {
+        uint16 character;
+        uint16 wins;
+        char name[4];
+    } survival;
+
+    struct
+    {
+        uint16 played;
+        uint16 wins;
+        uint16 losses;
+        uint16 draws;
+    } usage;
 } SCORE_RECORD;
 
 typedef char SCORE_RECORD_LAYOUT[(sizeof(SCORE_RECORD) == 8 && offsetof(SCORE_RECORD, time.name) == 4 && offsetof(SCORE_RECORD, survival.name) == 4) ? 1 : -1];

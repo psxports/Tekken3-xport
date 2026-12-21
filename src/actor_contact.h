@@ -20,7 +20,11 @@ typedef char CONTACT_PAIR_LAYOUT[(sizeof(CONTACT_PAIR) == 16 && offsetof(CONTACT
 
 typedef union ACTOR_CONTACT_VECTOR
 {
-    struct { sint32 x, y, z; };
+    struct
+    {
+        sint32 x, y, z;
+    };
+
     sint32 v[3];
 } ACTOR_CONTACT_VECTOR;
 

@@ -3,7 +3,8 @@
 
 #include "xport.h"
 
-enum {
+enum
+{
     OPTION_MENU_RESOURCE_RANK = 10,
     FRONTEND_TIM_DECODED_BYTES = 2260
 };

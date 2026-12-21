@@ -169,6 +169,8 @@ uint32 credits_update(uint32 initialize, sint32 incoming_style)
         credits_draw.margin = (32);
         credits_draw.scroll_subframe = (0);
         credits_progress.frame_ticks = (0);
+        credits_progress.skip_requested = 0;
+        credits_progress.terminal_stage = 0;
         credits_draw.line = (0);
         credits_draw.terminal_hold_ticks = (0);
         credits_draw.terminal_fade_ticks = (0);

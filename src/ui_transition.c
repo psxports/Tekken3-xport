@@ -66,10 +66,10 @@ static const uint32 ui_panel_colors[7] = {0x00800068, 0x000800D8, 0x001830F0, 0x
 static const uint16 ui_panel_widths[7] = {216, 216, 216, 216, 248, 216, 232};
 
 static const PSX_RECT ui_portrait_borders[4] = {
-    {0, 0, 130, 6},
-    {0, 218, 130, 6},
-    {0, 6, 2, 212},
-    {128, 6, 2, 212},
+    {0,   0,   130, 6  },
+    {0,   218, 130, 6  },
+    {0,   6,   2,   212},
+    {128, 6,   2,   212},
 };
 
 typedef struct UI_PORTRAIT_TEXTURE
@@ -86,27 +86,30 @@ static const UI_PORTRAIT_TEXTURE ui_portrait_texs[2] = {
 };
 
 const PSX_RECT ui_portrait_pos[2] = {
-    {12, 100, -160, 0},
-    {226, 210, 160, 0},
+    {12,  100, -160, 0},
+    {226, 210, 160,  0},
 };
 
 const PSX_RECT ui_name_pos[2] = {
-    {149, 106, -368, 0},
-    {-219, 390, 368, 0},
+    {149,  106, -368, 0},
+    {-219, 390, 368,  0},
 };
 
 const PSX_RECT ui_team_portrait_pos[2] = {
-    {12, 96, -160, 0},
-    {226, 214, 160, 0},
+    {12,  96,  -160, 0},
+    {226, 214, 160,  0},
 };
 
 const PSX_RECT ui_team_name_pos[2] = {
-    {149, 166, 368, 0},
+    {149,  166, 368,  0},
     {-219, 328, -368, 0},
 };
 
 UI_IMAGE_CACHE ui_image_cache;
-const UI_IMAGE_CACHE ui_image_cache_defaults = {65535, {255, 255}};
+const UI_IMAGE_CACHE ui_image_cache_defaults = {
+    65535,
+    {255, 255}
+};
 
 static const uint8 ui_text_character_name[11] = "%c%f%H%V%s";
 

@@ -11,7 +11,10 @@ typedef struct ANIMATION_RECORD_NODE
     ACTOR_ANIMATION_RECORD rec;
 } ANIMATION_RECORD_NODE;
 
-enum { ANIMATION_RECORD_BUCKETS = 1024 };
+enum
+{
+    ANIMATION_RECORD_BUCKETS = 1024
+};
 
 typedef struct MOTION_HEADER_NODE
 {
@@ -30,15 +33,18 @@ static void animation_resource_release(void)
 {
     uint32 bucket;
 
-    for (bucket = 0; bucket < ANIMATION_RECORD_BUCKETS; ++bucket) {
-        while (animation_rec_buckets[bucket]) {
+    for (bucket = 0; bucket < ANIMATION_RECORD_BUCKETS; ++bucket)
+    {
+        while (animation_rec_buckets[bucket])
+        {
             ANIMATION_RECORD_NODE *node = animation_rec_buckets[bucket];
 
             animation_rec_buckets[bucket] = node->next;
             free(node);
         }
     }
-    while (motion_header_nodes) {
+    while (motion_header_nodes)
+    {
         MOTION_HEADER_NODE *node = motion_header_nodes;
 
         motion_header_nodes = node->next;
@@ -61,7 +67,8 @@ ACTOR_ANIMATION_RECORD *animation_resource_rec(ACTOR_RESOURCE_INPUT input)
         node = node->next;
     if (node)
         return &node->rec;
-    if (!animation_rec_cleanup_registered) {
+    if (!animation_rec_cleanup_registered)
+    {
         if (atexit(animation_resource_release) != 0)
             abort();
         animation_rec_cleanup_registered = 1;
@@ -84,7 +91,8 @@ ACTOR_MOTION_RESOURCE_HEADER *motion_resource_header(ACTOR_MOTION_RESOURCE_HEADE
         node = node->next;
     if (node)
         return &node->header;
-    if (!animation_rec_cleanup_registered) {
+    if (!animation_rec_cleanup_registered)
+    {
         if (atexit(animation_resource_release) != 0)
             abort();
         animation_rec_cleanup_registered = 1;
@@ -105,23 +113,23 @@ ACTOR_RESOURCE_INPUT motion_resource_section_input(ACTOR_MOTION_RESOURCE_SOURCE 
     uint32 address = src.header->wire->sections[section];
     ACTOR_RESOURCE_INPUT input = {NULL, address, 0};
 
-    if (src.encoded_base >= wire_begin &&
-        src.encoded_base <= wire_end - sizeof(*src.header->wire) &&
-        address >= wire_begin && address <= wire_end) {
+    if (src.encoded_base >= wire_begin && src.encoded_base <= wire_end - sizeof(*src.header->wire) && address >= wire_begin && address <= wire_end)
+    {
         uint8 *shared = (uint8 *)src.header->wire - (src.encoded_base - wire_begin);
 
         input.data = shared + (address - wire_begin);
         input.size = wire_end - address;
-    } else {
+    }
+    else
+    {
         ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
         uint8 *resource_bytes = storage.data;
         uint32 physical = address & 0x1FFFFFFFu;
         uint32 seg = address >> 29;
         uint32 pos = address & (PSX_DRAM_SIZE - 1u);
 
-        if (resource_bytes && physical < 0x00800000u &&
-            (seg == 4 || seg == 5 || (seg == 0 && physical < PSX_DRAM_SIZE)) &&
-            pos >= 0xB0548u) {
+        if (resource_bytes && physical < 0x00800000u && (seg == 4 || seg == 5 || (seg == 0 && physical < PSX_DRAM_SIZE)) && pos >= 0xB0548u)
+        {
             input.data = resource_bytes + (pos - 0xB0548u);
             input.size = PSX_DRAM_SIZE - pos;
         }
@@ -131,8 +139,8 @@ ACTOR_RESOURCE_INPUT motion_resource_section_input(ACTOR_MOTION_RESOURCE_SOURCE 
         uint32 seg = address >> 29;
         uint32 pos = address & (PSX_DRAM_SIZE - 1u);
 
-        if ((physical < PSX_DRAM_SIZE || ((seg == 4 || seg == 5) && physical < 0x00800000u)) &&
-            pos < sizeof(work_unallocated_carry)) {
+        if ((physical < PSX_DRAM_SIZE || ((seg == 4 || seg == 5) && physical < 0x00800000u)) && pos < sizeof(work_unallocated_carry))
+        {
             input.data = work_unallocated_carry.bytes + pos;
             input.size = (uint32)sizeof(work_unallocated_carry) - pos;
         }
@@ -149,20 +157,19 @@ ACTOR_RESOURCE_INPUT animation_resource_payload_input(const ACTOR_ANIMATION_REFE
     uint32 payload_seg = payload_address >> 29;
     uint32 payload_pos = payload_address & (PSX_DRAM_SIZE - 1u);
 
-    if (src->val.rec && src->val.encoded >= wire_begin &&
-        src->val.encoded <= wire_end - sizeof(*src->val.rec->wire) &&
-        payload_address >= wire_begin && payload_address <= wire_end) {
+    if (src->val.rec && src->val.encoded >= wire_begin && src->val.encoded <= wire_end - sizeof(*src->val.rec->wire) && payload_address >= wire_begin && payload_address <= wire_end)
+    {
         uint8 *shared = (uint8 *)src->val.rec->wire - (src->val.encoded - wire_begin);
 
         input.data = shared + (payload_address - wire_begin);
         input.size = wire_end - payload_address;
-    } else if ((payload_physical < PSX_DRAM_SIZE ||
-        ((payload_seg == 4 || payload_seg == 5) && payload_physical < 0x00800000u)) &&
-        payload_pos >= (wire_begin & (PSX_DRAM_SIZE - 1u))) {
+    }
+    else if ((payload_physical < PSX_DRAM_SIZE || ((payload_seg == 4 || payload_seg == 5) && payload_physical < 0x00800000u)) && payload_pos >= (wire_begin & (PSX_DRAM_SIZE - 1u)))
+    {
         ACTOR_RESOURCE_INPUT storage = work_resource_storage_input();
 
-        if (storage.data && storage.address >= wire_begin && storage.address < wire_end &&
-            storage.size >= wire_end - storage.address) {
+        if (storage.data && storage.address >= wire_begin && storage.address < wire_end && storage.size >= wire_end - storage.address)
+        {
             uint8 *shared = storage.data - (storage.address - wire_begin);
 
             input.data = shared + (payload_pos - (wire_begin & (PSX_DRAM_SIZE - 1u)));
@@ -174,8 +181,8 @@ ACTOR_RESOURCE_INPUT animation_resource_payload_input(const ACTOR_ANIMATION_REFE
         uint32 seg = payload_address >> 29;
         uint32 pos = payload_address & (PSX_DRAM_SIZE - 1u);
 
-        if ((physical < PSX_DRAM_SIZE || ((seg == 4 || seg == 5) && physical < 0x00800000u)) &&
-            pos < sizeof(work_unallocated_carry)) {
+        if ((physical < PSX_DRAM_SIZE || ((seg == 4 || seg == 5) && physical < 0x00800000u)) && pos < sizeof(work_unallocated_carry))
+        {
             input.data = work_unallocated_carry.bytes + pos;
             input.size = (uint32)sizeof(work_unallocated_carry) - pos;
         }
@@ -185,8 +192,7 @@ ACTOR_RESOURCE_INPUT animation_resource_payload_input(const ACTOR_ANIMATION_REFE
 
 const ACTOR_ANIMATION_RECORD_WIRE *animation_resource_rec_view(ACTOR_RESOURCE_INPUT input)
 {
-    if (input.data && ((uintptr_t)input.data & 3u) == 0 &&
-        input.size >= sizeof(ACTOR_ANIMATION_RECORD_WIRE))
+    if (input.data && ((uintptr_t)input.data & 3u) == 0 && input.size >= sizeof(ACTOR_ANIMATION_RECORD_WIRE))
         return (const ACTOR_ANIMATION_RECORD_WIRE *)input.data;
     return NULL;
 }
@@ -227,23 +233,31 @@ uint16 motion_animation_missing_mask(ACTOR_MOTION_SECTION_VIEW view, uint32 idx)
 
 static uint32 motion_animation_relocation_layout(enum ACTOR_MOTION_RELOCATION_FIELD field, uint32 *width)
 {
-    switch (field) {
-    case MOTION_RELOC_POSE:
-        *width = sizeof(uint32); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose);
-    case MOTION_RELOC_COMMANDS:
-        *width = sizeof(uint32); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, commands);
-    case MOTION_RELOC_POSE_FRAMES:
-        *width = sizeof(uint8); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose_frames);
-    case MOTION_RELOC_SPECIAL_SCRIPT:
-        *width = sizeof(uint32); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, special_script);
-    case MOTION_RELOC_FRAME_EVENTS:
-        *width = sizeof(uint32); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, frame_events);
-    case MOTION_RELOC_HALFWORD_EVENTS:
-        *width = sizeof(uint32); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, halfword_events);
-    case MOTION_RELOC_COMMAND_DELAY:
-        *width = sizeof(sint16); return offsetof(ACTOR_ANIMATION_RECORD_WIRE, command_delay);
-    default:
-        abort();
+    switch (field)
+    {
+        case MOTION_RELOC_POSE:
+            *width = sizeof(uint32);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose);
+        case MOTION_RELOC_COMMANDS:
+            *width = sizeof(uint32);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, commands);
+        case MOTION_RELOC_POSE_FRAMES:
+            *width = sizeof(uint8);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose_frames);
+        case MOTION_RELOC_SPECIAL_SCRIPT:
+            *width = sizeof(uint32);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, special_script);
+        case MOTION_RELOC_FRAME_EVENTS:
+            *width = sizeof(uint32);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, frame_events);
+        case MOTION_RELOC_HALFWORD_EVENTS:
+            *width = sizeof(uint32);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, halfword_events);
+        case MOTION_RELOC_COMMAND_DELAY:
+            *width = sizeof(sint16);
+            return offsetof(ACTOR_ANIMATION_RECORD_WIRE, command_delay);
+        default:
+            abort();
     }
 }
 
@@ -282,52 +296,28 @@ static uint8 *animation_resource_member_address(ACTOR_ANIMATION_RECORD_WIRE *wir
 
 static void animation_resource_bind_fields(ACTOR_ANIMATION_RECORD *rec)
 {
-    rec->fields.pose = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose));
-    rec->fields.action_flags = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_flags));
-    rec->fields.action_attributes = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_attributes));
-    rec->fields.commands = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, commands));
-    rec->fields.action_id = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_id));
-    rec->fields.turn_delta = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, turn_delta));
-    rec->fields.command_delay = (sint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, command_delay));
-    rec->fields.airborne_step = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_step));
-    rec->fields.pose_frames = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose_frames));
-    rec->fields.secondary_kind = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, secondary_kind));
-    rec->fields.airborne_last_frame = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_last_frame));
-    rec->fields.reaction_frames = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, reaction_frames));
-    rec->fields.halfword_events = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, halfword_events));
-    rec->fields.frame_events = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, frame_events));
-    rec->fields.flags = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, flags));
-    rec->fields.special_script = (uint32 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, special_script));
-    rec->fields.metadata_type = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, metadata_type));
-    rec->fields.attack_first_frame = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_first_frame));
-    rec->fields.attack_last_frame = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_last_frame));
-    rec->fields.metadata_flags = (uint8 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, metadata_flags));
-    rec->fields.contact_shape_flags = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_shape_flags));
-    rec->fields.partner_motion_key = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, partner_motion_key));
-    rec->fields.contact_limit_idx = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_limit_idx));
-    rec->fields.contact_limit_aux = (uint16 *)animation_resource_member_address(
-        rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_limit_aux));
+    rec->fields.pose = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose));
+    rec->fields.action_flags = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_flags));
+    rec->fields.action_attributes = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_attributes));
+    rec->fields.commands = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, commands));
+    rec->fields.action_id = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, action_id));
+    rec->fields.turn_delta = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, turn_delta));
+    rec->fields.command_delay = (sint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, command_delay));
+    rec->fields.airborne_step = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_step));
+    rec->fields.pose_frames = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, pose_frames));
+    rec->fields.secondary_kind = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, secondary_kind));
+    rec->fields.airborne_last_frame = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, airborne_last_frame));
+    rec->fields.reaction_frames = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, reaction_frames));
+    rec->fields.halfword_events = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, halfword_events));
+    rec->fields.frame_events = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, frame_events));
+    rec->fields.flags = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, flags));
+    rec->fields.special_script = (uint32 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, special_script));
+    rec->fields.metadata_type = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, metadata_type));
+    rec->fields.attack_first_frame = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_first_frame));
+    rec->fields.attack_last_frame = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, attack_last_frame));
+    rec->fields.metadata_flags = (uint8 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, metadata_flags));
+    rec->fields.contact_shape_flags = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_shape_flags));
+    rec->fields.partner_motion_key = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, partner_motion_key));
+    rec->fields.contact_limit_idx = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_limit_idx));
+    rec->fields.contact_limit_aux = (uint16 *)animation_resource_member_address(rec->wire, offsetof(ACTOR_ANIMATION_RECORD_WIRE, contact_limit_aux));
 }

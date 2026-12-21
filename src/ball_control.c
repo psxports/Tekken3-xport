@@ -13,7 +13,7 @@ static const uint8 ball_mode_text_800b05fc[10] = "IRON BALL";
 static const uint8 *const ball_selection_titles[3][2] = {
     {ball_mode_text_800b0638, ball_mode_text_800b062c},
     {ball_mode_text_800b0624, ball_mode_text_800b0618},
-    {ball_mode_text_800b0608, ball_mode_text_800b05fc}
+    {ball_mode_text_800b0608, ball_mode_text_800b05fc},
 };
 static const uint8 ball_mode_text_800b0644[12] = "BALL DAMAGE";
 static const uint8 ball_mode_text_800b0650[12] = "%3d%f%H%V%%";
@@ -22,110 +22,193 @@ BALL_CONTROL_STATE ball_control;
 
 BALL_EFFECT_RESOURCE_WIRE *ball_shared_resource_fields(void)
 {
-    XASSERT(work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL &&
-        work_memory.mode_state.data != NULL && work_memory.mode_state.size >= sizeof(BALL_EFFECT_RESOURCE_WIRE));
+    XASSERT(work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL && work_memory.mode_state.data != NULL && work_memory.mode_state.size >= sizeof(BALL_EFFECT_RESOURCE_WIRE));
     return (BALL_EFFECT_RESOURCE_WIRE *)work_memory.mode_state.data;
 }
 
 const GEOMETRY_VERTEX ball_vertices[42] = {
-    {{0xFE800000, 0x00000000}},
-    {{0x01800000, 0x00000000}},
-    {{0xFEB30000, 0x000000BF}},
-    {{0xFEB30087, 0x00000087}},
-    {{0xFEB300BF, 0x00000000}},
-    {{0xFEB30087, 0x0000FF78}},
-    {{0xFEB30000, 0x0000FF41}},
-    {{0xFEB3FF78, 0x0000FF78}},
-    {{0xFEB3FF41, 0x00000000}},
-    {{0xFEB3FF78, 0x00000087}},
-    {{0xFF3F0000, 0x0000014C}},
-    {{0xFF3F00EA, 0x000000EA}},
-    {{0xFF3F014C, 0x00000000}},
-    {{0xFF3F00EA, 0x0000FF15}},
-    {{0xFF3F0000, 0x0000FEB4}},
-    {{0xFF3FFF15, 0x0000FF15}},
-    {{0xFF3FFEB4, 0x00000000}},
-    {{0xFF3FFF15, 0x000000EA}},
-    {{0xFFFF0000, 0x00000180}},
-    {{0xFFFF010F, 0x0000010F}},
-    {{0xFFFF0180, 0x00000000}},
-    {{0xFFFF010F, 0x0000FEF0}},
-    {{0xFFFF0000, 0x0000FE80}},
-    {{0xFFFFFEF0, 0x0000FEF0}},
-    {{0xFFFFFE80, 0x00000000}},
-    {{0xFFFFFEF0, 0x0000010F}},
-    {{0x00BF0000, 0x0000014C}},
-    {{0x00BF00EA, 0x000000EA}},
-    {{0x00BF014C, 0x00000000}},
-    {{0x00BF00EA, 0x0000FF15}},
-    {{0x00BF0000, 0x0000FEB4}},
-    {{0x00BFFF15, 0x0000FF15}},
-    {{0x00BFFEB4, 0x00000000}},
-    {{0x00BFFF15, 0x000000EA}},
-    {{0x014C0000, 0x000000C0}},
-    {{0x014C0087, 0x00000087}},
-    {{0x014C00C0, 0x00000000}},
-    {{0x014C0087, 0x0000FF78}},
-    {{0x014C0000, 0x0000FF40}},
-    {{0x014CFF78, 0x0000FF78}},
-    {{0x014CFF40, 0x00000000}},
-    {{0x014CFF78, 0x00000087}},
+    {
+     {0xFE800000, 0x00000000},
+     },
+    {
+     {0x01800000, 0x00000000},
+     },
+    {
+     {0xFEB30000, 0x000000BF},
+     },
+    {
+     {0xFEB30087, 0x00000087},
+     },
+    {
+     {0xFEB300BF, 0x00000000},
+     },
+    {
+     {0xFEB30087, 0x0000FF78},
+     },
+    {
+     {0xFEB30000, 0x0000FF41},
+     },
+    {
+     {0xFEB3FF78, 0x0000FF78},
+     },
+    {
+     {0xFEB3FF41, 0x00000000},
+     },
+    {
+     {0xFEB3FF78, 0x00000087},
+     },
+    {
+     {0xFF3F0000, 0x0000014C},
+     },
+    {
+     {0xFF3F00EA, 0x000000EA},
+     },
+    {
+     {0xFF3F014C, 0x00000000},
+     },
+    {
+     {0xFF3F00EA, 0x0000FF15},
+     },
+    {
+     {0xFF3F0000, 0x0000FEB4},
+     },
+    {
+     {0xFF3FFF15, 0x0000FF15},
+     },
+    {
+     {0xFF3FFEB4, 0x00000000},
+     },
+    {
+     {0xFF3FFF15, 0x000000EA},
+     },
+    {
+     {0xFFFF0000, 0x00000180},
+     },
+    {
+     {0xFFFF010F, 0x0000010F},
+     },
+    {
+     {0xFFFF0180, 0x00000000},
+     },
+    {
+     {0xFFFF010F, 0x0000FEF0},
+     },
+    {
+     {0xFFFF0000, 0x0000FE80},
+     },
+    {
+     {0xFFFFFEF0, 0x0000FEF0},
+     },
+    {
+     {0xFFFFFE80, 0x00000000},
+     },
+    {
+     {0xFFFFFEF0, 0x0000010F},
+     },
+    {
+     {0x00BF0000, 0x0000014C},
+     },
+    {
+     {0x00BF00EA, 0x000000EA},
+     },
+    {
+     {0x00BF014C, 0x00000000},
+     },
+    {
+     {0x00BF00EA, 0x0000FF15},
+     },
+    {
+     {0x00BF0000, 0x0000FEB4},
+     },
+    {
+     {0x00BFFF15, 0x0000FF15},
+     },
+    {
+     {0x00BFFEB4, 0x00000000},
+     },
+    {
+     {0x00BFFF15, 0x000000EA},
+     },
+    {
+     {0x014C0000, 0x000000C0},
+     },
+    {
+     {0x014C0087, 0x00000087},
+     },
+    {
+     {0x014C00C0, 0x00000000},
+     },
+    {
+     {0x014C0087, 0x0000FF78},
+     },
+    {
+     {0x014C0000, 0x0000FF40},
+     },
+    {
+     {0x014CFF78, 0x0000FF78},
+     },
+    {
+     {0x014CFF40, 0x00000000},
+     },
+    {
+     {0x014CFF78, 0x00000087},
+     },
 };
 
 const SVECTOR ball_normals[42] = {
-    {0, -4095, 0, 0},
-    {0, 4095, 0, 0},
-    {0, -3548, 2046, 0},
-    {1446, -3548, 1446, 0},
-    {2046, -3548, 0, 0},
-    {1446, -3548, -1447, 0},
-    {0, -3548, -2046, 0},
+    {0,     -4095, 0,     0},
+    {0,     4095,  0,     0},
+    {0,     -3548, 2046,  0},
+    {1446,  -3548, 1446,  0},
+    {2046,  -3548, 0,     0},
+    {1446,  -3548, -1447, 0},
+    {0,     -3548, -2046, 0},
     {-1447, -3548, -1447, 0},
-    {-2046, -3548, 0, 0},
-    {-1447, -3548, 1446, 0},
-    {0, -2051, 3544, 0},
-    {2506, -2052, 2506, 0},
-    {3544, -2051, 0, 0},
-    {2506, -2052, -2507, 0},
-    {0, -2051, -3544, 0},
+    {-2046, -3548, 0,     0},
+    {-1447, -3548, 1446,  0},
+    {0,     -2051, 3544,  0},
+    {2506,  -2052, 2506,  0},
+    {3544,  -2051, 0,     0},
+    {2506,  -2052, -2507, 0},
+    {0,     -2051, -3544, 0},
     {-2506, -2051, -2506, 0},
-    {-3544, -2051, 0, 0},
-    {-2507, -2052, 2506, 0},
-    {0, -5, 4095, 0},
-    {2896, -6, 2896, 0},
-    {4095, -5, 0, 0},
-    {2896, -6, -2896, 0},
-    {0, -5, -4095, 0},
-    {-2896, -6, -2896, 0},
-    {-4095, -5, 0, 0},
-    {-2896, -6, 2896, 0},
-    {0, 2041, 3551, 0},
-    {2510, 2041, 2510, 0},
-    {3551, 2041, 0, 0},
-    {2510, 2041, -2511, 0},
-    {0, 2041, -3551, 0},
-    {-2511, 2041, -2511, 0},
-    {-3551, 2041, 0, 0},
-    {-2511, 2041, 2510, 0},
-    {0, 3542, 2057, 0},
-    {1454, 3542, 1454, 0},
-    {2057, 3542, 0, 0},
-    {1454, 3542, -1455, 0},
-    {0, 3542, -2057, 0},
-    {-1454, 3541, -1454, 0},
-    {-2057, 3542, 0, 0},
-    {-1455, 3542, 1454, 0},
+    {-3544, -2051, 0,     0},
+    {-2507, -2052, 2506,  0},
+    {0,     -5,    4095,  0},
+    {2896,  -6,    2896,  0},
+    {4095,  -5,    0,     0},
+    {2896,  -6,    -2896, 0},
+    {0,     -5,    -4095, 0},
+    {-2896, -6,    -2896, 0},
+    {-4095, -5,    0,     0},
+    {-2896, -6,    2896,  0},
+    {0,     2041,  3551,  0},
+    {2510,  2041,  2510,  0},
+    {3551,  2041,  0,     0},
+    {2510,  2041,  -2511, 0},
+    {0,     2041,  -3551, 0},
+    {-2511, 2041,  -2511, 0},
+    {-3551, 2041,  0,     0},
+    {-2511, 2041,  2510,  0},
+    {0,     3542,  2057,  0},
+    {1454,  3542,  1454,  0},
+    {2057,  3542,  0,     0},
+    {1454,  3542,  -1455, 0},
+    {0,     3542,  -2057, 0},
+    {-1454, 3541,  -1454, 0},
+    {-2057, 3542,  0,     0},
+    {-1455, 3542,  1454,  0},
 };
 
 const uint8 ball_triangles[16][4] = {
-    {0, 3, 2, 0},
-    {0, 4, 3, 0},
-    {0, 5, 4, 0},
-    {0, 6, 5, 0},
-    {0, 7, 6, 0},
-    {0, 8, 7, 0},
-    {0, 9, 8, 0},
-    {0, 2, 9, 0},
+    {0, 3,  2,  0},
+    {0, 4,  3,  0},
+    {0, 5,  4,  0},
+    {0, 6,  5,  0},
+    {0, 7,  6,  0},
+    {0, 8,  7,  0},
+    {0, 9,  8,  0},
+    {0, 2,  9,  0},
     {1, 34, 35, 0},
     {1, 35, 36, 0},
     {1, 36, 37, 0},
@@ -137,14 +220,14 @@ const uint8 ball_triangles[16][4] = {
 };
 
 const uint8 ball_quads[32][4] = {
-    {2, 3, 10, 11},
-    {3, 4, 11, 12},
-    {4, 5, 12, 13},
-    {5, 6, 13, 14},
-    {6, 7, 14, 15},
-    {7, 8, 15, 16},
-    {8, 9, 16, 17},
-    {9, 2, 17, 10},
+    {2,  3,  10, 11},
+    {3,  4,  11, 12},
+    {4,  5,  12, 13},
+    {5,  6,  13, 14},
+    {6,  7,  14, 15},
+    {7,  8,  15, 16},
+    {8,  9,  16, 17},
+    {9,  2,  17, 10},
     {10, 11, 18, 19},
     {11, 12, 19, 20},
     {12, 13, 20, 21},
@@ -184,10 +267,10 @@ const uint32 ball_face_colors[3][16] = {
 };
 
 static const sint16 ball_trail_offsets[4][3] = {
-    {0, 128, 0},
-    {128, 0, 0},
-    {-128, 0, 0},
-    {0, -128, 0},
+    {0,    128,  0},
+    {128,  0,    0},
+    {-128, 0,    0},
+    {0,    -128, 0},
 };
 
 void ball_copy_default_matrix(MATRIX *output)
@@ -246,33 +329,34 @@ void ball_update_player_control(const ACTOR_IDENTITY *actor)
     control->first_frame = (uint8)0;
     control->last_frame = (uint8)0;
     control->transition_frame = (uint8)0;
-    switch (motion_control_actor->action) {
-    case 0x18:
-    case 0x1A:
-        control->heading_offset = (uint16)0x8000;
-        control->speed = (uint8)30;
-        control->first_frame = (uint8)3;
-        control->last_frame = (uint8)9;
-        return;
-    case 0x1E:
-    case 0x20:
-        control->heading_offset = (uint16)0x8000;
-        control->speed = (uint8)150;
-        control->first_frame = (uint8)5;
-        control->last_frame = (uint8)12;
-        control->transition_frame = (uint8)18;
-        return;
-    case 0x1F:
-    case 0x21:
-        control->transition_frame = (uint8)18;
-        return;
-    case 0x19:
-    case 0x1B:
-    case 0x1C:
-    case 0x1D:
-        return;
-    default:
-        return;
+    switch (motion_control_actor->action)
+    {
+        case 0x18:
+        case 0x1A:
+            control->heading_offset = (uint16)0x8000;
+            control->speed = (uint8)30;
+            control->first_frame = (uint8)3;
+            control->last_frame = (uint8)9;
+            return;
+        case 0x1E:
+        case 0x20:
+            control->heading_offset = (uint16)0x8000;
+            control->speed = (uint8)150;
+            control->first_frame = (uint8)5;
+            control->last_frame = (uint8)12;
+            control->transition_frame = (uint8)18;
+            return;
+        case 0x1F:
+        case 0x21:
+            control->transition_frame = (uint8)18;
+            return;
+        case 0x19:
+        case 0x1B:
+        case 0x1C:
+        case 0x1D:
+            return;
+        default:
+            return;
     }
 }
 
@@ -363,7 +447,8 @@ uint32 ball_ai_check_far_outside(ACTOR_AI_STATE *state)
     uint32 boundary;
     uint32 third;
     FUNCTION_MARKER(0x800B4720, "SLUS_004.02-BNS-logical-03");
-    if (!state->owner) {
+    if (!state->owner)
+    {
         boundary = ball_control.proj.actor_forward[0];
         third = ball_control.proj.ball_forward;
         if ((sint32)boundary >= (sint32)third)
@@ -407,7 +492,8 @@ static void ball_update_initial_trail(void)
     uint32 pos;
     sint32 delta;
     FUNCTION_MARKER(0x800B114C, "SLUS_004.02-BNS-logical-03");
-    while (row < 4) {
+    while (row < 4)
+    {
         actor_contact_state.ball_trail[row].p[0].x = ((uint32)actor_contact_state.ball_trail[row].p[1].x);
         y = actor_contact_state.ball_trail[row].p[1].y;
         z = actor_contact_state.ball_trail[row].p[1].z;
@@ -433,7 +519,8 @@ static void ball_update_trail(void)
     uint32 val;
     uint32 other;
     uint32 delta;
-    while (row < 4) {
+    while (row < 4)
+    {
         val = (uint32)actor_contact_state.ball_trail[row].p[1].x;
         actor_contact_state.ball_trail[row].p[0].x = (sint32)(val);
         val = (uint32)actor_contact_state.ball_trail[row].p[1].y;
@@ -466,17 +553,19 @@ static uint32 ball_align_deform(BALL_ROTATION *angles, const VECTOR *vector)
     angles->y = (uint16)val;
     x = vector->vx;
     other = vector->vy;
-    if ((sint32)x > 0) {
+    if ((sint32)x > 0)
+    {
         val = geometry_dir_angle12(x, other);
-    } else {
+    }
+    else
+    {
         val = 0 - geometry_dir_angle12(x, other);
     }
     angles->z = (uint16)val;
     return val;
 }
 
-static uint32 ball_step_simulation(const ACTOR_IDENTITY *first_actor, const ACTOR_IDENTITY *second_actor,
-    const uint32 *const *vertices, uint32 initial_col)
+static uint32 ball_step_simulation(const ACTOR_IDENTITY *first_actor, const ACTOR_IDENTITY *second_actor, const uint32 *const *vertices, uint32 initial_col)
 {
     VECTOR col_vector;
     uint8 number_text[16];
@@ -522,127 +611,133 @@ static uint32 ball_step_simulation(const ACTOR_IDENTITY *first_actor, const ACTO
     ball_control.gameplay.repeat_contact = (uint8)other;
     ball_control.events.ball_damage = (uint8)0;
     ball_control.events.impact_side = (0);
-    switch (state) {
-    case 0:
-        val = ball_control.gameplay.phase_val - 1;
-        ball_control.gameplay.phase_val = (uint8)val;
-        result = val & 255;
-        if (result)
+    switch (state)
+    {
+        case 0:
+            val = ball_control.gameplay.phase_val - 1;
+            ball_control.gameplay.phase_val = (uint8)val;
+            result = val & 255;
+            if (result)
+                return result;
+            ball_control.gameplay.state = (uint16)8;
+            ball_control.gameplay.phase_val = (uint8)32;
+            return sound_play_effect(0, 0x4CE8, 0);
+        case 1:
+        case 8:
+            val = ball_control.gameplay.phase_val - 1;
+            ball_control.gameplay.phase_val = (uint8)val;
+            if (val & 255)
+                return 8;
+            state = (sint16)ball_control.gameplay.state;
+            ball_control.gameplay.state = (uint16)(state == 8 ? 9 : 2);
+            ball_control.motion.horizontal_speed = (0);
+            ball_control.gameplay.contact_ticks = (uint8)0;
+            ball_control.motion.heading = (uint16)0;
+            ball_control.motion.homing = (uint16)0;
+            left = vertices[0];
+            right = vertices[1];
+            x = left[0];
+            other = right[0];
+            if ((sint32)x > 0)
+                x = 0;
+            if ((sint32)other < 0)
+                other = 0;
+            val = right[2];
+            z = left[2];
+            delta_x = other - x;
+            delta_z = val - z;
+            if (delta_x)
+            {
+                val = ball_control.motion.pos[0];
+                product = (val - x) * delta_z;
+                result = z + camera_divide(product, delta_x);
+                ball_control.motion.pos[2] = (result);
+            }
+            else
+            {
+                result = x + camera_divide(delta_x, delta_z);
+                ball_control.motion.pos[0] = (result);
+            }
             return result;
-        ball_control.gameplay.state = (uint16)8;
-        ball_control.gameplay.phase_val = (uint8)32;
-        return sound_play_effect(0, 0x4CE8, 0);
-    case 1:
-    case 8:
-        val = ball_control.gameplay.phase_val - 1;
-        ball_control.gameplay.phase_val = (uint8)val;
-        if (val & 255)
-            return 8;
-        state = (sint16)ball_control.gameplay.state;
-        ball_control.gameplay.state = (uint16)(state == 8 ? 9 : 2);
-        ball_control.motion.horizontal_speed = (0);
-        ball_control.gameplay.contact_ticks = (uint8)0;
-        ball_control.motion.heading = (uint16)0;
-        ball_control.motion.homing = (uint16)0;
-        left = vertices[0];
-        right = vertices[1];
-        x = left[0];
-        other = right[0];
-        if ((sint32)x > 0)
-            x = 0;
-        if ((sint32)other < 0)
-            other = 0;
-        val = right[2];
-        z = left[2];
-        delta_x = other - x;
-        delta_z = val - z;
-        if (delta_x) {
-            val = ball_control.motion.pos[0];
-            product = (val - x) * delta_z;
-            result = z + camera_divide(product, delta_x);
-            ball_control.motion.pos[2] = (result);
-        } else {
-            result = x + camera_divide(delta_x, delta_z);
-            ball_control.motion.pos[0] = (result);
-        }
-        return result;
-    case 6:
-        val = ball_control.gameplay.phase_val;
-        ball_control.damage.power = (uint16)0;
-        ball_control.gameplay.contact_count = (uint8)0;
-        --val;
-        ball_control.gameplay.phase_val = (uint8)val;
-        result = val & 255;
-        if (result)
-            return result;
-        ball_control.gameplay.state = (uint16)1;
-        ball_control.gameplay.phase_val = (uint8)32;
-        ball_control.motion.pos[0] = (0);
-        ball_control.motion.pos[1] = ((uint32)-0xE40);
-        left = vertices[0];
-        right = vertices[1];
-        val = left[2];
-        other = right[2];
-        third = ball_control.parameters.gravity_step;
-        if (work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL)
-            ball_shared_resource_fields()->reset_second = 0;
-        if (work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL)
-            ball_shared_resource_fields()->reset_first = 0;
-        ball_control.motion.velocity[2] = (0);
-        ball_control.motion.velocity[1] = (0);
-        ball_control.motion.velocity[0] = (0);
-        ball_control.rotation_step.z = (uint16)0;
-        ball_control.rotation_step.y = (uint16)0;
-        ball_control.rotation_step.x = (uint16)0;
-        third = (((sint16)third) >> 1);
-        ball_control.motion.vertical_acceleration = (third);
-        ball_control.motion.pos[2] = ((uint32)((sint32)(val + other) >> 1));
-        ball_update_trail();
-        ball_update_trail();
-        result = round_state.finish_result;
-        if (result)
-            return result;
-        return sound_play_effect(0, 0x4CE9, 0);
-    case 7:
-        val = ball_control.gameplay.phase_val;
-        ball_control.damage.power = (uint16)0;
-        ball_control.gameplay.contact_count = (uint8)0;
-        --val;
-        ball_control.gameplay.phase_val = (uint8)val;
-        if (val & 255)
-            return 6;
-        ball_control.gameplay.state = (uint16)6;
-        ball_control.gameplay.phase_val = (uint8)16;
-        return 16;
-    default:
-        state = (sint16)ball_control.gameplay.state;
-        if (state == 4) {
-            if ((sint32)ball_control.motion.pos[1] >= -0x1400)
+        case 6:
+            val = ball_control.gameplay.phase_val;
+            ball_control.damage.power = (uint16)0;
+            ball_control.gameplay.contact_count = (uint8)0;
+            --val;
+            ball_control.gameplay.phase_val = (uint8)val;
+            result = val & 255;
+            if (result)
+                return result;
+            ball_control.gameplay.state = (uint16)1;
+            ball_control.gameplay.phase_val = (uint8)32;
+            ball_control.motion.pos[0] = (0);
+            ball_control.motion.pos[1] = ((uint32)-0xE40);
+            left = vertices[0];
+            right = vertices[1];
+            val = left[2];
+            other = right[2];
+            third = ball_control.parameters.gravity_step;
+            if (work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL)
+                ball_shared_resource_fields()->reset_second = 0;
+            if (work_memory.mode_state_kind == WORK_MODE_STORAGE_BALL)
+                ball_shared_resource_fields()->reset_first = 0;
+            ball_control.motion.velocity[2] = (0);
+            ball_control.motion.velocity[1] = (0);
+            ball_control.motion.velocity[0] = (0);
+            ball_control.rotation_step.z = (uint16)0;
+            ball_control.rotation_step.y = (uint16)0;
+            ball_control.rotation_step.x = (uint16)0;
+            third = (((sint16)third) >> 1);
+            ball_control.motion.vertical_acceleration = (third);
+            ball_control.motion.pos[2] = ((uint32)((sint32)(val + other) >> 1));
+            ball_update_trail();
+            ball_update_trail();
+            result = round_state.finish_result;
+            if (result)
+                return result;
+            return sound_play_effect(0, 0x4CE9, 0);
+        case 7:
+            val = ball_control.gameplay.phase_val;
+            ball_control.damage.power = (uint16)0;
+            ball_control.gameplay.contact_count = (uint8)0;
+            --val;
+            ball_control.gameplay.phase_val = (uint8)val;
+            if (val & 255)
+                return 6;
+            ball_control.gameplay.state = (uint16)6;
+            ball_control.gameplay.phase_val = (uint8)16;
+            return 16;
+        default:
+            state = (sint16)ball_control.gameplay.state;
+            if (state == 4)
+            {
+                if ((sint32)ball_control.motion.pos[1] >= -0x1400)
+                    goto contact_and_floor;
+                val = (uint32)(sint16)ball_control.damage.rebound_speed << 1;
+                ball_control.motion.pos[1] = ((uint32)-0x1400);
+                other = (sint16)ball_control.parameters.gravity_step;
+                third = ball_control.participants.rebound_target;
+                ball_control.gameplay.state = (uint16)2;
+                fourth = (sint16)ball_control.damage.rebound_speed;
+                ball_control.motion.vertical_acceleration = (other);
+                ball_control.participants.target = (uint8)third;
+                ball_control.motion.horizontal_speed = (fourth);
+                ball_control.motion.velocity[1] = ((uint32)((sint32)val / 3) + 0x1000);
+                goto motion;
+            }
+            if ((sint32)ball_control.motion.pos[1] >= -0x2000)
                 goto contact_and_floor;
-            val = (uint32)(sint16)ball_control.damage.rebound_speed << 1;
-            ball_control.motion.pos[1] = ((uint32)-0x1400);
             other = (sint16)ball_control.parameters.gravity_step;
-            third = ball_control.participants.rebound_target;
-            ball_control.gameplay.state = (uint16)2;
-            fourth = (sint16)ball_control.damage.rebound_speed;
+            ball_control.motion.pos[1] = ((uint32)-0x2000);
+            ball_control.motion.velocity[1] = (0);
             ball_control.motion.vertical_acceleration = (other);
-            ball_control.participants.target = (uint8)third;
-            ball_control.motion.horizontal_speed = (fourth);
-            ball_control.motion.velocity[1] = ((uint32)((sint32)val / 3) + 0x1000);
             goto motion;
-        }
-        if ((sint32)ball_control.motion.pos[1] >= -0x2000)
-            goto contact_and_floor;
-        other = (sint16)ball_control.parameters.gravity_step;
-        ball_control.motion.pos[1] = ((uint32)-0x2000);
-        ball_control.motion.velocity[1] = (0);
-        ball_control.motion.vertical_acceleration = (other);
-        goto motion;
     }
 
 contact_and_floor:
     val = ball_control.motion.pos[1];
-    if ((sint32)val < -0x180) {
+    if ((sint32)val < -0x180)
+    {
         val = ball_control.motion.pos[0];
         if ((sint32)val < 0)
             val = 0 - val;
@@ -655,7 +750,8 @@ contact_and_floor:
     ball_control.motion.vertical_acceleration = (other);
     if ((sint32)val > 0xD00)
         sound_play_effect(0, 0x4E6E, 0);
-    if (captured_mode == 2) {
+    if (captured_mode == 2)
+    {
         val = ball_control.motion.velocity[1];
         if ((sint32)val > 0x3000)
             camera_start_shake(1);
@@ -666,7 +762,8 @@ contact_and_floor:
     other = (sint16)ball_control.parameters.court_half_width;
     if ((sint32)val < 0)
         val = 0 - val;
-    if ((sint32)other < (sint32)val) {
+    if ((sint32)other < (sint32)val)
+    {
         val = round_state.finish_result;
         ball_control.motion.velocity[1] = (0);
         ball_control.motion.horizontal_speed = (0);
@@ -710,22 +807,27 @@ contact_and_floor:
     ball_control.rotation_step.z = (uint16)((uint32)(((sint16)fourth) >> 1));
 
 settle_and_contact:
-    if ((sint32)ball_control.motion.pos[1] < -0x189) {
+    if ((sint32)ball_control.motion.pos[1] < -0x189)
+    {
         force_ball.shared.settle_ticks = (0);
-    } else {
+    }
+    else
+    {
         val = force_ball.shared.settle_ticks + 1;
         force_ball.shared.settle_ticks = (val);
         if ((sint32)val >= 600)
             goto reset_wait;
     }
-    if (!(sint16)ball_control.motion.homing) {
+    if (!(sint16)ball_control.motion.homing)
+    {
         val = ball_control.motion.horizontal_speed - 0x20;
         ball_control.motion.horizontal_speed = (val);
         if ((sint32)val < 0)
             ball_control.motion.horizontal_speed = (0);
     }
     val = ball_control.gameplay.contact_ticks;
-    if (val) {
+    if (val)
+    {
         ball_control.gameplay.contact_ticks = (uint8)(val - 1);
         goto motion;
     }
@@ -735,8 +837,7 @@ settle_and_contact:
     actor_contact_state.ball_sphere.pos.x = val;
     actor_contact_state.ball_sphere.pos.y = other;
     actor_contact_state.ball_sphere.pos.z = third;
-    col = actor_contact_test_sphere(first_actor, second_actor, &actor_contact_state.ball_sphere,
-        &col_vector);
+    col = actor_contact_test_sphere(first_actor, second_actor, &actor_contact_state.ball_sphere, &col_vector);
     if (!(col & 7))
         goto missed_contact;
     other_actor = (col & 2) ? second_actor : first_actor;
@@ -771,7 +872,8 @@ settle_and_contact:
     val = actor_motion.playback[(uint32)(hit_actor - actor_identity)].power;
     ball_control.gameplay.deform_decay = (uint8)1;
     ball_control.deform.amount = (uint16)((val << 3) + 0x140);
-    if ((col & 3) == 3) {
+    if ((col & 3) == 3)
+    {
         val = (sint16)ball_control.parameters.gravity_step;
         ball_control.damage.power = (uint16)0;
         ball_control.motion.horizontal_speed = (0);
@@ -780,10 +882,11 @@ settle_and_contact:
         ball_control.motion.vertical_acceleration = (val);
         goto motion;
     }
-    if ((sint16)actor_identity[(uint32)(hit_actor - actor_identity)].motion_character == 4) {
+    if ((sint16)actor_identity[(uint32)(hit_actor - actor_identity)].motion_character == 4)
+    {
         val = actor_motion.playback[(uint32)(hit_actor - actor_identity)].attack_mask;
-        if ((val == 0x607 || val == 0x706) && !(col & 8)
-            && (sint16)actor_motion.control[(uint32)(hit_actor - actor_identity)].action != 0x181) {
+        if ((val == 0x607 || val == 0x706) && !(col & 8) && (sint16)actor_motion.control[(uint32)(hit_actor - actor_identity)].action != 0x181)
+        {
             val = (uint32)(other_actor - actor_identity);
             val = (uint32)(sint16)ball_control.damage.accumulated[val] << 16;
             other = hit_health->cur - val;
@@ -801,8 +904,10 @@ settle_and_contact:
     }
     val = (sint16)actor_motion.playback[(uint32)(hit_actor - actor_identity)].power;
     other = actor_motion.playback[(uint32)(hit_actor - actor_identity)].power;
-    if (!val) {
-        if ((sint16)ball_control.damage.power > 0) {
+    if (!val)
+    {
+        if ((sint16)ball_control.damage.power > 0)
+        {
             val = ball_control.parameters.deflection_scale;
             other = (sint16)ball_control.parameters.gravity_step;
             product = val * 5;
@@ -825,8 +930,7 @@ settle_and_contact:
             val = ball_control.gameplay.contact_ticks;
             ball_control.damage.power = (uint16)0;
             ball_control.gameplay.contact_ticks = (uint8)(val + 2);
-            ball_message_emit(ball_message_alert,
-                ball_control.motion.pos, 1, 1, 30);
+            ball_message_emit(ball_message_alert, ball_control.motion.pos, 1, 1, 30);
             sound_play_effect(0, 0x7082, 0);
             goto motion;
         }
@@ -849,7 +953,8 @@ settle_and_contact:
         goto motion;
     }
     val = actor_motion.playback[(uint32)(hit_actor - actor_identity)].attack_mask;
-    if (val == 0x607 || val == 0x706) {
+    if (val == 0x607 || val == 0x706)
+    {
         ball_control.motion.homing = (uint16)1;
         val = (sint16)actor_identity[(uint32)(hit_actor - actor_identity)].side;
         other = (sint16)ball_control.parameters.deflection_scale;
@@ -865,15 +970,16 @@ settle_and_contact:
         ball_control.gameplay.state = (uint16)2;
         other = actor_contact_state.first_actor_distance;
         ball_control.motion.velocity[1] = (val - (height << 1) - other);
-        ball_message_emit(ball_message_alert,
-            ball_control.motion.pos, 2, 1, 30);
+        ball_message_emit(ball_message_alert, ball_control.motion.pos, 2, 1, 30);
         goto motion;
     }
     special_hit = actor_combat[(uint32)(hit_actor - actor_identity)].airborne;
-    if (special_hit) {
+    if (special_hit)
+    {
         val = (sint16)ball_control.damage.power;
         strike_power = other + 15;
-        if (val) {
+        if (val)
+        {
             val = ball_control.gameplay.contact_count;
             ball_control.gameplay.repeat_contact = (uint8)1;
             ball_control.gameplay.contact_count = (uint8)(val + 1);
@@ -882,11 +988,13 @@ settle_and_contact:
         goto powered_response;
     }
     val = actor_motion.playback[(uint32)(hit_actor - actor_identity)].attack_mask;
-    if (val == 0x31F || val == 0x217) {
+    if (val == 0x31F || val == 0x217)
+    {
         other = actor_motion.playback[(uint32)(hit_actor - actor_identity)].power;
         val = (sint16)ball_control.damage.power;
         strike_power = other + 18;
-        if (val) {
+        if (val)
+        {
             val = ball_control.gameplay.contact_count;
             ball_control.gameplay.repeat_contact = (uint8)1;
             ball_control.gameplay.contact_count = (uint8)(val + 1);
@@ -894,7 +1002,8 @@ settle_and_contact:
         ball_accumulate_damage(hit_actor, number_text);
         goto powered_response;
     }
-    if (val == 0x10F || val == 0x51F) {
+    if (val == 0x10F || val == 0x51F)
+    {
         other = (sint16)ball_control.parameters.gravity_step;
         ball_control.motion.velocity[1] = ((0 - other) * 50);
         ball_control.motion.vertical_acceleration = (other);
@@ -910,7 +1019,8 @@ settle_and_contact:
     }
     if (val != 0x412)
         goto motion;
-    if ((sint16)ball_control.gameplay.state == 3) {
+    if ((sint16)ball_control.gameplay.state == 3)
+    {
         other = (sint16)ball_control.parameters.gravity_step;
         ball_control.gameplay.state = (uint16)4;
         ball_control.participants.rebound_target = (uint8)((uint32)(other_actor - actor_identity));
@@ -919,7 +1029,8 @@ settle_and_contact:
         ball_control.motion.vertical_acceleration = (other);
         ball_control.motion.horizontal_speed = (third * 10);
         sound_play_effect(0, 0x4DAF, 0);
-        if ((sint16)ball_control.damage.power) {
+        if ((sint16)ball_control.damage.power)
+        {
             val = ball_control.gameplay.contact_count;
             ball_control.gameplay.repeat_contact = (uint8)1;
             ball_control.gameplay.contact_count = (uint8)(val + 1);
@@ -956,11 +1067,13 @@ powered_response:
     other = (sint16)ball_control.parameters.deflection_scale;
     product = val * other;
     val = ball_control.gameplay.repeat_contact;
-    if (val) {
+    if (val)
+    {
         val = ball_control.motion.horizontal_speed;
         product += (uint32)((sint32)val >> 4);
     }
-    if (special_hit) {
+    if (special_hit)
+    {
         ball_control.motion.horizontal_speed = (product);
         val = (uint32)(other_actor - actor_identity);
         other = ball_control.parameters.gravity_step;
@@ -971,7 +1084,9 @@ powered_response:
         other = ball_control.motion.pos[1];
         third = actor_contact_state.first_actor_distance;
         ball_control.motion.velocity[1] = (val - other - third);
-    } else {
+    }
+    else
+    {
         val = ball_control.parameters.gravity_step;
         ball_control.motion.horizontal_speed = (product);
         ball_control.motion.vertical_acceleration = ((uint32)((sint32)(sint16)val >> 2));
@@ -995,7 +1110,8 @@ missed_contact:
     col = 0;
     if (!val && !combat_second_actor->flagged)
         col = actor_contact_test_recs(first_actor, second_actor, actor_contact_state.ball_trail);
-    if ((sint32)round_state.phase >= 6) {
+    if ((sint32)round_state.phase >= 6)
+    {
         if (!combat_second_actor->active)
             col &= 2;
         else if (!combat_first_actor->active)
@@ -1066,9 +1182,11 @@ missed_contact:
         actor_combat[(uint32)(hit_actor - actor_identity)].hit_pause_ticks = (uint16)4;
     val = actor_motion.playback[(uint32)(hit_actor - actor_identity)].guard_mask;
     other = actor_motion.playback[2].attack_mask;
-    if (!(val & other)) {
+    if (!(val & other))
+    {
         val = (sint16)actor_motion.playback[2].power;
-        if ((sint32)val >= 100 || ball_shared_resource_fields()->appearance == 9) {
+        if ((sint32)val >= 100 || ball_shared_resource_fields()->appearance == 9)
+        {
             effects_spawn_type11((uint32)(hit_actor - actor_identity));
             attack_history_rec_event((uint32)(hit_actor - actor_identity), 0x82, 0);
             if (captured_mode == 2)
@@ -1092,9 +1210,11 @@ missed_contact:
     }
     sound_play_effect(0, 0x7043, 0);
     val = (sint16)actor_motion.playback[2].power;
-    if ((sint32)val >= 100 || ball_shared_resource_fields()->appearance == 9) {
+    if ((sint32)val >= 100 || ball_shared_resource_fields()->appearance == 9)
+    {
         other = hit_health->cur;
-        if ((sint32)(val << 13) >= (sint32)other) {
+        if ((sint32)(val << 13) >= (sint32)other)
+        {
             effects_spawn_type11((uint32)(hit_actor - actor_identity));
             attack_history_rec_event((uint32)(hit_actor - actor_identity), 0x82, 0);
         }
@@ -1102,7 +1222,8 @@ missed_contact:
     goto motion;
 
 repeated_contact:
-    if (!ball_control.contact_sound_ticks) {
+    if (!ball_control.contact_sound_ticks)
+    {
         sound_play_effect(0, 0x704E, 0);
         ball_control.contact_sound_ticks = (10);
     }
@@ -1122,7 +1243,8 @@ motion:
     state = (sint16)ball_control.gameplay.state;
     val = other * speed;
     ball_control.motion.velocity[2] = ((uint32)((sint32)val >> 12));
-    if (state == 9) {
+    if (state == 9)
+    {
         val = ball_control.gameplay.phase_val;
         other = ball_control.gameplay.phase_val;
         val = (uint16)rsin((((val << 6) & 0x1FC0)) >> 1);
@@ -1130,11 +1252,14 @@ motion:
         other = round_state.sim_tick;
         val = (uint32)(((sint16)val) >> 4) - 0x500;
         ball_control.motion.pos[1] = (val);
-        if ((sint32)other >= 600) {
+        if ((sint32)other >= 600)
+        {
             ball_control.gameplay.state = (uint16)2;
             ball_control.motion.velocity[1] = (0);
         }
-    } else {
+    }
+    else
+    {
         val = ball_control.motion.velocity[0];
         other = ball_control.motion.pos[0];
         third = other + (uint32)((sint32)val >> 8);
@@ -1151,15 +1276,19 @@ motion:
     val = ball_control.motion.velocity[1];
     other = ball_control.motion.vertical_acceleration;
     ball_control.motion.velocity[1] = (val + other);
-    if (col && (sint16)ball_control.gameplay.state != 3) {
-        if (!(sint16)ball_control.motion.homing) {
+    if (col && (sint16)ball_control.gameplay.state != 3)
+    {
+        if (!(sint16)ball_control.motion.homing)
+        {
             angle = ball_control.motion.heading & 0xFFF;
             other = rcos(angle);
             speed = ball_control.motion.horizontal_speed;
             product = other * speed;
             val = ((sint32)product >> 19);
             angle = ball_control.motion.heading;
-        } else {
+        }
+        else
+        {
             angle = ball_control.motion.heading & 0xFFF;
             other = rcos(angle);
             speed = ball_control.motion.horizontal_speed;
@@ -1259,8 +1388,10 @@ static uint32 ball_update_appearance(void)
     VECTOR motion_vector = {0};
     FUNCTION_MARKER(0x800B2A4C, "SLUS_004.02-BNS-logical-03");
     decay = (sint16)ball_control.motion.homing == 0;
-    if (!decay) {
-        if ((sint16)ball_control.deform.amount < 128) {
+    if (!decay)
+    {
+        if ((sint16)ball_control.deform.amount < 128)
+        {
             ball_control.gameplay.deform_decay = (uint8)0;
             motion_vector.vx = ball_control.motion.velocity[0];
             motion_vector.vy = ball_control.motion.velocity[1];
@@ -1272,31 +1403,39 @@ static uint32 ball_update_appearance(void)
             ball_control.deform.rotation.z = (uint16)(val + 1024);
             val = (uint32)(amount / 3) + (uint32)((velocity >> 6) / 3);
             ball_control.deform.amount = (uint16)val;
-        } else {
+        }
+        else
+        {
             decay = ball_control.gameplay.deform_decay != 0;
         }
     }
-    if (decay) {
+    if (decay)
+    {
         amount = (sint16)ball_control.deform.amount;
         val = ball_control.deform.amount;
         val -= (uint32)((amount + 16) >> 4);
         ball_control.deform.amount = (uint16)val;
     }
     state = (sint16)ball_control.gameplay.state;
-    if (state == 6) {
+    if (state == 6)
+    {
         ball_shared_resource_fields()->appearance = (uint8)1;
         return 1;
     }
-    if (state == 1 || state == 8) {
+    if (state == 1 || state == 8)
+    {
         ball_shared_resource_fields()->appearance = (uint8)0;
         return state;
     }
-    if (state == 7) {
+    if (state == 7)
+    {
         ball_shared_resource_fields()->appearance = (uint8)2;
         return 2;
     }
-    if ((sint16)ball_control.damage.power == 0) {
-        if (ball_control.gameplay.contact_ticks) {
+    if ((sint16)ball_control.damage.power == 0)
+    {
+        if (ball_control.gameplay.contact_ticks)
+        {
             ball_shared_resource_fields()->appearance = (uint8)5;
             return 5;
         }
@@ -1308,12 +1447,15 @@ static uint32 ball_update_appearance(void)
     sel = val;
     amount = (sint16)ball_control.damage.power;
     ball_control.gameplay.phase_val = (uint8)sel;
-    if (amount < 100) {
+    if (amount < 100)
+    {
         if (ball_control.gameplay.contact_ticks == 5)
             effects_spawn_ball_variant(ball_control.gameplay.phase_val, 0);
         val = ball_control.gameplay.phase_val;
         ball_shared_resource_fields()->appearance = (uint8)(val ? 7 : 6);
-    } else {
+    }
+    else
+    {
         if (ball_control.gameplay.contact_ticks == 5)
             effects_spawn_ball_variant(ball_control.gameplay.phase_val, 1);
         ball_shared_resource_fields()->appearance = (uint8)9;
@@ -1346,13 +1488,16 @@ void ball_update_gameplay(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opp
     val = ball_control.contact_sound_ticks;
     if ((sint32)val > 0)
         ball_control.contact_sound_ticks = (val - 1);
-    if (!round_state.simulation_hold && !round_state.pause.sim_owner) {
+    if (!round_state.simulation_hold && !round_state.pause.sim_owner)
+    {
         replay_update_ball();
-        if (!round_state.replay_state) {
-            ball_step_simulation(actor, opponent, vertices,
-                incoming_col);
+        if (!round_state.replay_state)
+        {
+            ball_step_simulation(actor, opponent, vertices, incoming_col);
             ball_update_appearance();
-        } else if ((((uint32)ball_shared_resource_fields()->appearance << 16) | ((uint32)ball_control.gameplay.phase_val << 24)) == 0x05020000) {
+        }
+        else if ((((uint32)ball_shared_resource_fields()->appearance << 16) | ((uint32)ball_control.gameplay.phase_val << 24)) == 0x05020000)
+        {
             sound_play_effect(0, 0x4E6E, 0);
         }
     }
@@ -1364,7 +1509,8 @@ void ball_update_gameplay(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opp
     if (round_state.pause.menu_action == 2 && match_control.session.human_count != 1)
         return;
     highlighted = 0;
-    if ((sint16)ball_control.damage.power) {
+    if ((sint16)ball_control.damage.power)
+    {
         val = ball_control.participants.last_hitter;
         highlighted = (uint32)1 << (val & 31);
     }
@@ -1434,14 +1580,11 @@ uint32 ball_draw_selection(void)
     text_render_native(text_buffer, (uint32)4, (uint32)1, x, (uint32)342);
     suffix = text_copy_to_buffer(text_buffer, text_format_prefix);
     text_copy_to_buffer(suffix, ball_mode_text_800b0644);
-    text_render_native(text_buffer, (uint32)5, (uint32)0,
-        (uint32)135, (uint32)414);
+    text_render_native(text_buffer, (uint32)5, (uint32)0, (uint32)135, (uint32)414);
     suffix = text_copy_to_buffer(text_buffer, text_format_prefix);
     text_copy_to_buffer(suffix, ball_mode_text_800b0650);
     damage = match_control.session.variant.result.totals.byte[1] * 20 + 60;
-    return text_render_native(text_buffer, (uint32)6, (uint32)1,
-        (uint32)160, (uint32)432, damage, (uint32)0,
-        (uint32)201, (uint32)438);
+    return text_render_native(text_buffer, (uint32)6, (uint32)1, (uint32)160, (uint32)432, damage, (uint32)0, (uint32)201, (uint32)438);
 }
 
 uint32 ball_reset_round(void)
@@ -1516,7 +1659,8 @@ uint32 ball_reset_round(void)
     ball_update_initial_trail();
     ball_update_initial_trail();
     half_width = ball_control.parameters.court_half_width;
-    for (i = 0; i < 9; ++i) {
+    for (i = 0; i < 9; ++i)
+    {
         z = (-8000 + (sint32)i * 1536);
         ball_control.court_vertices[0][i * 2].vector.vx = (sint16)0xFF9C;
         ball_control.court_vertices[0][i * 2 + 1].vector.vx = (sint16)100;
@@ -1531,7 +1675,8 @@ uint32 ball_reset_round(void)
         ball_control.court_vertices[1][i * 2].vector.vz = (sint16)z;
         ball_control.court_vertices[1][i * 2 + 1].vector.vz = (sint16)z;
     }
-    for (idx = 8; idx >= 0; --idx) {
+    for (idx = 8; idx >= 0; --idx)
+    {
         shade = idx >= 4 ? 48 * (8 - idx) : 192 - 48 * (4 - idx);
         x = shade > 0 ? (uint32)shade & 255 : 0;
         colors[idx] = 0x3A000000 | (x << 16) | (x << 8) | x;
@@ -1541,17 +1686,22 @@ uint32 ball_reset_round(void)
         const uint8 *resource_bytes = storage.data;
         uint32 wire_address = object + BALL_PACKET_OFFSET;
 
-        if (!object) {
+        if (!object)
+        {
             packets = &work_unallocated_carry.ball_render.packets;
-        } else {
+        }
+        else
+        {
             uint32 offset = wire_address - storage.address;
 
             XASSERT(resource_bytes != NULL && offset <= storage.size && sizeof(*packets) <= storage.size - offset);
             packets = (BALL_RENDER_PACKETS *)(resource_bytes + offset);
         }
     }
-    for (grp = 0; grp < 2; ++grp) {
-        for (idx = 7; idx >= 0; --idx) {
+    for (grp = 0; grp < 2; ++grp)
+    {
+        for (idx = 7; idx >= 0; --idx)
+        {
             POLY_G4 *poly = &packets->court_quads[grp][idx];
             LINE_G2 *line = packets->court_lines[grp][idx];
             poly->p[2].rgbc.rgbc = colors[idx + 1];
@@ -1571,20 +1721,24 @@ uint32 ball_reset_round(void)
         }
         SetDrawMode(&packets->court_mode[grp], 0, 1, 32, NULL);
     }
-    for (grp = 0; grp < 2; ++grp) {
-        for (i = 0; i < 16; ++i) {
+    for (grp = 0; grp < 2; ++grp)
+    {
+        for (i = 0; i < 16; ++i)
+        {
             POLY_G3 *poly = &packets->model_triangles[grp][i];
             setRGB0(poly, 0x80, 0x80, 0x80);
             setPolyG3(poly);
             setSemiTrans(poly, 0);
         }
-        for (i = 0; i < 32; ++i) {
+        for (i = 0; i < 32; ++i)
+        {
             POLY_G4 *poly = &packets->model_quads[grp][i];
             setRGB0(poly, 0x80, 0x80, 0x80);
             setPolyG4(poly);
             setSemiTrans(poly, 0);
         }
-        for (i = 0; i < 4; ++i) {
+        for (i = 0; i < 4; ++i)
+        {
             POLY_F4 *shadow = &packets->shadow[grp][i];
             POLY_G3 *flash = &packets->flash[grp][i];
             setPolyF4(shadow);
@@ -1597,8 +1751,10 @@ uint32 ball_reset_round(void)
         }
         SetDrawMode(&packets->flash_mode[grp], 0, 1, 32, NULL);
     }
-    for (grp = 0; grp < 2; ++grp) {
-        for (i = 0; i < 4; ++i) {
+    for (grp = 0; grp < 2; ++grp)
+    {
+        for (i = 0; i < 4; ++i)
+        {
             x = actor_render_stage_auxiliary_color(stage_selection.stage);
             packets->shadow[grp][i].rgbc.rgbc = x | 0x29000000;
         }

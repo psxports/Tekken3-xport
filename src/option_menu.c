@@ -38,7 +38,7 @@ static const OPTION_MODE_BADGE option_mode_badge_templates[8] = {
     {4, 2119251968},
     {7, 2119452160},
     {8, 2119717888},
-    {5, 2119197184}
+    {5, 2119197184},
 };
 
 static const uint8 option_text_hard[5] = "HARD";
@@ -47,15 +47,15 @@ static const uint8 option_text_medium[7] = "MEDIUM";
 
 static const uint8 option_text_easy[5] = "EASY";
 
-static const uint8 option_text_5[2] = { 53, 0 };
+static const uint8 option_text_5[2] = {53, 0};
 
-static const uint8 option_text_4[2] = { 52, 0 };
+static const uint8 option_text_4[2] = {52, 0};
 
-static const uint8 option_text_3[2] = { 51, 0 };
+static const uint8 option_text_3[2] = {51, 0};
 
-static const uint8 option_text_2[2] = { 50, 0 };
+static const uint8 option_text_2[2] = {50, 0};
 
-static const uint8 option_text_1[2] = { 49, 0 };
+static const uint8 option_text_1[2] = {49, 0};
 
 static const uint8 option_text_abc[6] = "  abc";
 
@@ -75,7 +75,7 @@ static const uint8 option_text_mono[5] = "MONO";
 
 static const uint8 option_text_yes[4] = "YES";
 
-static const uint8 option_text_no[3] = { 78, 79, 0 };
+static const uint8 option_text_no[3] = {78, 79, 0};
 
 static const uint8 option_text_silent[7] = "SILENT";
 
@@ -127,54 +127,57 @@ static const uint8 option_text_1d[4] = "%1d";
 
 static const uint8 option_text_2d[4] = "%2d";
 
-static const uint8 *const option_difficulty_values[3] = { option_text_easy, option_text_medium, option_text_hard };
+static const uint8 *const option_difficulty_values[3] = {option_text_easy, option_text_medium, option_text_hard};
 
-static const uint8 *const option_fight_count_values[5] = { option_text_1, option_text_2, option_text_3, option_text_4, option_text_5 };
+static const uint8 *const option_fight_count_values[5] = {option_text_1, option_text_2, option_text_3, option_text_4, option_text_5};
 
-static const uint8 *const option_round_time_values[6] = { option_text_20sec, option_text_30sec, option_text_40sec, option_text_50sec, option_text_60sec, option_text_abc };
+static const uint8 *const option_round_time_values[6] = {option_text_20sec, option_text_30sec, option_text_40sec, option_text_50sec, option_text_60sec, option_text_abc};
 
-static const uint8 *const option_speaker_values[2] = { option_text_mono, option_text_stereo };
+static const uint8 *const option_speaker_values[2] = {option_text_mono, option_text_stereo};
 
-static const uint8 *const option_boolean_values[2] = { option_text_no, option_text_yes };
+static const uint8 *const option_boolean_values[2] = {option_text_no, option_text_yes};
 
-static const uint8 *const option_music_values[3] = { option_text_remixed, option_text_arcade, option_text_silent };
+static const uint8 *const option_music_values[3] = {option_text_remixed, option_text_arcade, option_text_silent};
 
 static OPTION_MENU_STATE option_menu_state;
 static const OPTION_MENU_ENTRY root_entries[6] = {
     {&option_menu_state.cur_page, option_text_game_option, NULL, 0, 0, 1, 1, 1, 0},
-    {&option_menu_state.cur_page, option_text_key_cfg, NULL, 0, 0, 2, 4, 1, 0},
-    {&option_menu_state.cur_page, option_text_recs, NULL, 0, 0, 1, 2, 1, 0},
+    {&option_menu_state.cur_page, option_text_key_cfg,     NULL, 0, 0, 2, 4, 1, 0},
+    {&option_menu_state.cur_page, option_text_recs,        NULL, 0, 0, 1, 2, 1, 0},
     {&option_menu_state.cur_page, option_text_disp_adjust, NULL, 0, 0, 1, 5, 1, 0},
     {&option_menu_state.cur_page, option_text_memory_card, NULL, 0, 0, 1, 3, 1, 0},
-    {&option_menu_state.cur_page, option_text_exit, NULL, 0, 0, 1, 6, 1, 0},
+    {&option_menu_state.cur_page, option_text_exit,        NULL, 0, 0, 1, 6, 1, 0},
 };
 static const OPTION_MENU_ENTRY setting_entries[10] = {
-    {&game_settings.difficulty, option_text_difficulty_level, option_difficulty_values, 1, 3, 0, 1, 2, 389},
-    {&game_settings.fight_count, option_text_fight_count, option_fight_count_values, 1, 5, 0, 1, 2, 131},
-    {&game_settings.round_time, option_text_round_time, option_round_time_values, 1, 6, 0, 2, 2, 7},
-    {&game_settings.continue_character_change, option_text_character_change_at_continue, option_boolean_values, 1, 2, 0, 0, 2, 1},
-    {&game_settings.guard_damage, option_text_guard_damage, option_boolean_values, 1, 2, 0, 0, 2, 7},
-    {&game_settings.cursor_hold, option_text_select_cursor_hold, option_boolean_values, 1, 2, 0, 0, 2, 443},
-    {&game_settings.quick_select, option_text_quick_select, option_boolean_values, 1, 2, 0, 0, 2, 313},
-    {&game_settings.bgm_selection, option_text_bgm_select, option_music_values, 1, 3, 0, 0, 2, 447},
-    {&game_settings.speaker_output, option_text_speaker_out, option_speaker_values, 1, 2, 0, 1, 2, 447},
-    {&option_menu_state.cur_page, option_text_exit, NULL, 0, 0, 1, 0, 1, 0},
+    {&game_settings.difficulty,                option_text_difficulty_level,             option_difficulty_values,  1, 3, 0, 1, 2, 389},
+    {&game_settings.fight_count,               option_text_fight_count,                  option_fight_count_values, 1, 5, 0, 1, 2, 131},
+    {&game_settings.round_time,                option_text_round_time,                   option_round_time_values,  1, 6, 0, 2, 2, 7  },
+    {&game_settings.continue_character_change, option_text_character_change_at_continue, option_boolean_values,     1, 2, 0, 0, 2, 1  },
+    {&game_settings.guard_damage,              option_text_guard_damage,                 option_boolean_values,     1, 2, 0, 0, 2, 7  },
+    {&game_settings.cursor_hold,               option_text_select_cursor_hold,           option_boolean_values,     1, 2, 0, 0, 2, 443},
+    {&game_settings.quick_select,              option_text_quick_select,                 option_boolean_values,     1, 2, 0, 0, 2, 313},
+    {&game_settings.bgm_selection,             option_text_bgm_select,                   option_music_values,       1, 3, 0, 0, 2, 447},
+    {&game_settings.speaker_output,            option_text_speaker_out,                  option_speaker_values,     1, 2, 0, 1, 2, 447},
+    {&option_menu_state.cur_page,              option_text_exit,                         NULL,                      0, 0, 1, 0, 1, 0  },
 };
 static const OPTION_MENU_ENTRY card_entries[4] = {
-    {&option_menu_state.cur_page, option_text_card_save, NULL, 0, 0, 3, 0, 1, 0},
-    {&option_menu_state.cur_page, option_text_card_load, NULL, 0, 0, 3, 0, 1, 0},
-    {&game_settings.auto_save, option_text_auto_save, option_boolean_values, 2, 2, 0, 0, 2, 0},
-    {&option_menu_state.cur_page, option_text_exit, NULL, 0, 0, 1, 0, 1, 0},
+    {&option_menu_state.cur_page, option_text_card_save, NULL,                  0, 0, 3, 0, 1, 0},
+    {&option_menu_state.cur_page, option_text_card_load, NULL,                  0, 0, 3, 0, 1, 0},
+    {&game_settings.auto_save,    option_text_auto_save, option_boolean_values, 2, 2, 0, 0, 2, 0},
+    {&option_menu_state.cur_page, option_text_exit,      NULL,                  0, 0, 1, 0, 1, 0},
 };
 
-static const OPTION_MENU_STATE option_menu_defaults = {{
-    {0, 0, 113, 40, 20, 100, 40, 324, root_entries, option_text_option_mode, 6, &option_menu_state.cur_page, 1, 6},
-    {0, 0, 48, 40, 20, 170, 27, 324, setting_entries, option_text_game_option, 10, &option_menu_state.cur_page, 1, 0},
-    {0, 0, 130, 40, 20, 100, 40, 324, NULL, NULL, 0, &option_menu_state.cur_page, 1, 0},
-    {0, 0, 113, 40, 20, 100, 40, 117, card_entries, option_text_memory_card, 4, &option_menu_state.cur_page, 1, 0},
-    {0, 0, 130, 40, 20, 100, 40, 324, NULL, option_text_key_config, 1, &option_menu_state.cur_page, 0, 0},
-    {0, 0, 130, 40, 20, 100, 40, 117, NULL, option_text_disp_adjust, 1, &option_menu_state.cur_page, 1, 0},
-}, 223};
+static const OPTION_MENU_STATE option_menu_defaults = {
+    {
+     {0, 0, 113, 40, 20, 100, 40, 324, root_entries, option_text_option_mode, 6, &option_menu_state.cur_page, 1, 6},
+     {0, 0, 48, 40, 20, 170, 27, 324, setting_entries, option_text_game_option, 10, &option_menu_state.cur_page, 1, 0},
+     {0, 0, 130, 40, 20, 100, 40, 324, NULL, NULL, 0, &option_menu_state.cur_page, 1, 0},
+     {0, 0, 113, 40, 20, 100, 40, 117, card_entries, option_text_memory_card, 4, &option_menu_state.cur_page, 1, 0},
+     {0, 0, 130, 40, 20, 100, 40, 324, NULL, option_text_key_config, 1, &option_menu_state.cur_page, 0, 0},
+     {0, 0, 130, 40, 20, 100, 40, 117, NULL, option_text_disp_adjust, 1, &option_menu_state.cur_page, 1, 0},
+     },
+    223
+};
 
 static uint32 option_menu_card(OPTION_MENU_PAGE *state)
 {
@@ -191,29 +194,29 @@ static uint32 option_menu_card(OPTION_MENU_PAGE *state)
     phase = state->phase;
     switch (phase)
     {
-    case 0:
-        option_menu_input(state);
-        break;
-    case 1:
-        result = game_save_store();
-        sound_play_effect(0, result ? 0x546C : 0x4D87, 0);
-        state->phase = 0;
-        break;
-    case 2:
-        result = game_save_load();
-        sound_play_effect(0, result ? 0x546C : 0x4D87, 0);
-        state->phase = 0;
-        break;
-    case 3:
-        game_settings.auto_save = 1;
-        result = game_save_store();
-        if (result)
-            game_settings.auto_save = 0;
-        sound_play_effect(0, result ? 0x546C : 0x4D87, 0);
-        state->phase = 0;
-        break;
-    default:
-        break;
+        case 0:
+            option_menu_input(state);
+            break;
+        case 1:
+            result = game_save_store();
+            sound_play_effect(0, result ? 0x546C : 0x4D87, 0);
+            state->phase = 0;
+            break;
+        case 2:
+            result = game_save_load();
+            sound_play_effect(0, result ? 0x546C : 0x4D87, 0);
+            state->phase = 0;
+            break;
+        case 3:
+            game_settings.auto_save = 1;
+            result = game_save_store();
+            if (result)
+                game_settings.auto_save = 0;
+            sound_play_effect(0, result ? 0x546C : 0x4D87, 0);
+            state->phase = 0;
+            break;
+        default:
+            break;
     }
     frontend_apply_disp_settings();
     src = option_mode_badge_templates;
@@ -434,8 +437,7 @@ static uint32 option_menu_draw(OPTION_MENU_PAGE *state)
             packet = work_memory.packet_cursor;
             color = graphics_triangle_wave(timer << 4);
             color = graphics_scale_rgb(0xFF4020, (color >> 1) + 128);
-            packet = graphics_append_native_three_word_packet(ordering_entry + 4, packet, color | 0x60000000,
-                ((x - 3) & 0xFFFF) | ((y - 3) << 16), ((width + 6) & 0xFFFF) | 0x160000);
+            packet = graphics_append_native_three_word_packet(ordering_entry + 4, packet, color | 0x60000000, ((x - 3) & 0xFFFF) | ((y - 3) << 16), ((width + 6) & 0xFFFF) | 0x160000);
             work_memory.packet_cursor = packet;
         }
         entry = state->entries + offset;
@@ -455,41 +457,40 @@ static uint32 option_menu_draw(OPTION_MENU_PAGE *state)
         kind = entry->render_kind;
         switch (kind)
         {
-        case 1:
-            text_render_native(text_buffer, label_color, 0, x, y);
-            break;
-        case 2:
-            text_render_native(text_buffer, label_color, 0, x, y);
-            entry = state->entries + offset;
-            val_table = entry->values;
-            text = val_table[val];
-            text_copy_to_buffer(tail, text);
-            width = (uint32)strlen((const char *)tail) * 9;
-            selection = state->val_width;
-            text_render_native(text_buffer, val_color, 0, x + selection - width, y, val);
-            break;
-        case 3:
-            text_render_native(text_buffer, label_color, 0, x, y);
-            text_copy_to_buffer(tail, option_text_1d);
-            selection = state->val_width;
-            text_render_native(text_buffer, val_color, 0, x + selection - 9, y, val);
-            break;
-        case 4:
-            text_render_native(text_buffer, label_color, 0, x, y);
-            text_copy_to_buffer(tail, option_text_2d);
-            selection = state->val_width;
-            text_render_native(text_buffer, val_color, 0, x + selection - 18, y, val);
-            break;
-        default:
-            break;
+            case 1:
+                text_render_native(text_buffer, label_color, 0, x, y);
+                break;
+            case 2:
+                text_render_native(text_buffer, label_color, 0, x, y);
+                entry = state->entries + offset;
+                val_table = entry->values;
+                text = val_table[val];
+                text_copy_to_buffer(tail, text);
+                width = (uint32)strlen((const char *)tail) * 9;
+                selection = state->val_width;
+                text_render_native(text_buffer, val_color, 0, x + selection - width, y, val);
+                break;
+            case 3:
+                text_render_native(text_buffer, label_color, 0, x, y);
+                text_copy_to_buffer(tail, option_text_1d);
+                selection = state->val_width;
+                text_render_native(text_buffer, val_color, 0, x + selection - 9, y, val);
+                break;
+            case 4:
+                text_render_native(text_buffer, label_color, 0, x, y);
+                text_copy_to_buffer(tail, option_text_2d);
+                selection = state->val_width;
+                text_render_native(text_buffer, val_color, 0, x + selection - 18, y, val);
+                break;
+            default:
+                break;
         }
         ++offset;
         ++idx;
         spacing = state->row_spacing;
         count = state->count;
         y += spacing;
-    }
-    while ((sint32)idx < (sint32)count);
+    } while ((sint32)idx < (sint32)count);
     return 0;
 }
 
@@ -549,8 +550,7 @@ uint32 option_menu_update(void)
     {
         frontend_menu.select_options = 1;
         frame_clock_adjust_draw_hold(1);
-        tim_load_archive(frontend_options_texs.data,
-            frontend_options_texs.bytes, NULL);
+        tim_load_archive(frontend_options_texs.data, frontend_options_texs.bytes, NULL);
         frame_clock_adjust_draw_hold(0);
         src = option_mode_badge_templates;
         dst = option_menu_state.mode_badges;
@@ -586,45 +586,45 @@ uint32 option_menu_update(void)
         state = &option_menu_state.pages[page];
         switch (page)
         {
-        case 0:
-            option_menu_input(state);
-            option_menu_draw(state);
-            break;
-        case 1:
-            option_menu_input(state);
-            idx = state->sel;
-            entry = state->entries;
-            val = entry[idx].help_id;
-            option_menu_draw_mode_badges(val);
-            option_menu_draw(state);
-            break;
-        case 2:
-            if (state->phase == 0)
-            {
-                score_rank_init();
-                state->phase = (state->phase + 1);
-            }
-            if (score_rank_update() != 0)
-            {
-                output = state->exit_output;
-                val = state->exit_val;
-                state->phase = (0);
-                *output = val;
-            }
-            break;
-        case 3:
-            option_menu_card(state);
-            break;
-        case 4:
-            if (key_config_update() != 0)
-                option_menu_state.cur_page = (uint8)0;
-            break;
-        case 5:
-            option_menu_adjust_scr(state);
-            break;
-        default:
-            game_flow.phase = (uint16)2;
-            break;
+            case 0:
+                option_menu_input(state);
+                option_menu_draw(state);
+                break;
+            case 1:
+                option_menu_input(state);
+                idx = state->sel;
+                entry = state->entries;
+                val = entry[idx].help_id;
+                option_menu_draw_mode_badges(val);
+                option_menu_draw(state);
+                break;
+            case 2:
+                if (state->phase == 0)
+                {
+                    score_rank_init();
+                    state->phase = (state->phase + 1);
+                }
+                if (score_rank_update() != 0)
+                {
+                    output = state->exit_output;
+                    val = state->exit_val;
+                    state->phase = (0);
+                    *output = val;
+                }
+                break;
+            case 3:
+                option_menu_card(state);
+                break;
+            case 4:
+                if (key_config_update() != 0)
+                    option_menu_state.cur_page = (uint8)0;
+                break;
+            case 5:
+                option_menu_adjust_scr(state);
+                break;
+            default:
+                game_flow.phase = (uint16)2;
+                break;
         }
     }
     else if (phase == 2)
@@ -723,28 +723,22 @@ static uint32 option_menu_adjust_scr(OPTION_MENU_PAGE *state)
     line_x = (center_x - 46) & 0xFFFF;
     right_x = (uint32)((sint32)(sint16)width + left - 8) & 0xFFFF;
     bottom_y = ((sint32)(sint16)height + top - 13);
-    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0,
-        (((uint32)left + 6) & 0xFFFF) | line_y, 0x00A00002);
+    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, (((uint32)left + 6) & 0xFFFF) | line_y, 0x00A00002);
     ordering_entry = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = packet;
-    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0,
-        line_x | (((uint32)top + 10) << 16), 0x0003005C);
+    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, line_x | (((uint32)top + 10) << 16), 0x0003005C);
     ordering_entry = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = packet;
-    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0,
-        right_x | line_y, 0x00A00002);
+    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, right_x | line_y, 0x00A00002);
     ordering_entry = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = packet;
-    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0,
-        line_x | (bottom_y << 16), 0x0003005C);
+    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, line_x | (bottom_y << 16), 0x0003005C);
     ordering_entry = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = packet;
-    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0,
-        ((center_x - 1) & 0xFFFF) | line_y, 0x00A00002);
+    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, ((center_x - 1) & 0xFFFF) | line_y, 0x00A00002);
     ordering_entry = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = packet;
-    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0,
-        line_x | ((center_y - 1) << 16), 0x0003005C);
+    packet = graphics_append_native_three_word_packet(ordering_entry, packet, 0x60E0E0E0, line_x | ((center_y - 1) << 16), 0x0003005C);
     work_memory.packet_cursor = packet;
     return packet;
 }

@@ -87,60 +87,8 @@ static const uint8 score_countdown_format[14] = "%p%c%f%H%V%2d";
 SCORE_RECORD score_recs[54];
 
 const SCORE_RECORD score_rec_defaults[54] = {
-    {.word = {0x00031380, 0x00554150}},
-    {.word = {0x0002E950, 0x0057414C}},
-    {.word = {0x00032FA0, 0x0049454C}},
-    {.word = {0x00032190, 0x004E494B}},
-    {.word = {0x0002CD30, 0x00534F59}},
-    {.word = {0x0002DB40, 0x004E494E}},
-    {.word = {0x0002F760, 0x004F5748}},
-    {.word = {0x0002BF20, 0x00414958}},
-    {.word = {0x00030570, 0x00444445}},
-    {.word = {0x00033DB0, 0x004E494A}},
-    {.word = {0x00057E3F, 0x004C554A}},
-    {.word = {0x00057E3F, 0x004D554B}},
-    {.word = {0x00057E3F, 0x00595242}},
-    {.word = {0x00057E3F, 0x00494548}},
-    {.word = {0x00057E3F, 0x0052474F}},
-    {.word = {0x00057E3F, 0x004B4F4D}},
-    {.word = {0x00057E3F, 0x004E5547}},
-    {.word = {0x00057E3F, 0x004E4F47}},
-    {.word = {0x00057E3F, 0x004E4E41}},
-    {.word = {0x00057E3F, 0x00474954}},
-    {.word = {0x00057E3F, 0x0052474F}},
-    {.word = {0x00057E3F, 0x00524F46}},
-    {.word = {0x00050007, 0x00414958}},
-    {.word = {0x00050004, 0x00534F59}},
-    {.word = {0x00040005, 0x004E494E}},
-    {.word = {0x00040001, 0x0057414C}},
-    {.word = {0x00030006, 0x004F5748}},
-    {.word = {0x00030008, 0x00444445}},
-    {.word = {0x00020000, 0x00554150}},
-    {.word = {0x00020003, 0x004E494B}},
-    {.word = {0x00010002, 0x0049454C}},
-    {.word = {0x00010009, 0x004E494A}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
-    {.word = {0x00000000, 0x00000000}},
+    {.word = {0x00031380, 0x00554150}}, {.word = {0x0002E950, 0x0057414C}}, {.word = {0x00032FA0, 0x0049454C}}, {.word = {0x00032190, 0x004E494B}}, {.word = {0x0002CD30, 0x00534F59}}, {.word = {0x0002DB40, 0x004E494E}}, {.word = {0x0002F760, 0x004F5748}}, {.word = {0x0002BF20, 0x00414958}}, {.word = {0x00030570, 0x00444445}}, {.word = {0x00033DB0, 0x004E494A}}, {.word = {0x00057E3F, 0x004C554A}}, {.word = {0x00057E3F, 0x004D554B}}, {.word = {0x00057E3F, 0x00595242}}, {.word = {0x00057E3F, 0x00494548}}, {.word = {0x00057E3F, 0x0052474F}}, {.word = {0x00057E3F, 0x004B4F4D}}, {.word = {0x00057E3F, 0x004E5547}}, {.word = {0x00057E3F, 0x004E4F47}}, {.word = {0x00057E3F, 0x004E4E41}}, {.word = {0x00057E3F, 0x00474954}}, {.word = {0x00057E3F, 0x0052474F}}, {.word = {0x00057E3F, 0x00524F46}}, {.word = {0x00050007, 0x00414958}}, {.word = {0x00050004, 0x00534F59}}, {.word = {0x00040005, 0x004E494E}}, {.word = {0x00040001, 0x0057414C}}, {.word = {0x00030006, 0x004F5748}},
+    {.word = {0x00030008, 0x00444445}}, {.word = {0x00020000, 0x00554150}}, {.word = {0x00020003, 0x004E494B}}, {.word = {0x00010002, 0x0049454C}}, {.word = {0x00010009, 0x004E494A}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}}, {.word = {0x00000000, 0x00000000}},
 };
 
 static const char score_blank_name[] = "   ";
@@ -157,9 +105,18 @@ typedef struct SCORE_BAR_COLORS
 } SCORE_BAR_COLORS;
 
 static const uint8 score_rank_suffix[4][3] = {"ST", "ND", "RD", "TH"};
-static const uint8 score_time_pal[2][5] = {{8, 6, 9, 6, 0}, {6, 6, 6, 5, 0}};
-static const uint8 score_survival_pal[2][4] = {{7, 6, 5, 6}, {6, 6, 6, 5}};
-static const uint8 score_usage_pal[2][3] = {{2, 6, 6}, {6, 6, 5}};
+static const uint8 score_time_pal[2][5] = {
+    {8, 6, 9, 6, 0},
+    {6, 6, 6, 5, 0},
+};
+static const uint8 score_survival_pal[2][4] = {
+    {7, 6, 5, 6},
+    {6, 6, 6, 5},
+};
+static const uint8 score_usage_pal[2][3] = {
+    {2, 6, 6},
+    {6, 6, 5},
+};
 
 static const SCORE_BAR_COLORS score_bar_colors[22] = {
     {0x000A14E7, 0x000000C7, 0x00229FE7, 0x000004D7, 0x0032AFF7},
@@ -188,13 +145,14 @@ static const SCORE_BAR_COLORS score_bar_colors[22] = {
 
 SCORE_FLOW_STATE score_flow;
 
-enum { SCORE_PACKET_BANK_BYTES = 15360 };
+enum
+{
+    SCORE_PACKET_BANK_BYTES = 15360
+};
+
 static uint32 score_packets[2][SCORE_PACKET_BANK_BYTES / sizeof(uint32)];
 
-const SCORE_FLOW_STATE score_flow_defaults = {
-    .time_name_row = -1,
-    .survival_name_row = -1
-};
+const SCORE_FLOW_STATE score_flow_defaults = {.time_name_row = -1, .survival_name_row = -1};
 
 uint32 score_flow_has_time_name(void)
 {
@@ -568,18 +526,18 @@ uint32 score_rank_update(void)
     rec->scroll = scroll;
     switch (page)
     {
-    case 0:
-        score_rank_draw_time(rec);
-        break;
-    case 1:
-        score_rank_draw_survival(rec);
-        break;
-    case 2:
-        score_rank_draw_usage(rec);
-        break;
-    case 3:
-        score_rank_draw_win_rate(rec);
-        break;
+        case 0:
+            score_rank_draw_time(rec);
+            break;
+        case 1:
+            score_rank_draw_survival(rec);
+            break;
+        case 2:
+            score_rank_draw_usage(rec);
+            break;
+        case 3:
+            score_rank_draw_win_rate(rec);
+            break;
     }
     text_render_native(score_rank_text_800b97a8, 6, 1, 139, 40);
     page = score_flow.rank_page;
@@ -812,15 +770,18 @@ static uint32 score_prepare_time_list(SCORE_PRESENTATION *control)
 
     FUNCTION_MARKER(0x800C172C, "SLUS_004.02-BNS-logical-06");
     control->hold_ticks = (uint16)(150);
-    for (idx = 0; idx < 22; ++idx) {
+    for (idx = 0; idx < 22; ++idx)
+    {
         if (score_recs[idx].time.frames <= 0x57E3E)
             mask |= (uint32)1 << idx;
     }
     mask &= 0x1FFFFF;
     count = game_count_set_bits(mask);
     control->count = (uint16)(count);
-    for (idx = 0; idx < 22; ++idx) {
-        if (mask & ((uint32)1 << idx)) {
+    for (idx = 0; idx < 22; ++idx)
+    {
+        if (mask & ((uint32)1 << idx))
+        {
             pairs[pos].key = idx;
             pairs[pos].val = score_recs[idx].time.frames;
             ++pos;
@@ -829,9 +790,11 @@ static uint32 score_prepare_time_list(SCORE_PRESENTATION *control)
     game_sort_val_pairs(pairs, count, 1);
     for (idx = 0; idx < count; ++idx)
         control->label[idx] = (uint16)(pairs[idx].key);
-    if (count) {
+    if (count)
+    {
         sel = (uint32)score_flow.time_name_row;
-        for (idx = 0; idx < count; ++idx) {
+        for (idx = 0; idx < count; ++idx)
+        {
             label = control->label[idx];
             if (label == sel)
                 return idx;
@@ -852,7 +815,8 @@ static uint32 score_sort_survival(sint32 sel_row)
     uint32 label;
 
     FUNCTION_MARKER(0x800C189C, "SLUS_004.02-BNS-logical-06");
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         rec = &score_recs[22 + idx];
         first[idx] = (uint16)rec->survival.character;
         second[idx] = (uint16)rec->survival.wins;
@@ -863,7 +827,8 @@ static uint32 score_sort_survival(sint32 sel_row)
         pairs[idx].val = second[idx];
     }
     game_sort_val_pairs(pairs, 10, 0);
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         rec = &score_recs[22 + idx];
         label = pairs[idx].key;
         rec->survival.character = first[label];
@@ -887,9 +852,11 @@ static uint32 score_draw_time_list(SCORE_PRESENTATION *control)
     uint32 xy;
 
     FUNCTION_MARKER(0x800C2034, "SLUS_004.02-BNS-logical-06");
-    if (control->count) {
+    if (control->count)
+    {
         idx = 0;
-        do {
+        do
+        {
             label = control->label[idx];
             sel = control->sel_rank;
             blink = 0;
@@ -926,9 +893,11 @@ static uint32 score_draw_survival_list(SCORE_PRESENTATION *control)
     uint32 xy;
 
     FUNCTION_MARKER(0x800C2170, "SLUS_004.02-BNS-logical-06");
-    if (control->count) {
+    if (control->count)
+    {
         idx = 0;
-        do {
+        do
+        {
             label = control->label[idx];
             sel = control->sel_rank;
             blink = 0;
@@ -997,8 +966,7 @@ static uint32 score_draw_time_entry(uint32 idx, uint32 label, const SCORE_RECORD
     minutes = seconds / 60;
     seconds %= 60;
     text_render_native(score_time_separator_format, 1, color, 1, y - 38, x + 182, x + 217);
-    text_render_native(score_time_fields_format, 1, color, 1, y - 34, x + 158,
-        (uint32)minutes, x + 191, (uint32)seconds, x + 227, (uint32)hundredths);
+    text_render_native(score_time_fields_format, 1, color, 1, y - 34, x + 158, (uint32)minutes, x + 191, (uint32)seconds, x + 227, (uint32)hundredths);
     color = *pal;
     text_render_native_strings(score_text_format, (uint32)1, color, (uint32)1, x + 299, y - 34, (const uint8 *)entry->time.name);
     start = x + 8;
@@ -1053,10 +1021,13 @@ static uint32 score_draw_survival_entry(uint32 idx, const SCORE_RECORD *entry, u
     name = label == 23 ? (const uint8 *)"" : actor_get_character_rec(label, 0)->name.native;
     text_render_native_strings(score_text_format, (uint32)1, color, (uint32)0, x + 111, y - 56, name);
     color = *pal++;
-    if (wins < 2) {
+    if (wins < 2)
+    {
         text_render_native(score_wins_val_format, 1, color, 1, x + 171, y - 34, wins);
         text_render_native(score_single_win_format, 1, color, 1, x + 217, y - 34);
-    } else {
+    }
+    else
+    {
         text_render_native(score_wins_val_format, 1, color, 1, x + 158, y - 34, wins);
         text_render_native(score_multiple_wins_format, 1, color, 1, x + 204, y - 34);
     }
@@ -1087,7 +1058,8 @@ uint32 score_rec_time(void)
     side = match_control.session.variant.stage_result.row[9].side;
     character = match_control.session.variant.stage_result.row[9].character;
     score_flow.mode = (uint8)0;
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         rec = &match_control.session.variant.stage_result.row[idx];
         if (rec->side != side)
             return 0;
@@ -1123,7 +1095,8 @@ uint32 score_rec_survival(uint32 side, uint32 character, uint32 score)
     uint32 flags;
     FUNCTION_MARKER(0x800B47CC, "SLUS_004.02-BNS-logical-00");
     score_flow.mode = (uint8)1;
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         if ((sint32)score_recs[22 + idx].survival.wins < (sint32)score)
             break;
     }
@@ -1131,7 +1104,8 @@ uint32 score_rec_survival(uint32 side, uint32 character, uint32 score)
         return 0;
     score_flow.pad = (uint8)side;
     score_flow.character = (uint8)character;
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         rec = &score_recs[22 + idx];
         characters[idx] = rec->survival.character;
         scores[idx] = rec->survival.wins;
@@ -1145,7 +1119,8 @@ uint32 score_rec_survival(uint32 side, uint32 character, uint32 score)
     pairs[10].key = 10;
     pairs[10].val = score;
     game_sort_val_pairs(pairs, 11, 0);
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         label = pairs[idx].key;
         rec = &score_recs[22 + idx];
         if (label == 10)
@@ -1163,7 +1138,8 @@ uint32 score_survival_pos(uint32 score)
 {
     uint32 idx;
     FUNCTION_MARKER(0x800B467C, "SLUS_004.02-BNS-logical-00");
-    for (idx = 0; idx < 10; ++idx) {
+    for (idx = 0; idx < 10; ++idx)
+    {
         if ((sint32)score_recs[22 + idx].survival.wins < (sint32)score)
             return idx + 1;
     }
@@ -1185,14 +1161,15 @@ static void score_name_begin(uint32 pad, uint32 character)
     return;
 }
 
-static const uint32 score_showcase_excluded_stages[4] = { 5, 7, 6, 12 };
+static const uint32 score_showcase_excluded_stages[4] = {5, 7, 6, 12};
 
 static uint32 score_showcase_stage_allowed(uint32 candidate)
 {
     uint32 idx;
 
     FUNCTION_MARKER(0x800C35B0, "SLUS_004.02-BNS-logical-06");
-    for (idx = 0; idx < 4; ++idx) {
+    for (idx = 0; idx < 4; ++idx)
+    {
         if (score_showcase_excluded_stages[idx] == candidate)
             return 0;
     }
@@ -1210,7 +1187,8 @@ static uint32 score_showcase_select_stage(void)
     match_control.session.mode = (uint32)(6);
     match_control.session.selection_status = (uint8)(0);
     match_control.demo_active = (uint16)(1);
-    for (;;) {
+    for (;;)
+    {
         candidate = score_flow.stage_cursor % 13;
         score_flow.stage_cursor = (uint8)(candidate);
         if (score_showcase_stage_allowed(score_flow.stage_cursor))
@@ -1253,38 +1231,39 @@ void score_prepare_scr(void)
     uint32 packet;
 
     FUNCTION_MARKER(0x800501C0, "SLUS_004.02");
-    switch ((sint16)game_flow.phase) {
-    case 0:
-        work_memory_configure(5);
-        frame_clock_set_manual(0);
-        resource_cache_invalidate(16);
-        game_flow.phase = (uint16)1;
-        return;
-    case 1:
-        sound_stop_music_and_voices(0);
-        pad_reset_rumble_events();
-        if (!score_flow.pending_names)
-            game_save_flush_autosave();
-        resource_schedule_overlay(6);
-        resource_transition(16, 2);
-        return;
-    case 2:
-    case 3:
-        game_flow.phase = (uint16)(game_flow.phase + 1);
-        break;
-    case 4:
-        score_showcase_start();
-        game_flow.phase = (uint16)(game_flow.phase + 1);
-        goto wait_for_card;
-    case 5:
-wait_for_card:
-        if (game_save_draw_notice())
+    switch ((sint16)game_flow.phase)
+    {
+        case 0:
+            work_memory_configure(5);
+            frame_clock_set_manual(0);
+            resource_cache_invalidate(16);
+            game_flow.phase = (uint16)1;
             return;
-        game_flow.scr = (uint16)17;
-        game_flow.phase = (uint16)0;
-        break;
-    default:
-        return;
+        case 1:
+            sound_stop_music_and_voices(0);
+            pad_reset_rumble_events();
+            if (!score_flow.pending_names)
+                game_save_flush_autosave();
+            resource_schedule_overlay(6);
+            resource_transition(16, 2);
+            return;
+        case 2:
+        case 3:
+            game_flow.phase = (uint16)(game_flow.phase + 1);
+            break;
+        case 4:
+            score_showcase_start();
+            game_flow.phase = (uint16)(game_flow.phase + 1);
+            goto wait_for_card;
+        case 5:
+        wait_for_card:
+            if (game_save_draw_notice())
+                return;
+            game_flow.scr = (uint16)17;
+            game_flow.phase = (uint16)0;
+            break;
+        default:
+            return;
     }
     ordering = graphics_ui_ordering_entry(0);
     packet = work_memory.packet_cursor;
@@ -1339,8 +1318,10 @@ void score_scr_update(void)
     sint32 step;
 
     FUNCTION_MARKER(0x800C2434, "SLUS_004.02-BNS-logical-06");
-    if ((sint16)game_flow.phase >= 2 && pad_any_start_pressed()) {
-        if (score_flow.pending_names) {
+    if ((sint16)game_flow.phase >= 2 && pad_any_start_pressed())
+    {
+        if (score_flow.pending_names)
+        {
             score_name_update(2);
             if (score_flow.pending_names & 1)
                 strcpy(score_recs[score_flow.time_name_row].time.name, score_flow.name_editor.name);
@@ -1354,243 +1335,267 @@ void score_scr_update(void)
         game_flow_start_frontend(4);
         return;
     }
-    switch ((sint16)game_flow.phase) {
-    case 0:
-        if (!score_flow.pending_names) {
-            val = pad_input.held[1];
-            mode = score_flow.mode;
-            if (val & 0x2000)
-                mode = 0;
-            else if (val & 0x8000)
-                mode = 1;
-            else if (val & 0x1000)
-                mode = 2;
-            score_flow.mode = (uint8)(mode);
-        }
-        mode = score_flow.mode;
-        {
-            const FRONTEND_RESOURCE *tex = mode < sizeof(score_tex_assets) / sizeof(score_tex_assets[0])
-                ? &score_tex_assets[mode] : NULL;
-            tim_load_archive_entry(tex ? tex->data : NULL, tex ? tex->bytes : 0);
-        }
-        game_flow.phase = (uint16)(1);
-        goto phase_one;
-    case 1:
-phase_one:
-        if (!score_flow.pending_names) {
-            mode = score_flow.mode;
-            if (mode == 0)
-                score_prepare_time_list(control);
-            else if (mode == 1) {
-                result = score_sort_survival(score_flow.survival_name_row);
-                if (result != 0xFFFFFFFF)
-                    score_flow.survival_name_row = (sint32)result;
-                control->count = (uint16)(10);
-                for (idx = 0; idx < 10; ++idx)
-                    control->label[9 - idx] = (uint16)(9 - idx);
-                control->hold_ticks = (uint16)(150);
-            } else if (mode == 2)
-                score_prepare_usage_list(control);
-            control->sel_rank = (uint16)(0xFFFF);
-        } else {
-            music_play(2, 0);
-            flags = score_flow.pending_names;
-            if (flags & 1) {
-                score_flow.mode = (uint8)(0);
-                result = score_prepare_time_list(control);
-                control->sel_rank = (uint16)(result);
-            } else if (flags & 2) {
-                sel_row = score_flow.survival_name_row;
-                score_flow.mode = (uint8)(1);
-                result = score_sort_survival(sel_row);
-                if (result != 0xFFFFFFFF)
-                    score_flow.survival_name_row = (sint32)result;
-                control->count = (uint16)(10);
-                for (idx = 0; idx < 10; ++idx)
-                    control->label[9 - idx] = (uint16)(9 - idx);
-                control->hold_ticks = (uint16)(150);
-                control->sel_rank = (uint16)(result);
-            } else {
-                score_flow.mode = (uint8)(2);
-                score_flow.pending_names = (uint8)(0);
-                break;
+    switch ((sint16)game_flow.phase)
+    {
+        case 0:
+            if (!score_flow.pending_names)
+            {
+                val = pad_input.held[1];
+                mode = score_flow.mode;
+                if (val & 0x2000)
+                    mode = 0;
+                else if (val & 0x8000)
+                    mode = 1;
+                else if (val & 0x1000)
+                    mode = 2;
+                score_flow.mode = (uint8)(mode);
             }
-            val = score_flow.pad;
-            count = score_flow.character;
-            score_name_begin(val, count);
-        }
-        control->timer = (uint16)(0);
-        control->mode = (uint16)(0);
-        game_flow.phase = (uint16)(2);
-        break;
-    case 2:
-        control->mode = (uint16)(1);
-        game_flow.timer = (uint32)(0);
-        game_flow.phase = (uint16)(3);
-        goto phase_three;
-    case 3:
-phase_three:
-        packet = work_memory.packet_cursor;
-        ordering = graphics_ui_ordering_entry(0);
-        val = game_flow.timer;
-        packet = scr_append_fade(ordering + 7, packet, (sint32)val);
-        val = game_flow.timer;
-        work_memory.packet_cursor = packet;
-        val += 8;
-        game_flow.timer = (uint32)(val);
-        if ((sint32)val >= 256)
-            game_flow.phase = (uint16)(score_flow.pending_names ? 10 : 4);
-        break;
-    case 4:
-        count = control->count;
-        val = count % 5;
-        control->revealed_count = (uint32)(count);
-        if (!val)
-            val = 5;
-        control->scroll_start = (uint32)(count - val);
-        control->mode = (uint16)(2);
-        val = control->revealed_count;
-        game_flow.phase = (uint16)(5);
-        control->y = (uint16)(168 - val * 72);
-        break;
-    case 5:
-        val = control->scroll_start;
-        count = control->y;
-        control->target_y = (uint16)(168 - val * 72);
-        target = (sint16)control->target_y;
-        val = count + 12;
-        control->y = (uint16)(val);
-        target_word = control->target_y;
-        if ((sint16)val >= target) {
-            val = control->scroll_start;
-            control->y = (uint16)(target_word);
+            mode = score_flow.mode;
+            {
+                const FRONTEND_RESOURCE *tex = mode < sizeof(score_tex_assets) / sizeof(score_tex_assets[0]) ? &score_tex_assets[mode] : NULL;
+                tim_load_archive_entry(tex ? tex->data : NULL, tex ? tex->bytes : 0);
+            }
+            game_flow.phase = (uint16)(1);
+            goto phase_one;
+        case 1:
+        phase_one:
+            if (!score_flow.pending_names)
+            {
+                mode = score_flow.mode;
+                if (mode == 0)
+                    score_prepare_time_list(control);
+                else if (mode == 1)
+                {
+                    result = score_sort_survival(score_flow.survival_name_row);
+                    if (result != 0xFFFFFFFF)
+                        score_flow.survival_name_row = (sint32)result;
+                    control->count = (uint16)(10);
+                    for (idx = 0; idx < 10; ++idx)
+                        control->label[9 - idx] = (uint16)(9 - idx);
+                    control->hold_ticks = (uint16)(150);
+                }
+                else if (mode == 2)
+                    score_prepare_usage_list(control);
+                control->sel_rank = (uint16)(0xFFFF);
+            }
+            else
+            {
+                music_play(2, 0);
+                flags = score_flow.pending_names;
+                if (flags & 1)
+                {
+                    score_flow.mode = (uint8)(0);
+                    result = score_prepare_time_list(control);
+                    control->sel_rank = (uint16)(result);
+                }
+                else if (flags & 2)
+                {
+                    sel_row = score_flow.survival_name_row;
+                    score_flow.mode = (uint8)(1);
+                    result = score_sort_survival(sel_row);
+                    if (result != 0xFFFFFFFF)
+                        score_flow.survival_name_row = (sint32)result;
+                    control->count = (uint16)(10);
+                    for (idx = 0; idx < 10; ++idx)
+                        control->label[9 - idx] = (uint16)(9 - idx);
+                    control->hold_ticks = (uint16)(150);
+                    control->sel_rank = (uint16)(result);
+                }
+                else
+                {
+                    score_flow.mode = (uint8)(2);
+                    score_flow.pending_names = (uint8)(0);
+                    break;
+                }
+                val = score_flow.pad;
+                count = score_flow.character;
+                score_name_begin(val, count);
+            }
             control->timer = (uint16)(0);
-            control->reveal_a = (uint16)(0);
-            game_flow.phase = (uint16)(6);
-            control->revealed_count = (uint32)(val);
-        }
-        break;
-    case 6:
-        val = control->timer;
-        control->reveal_a = (uint16)(val < 64 ? val : 64);
-        val = control->timer;
-        count = control->hold_ticks;
-        val += 1;
-        control->timer = (uint16)(val);
-        if ((val & 0xFFFF) < count)
-            break;
-        val = control->scroll_start;
-        if ((sint32)val > 0) {
-            control->scroll_start = (uint32)(val - 5);
-            game_flow.phase = (uint16)(5);
-        } else {
-            game_flow.timer = (uint32)(0);
-            game_flow.phase = (uint16)(7);
-        }
-        break;
-    case 7:
-        val = game_flow.timer + 1;
-        game_flow.timer = (uint32)(val);
-        if ((sint32)val >= 60)
-            game_flow.phase = (uint16)(8);
-        break;
-    case 8:
-        game_flow.timer = (uint32)(256);
-        game_flow.phase = (uint16)(9);
-        goto phase_nine;
-    case 9:
-phase_nine:
-        packet = work_memory.packet_cursor;
-        ordering = graphics_ui_ordering_entry(0);
-        val = game_flow.timer;
-        packet = scr_append_fade(ordering + 7, packet, (sint32)val);
-        val = game_flow.timer;
-        work_memory.packet_cursor = packet;
-        val -= 8;
-        game_flow.timer = (uint32)(val);
-        if ((sint32)val <= 0) {
             control->mode = (uint16)(0);
-            game_flow.phase = (uint16)(14);
-        }
-        break;
-    case 10:
-        val = control->sel_rank;
-        count = control->count;
-        if (val < 2) {
-            control->scroll_start = (uint32)(0);
-            control->name_row = (uint16)(val);
-        } else if ((sint32)(count - 3) < (sint32)val) {
-            control->scroll_start = (uint32)(count - 5);
-            control->name_row = (uint16)(5 - (count - val));
-        } else {
-            control->scroll_start = (uint32)(val - 2);
-            control->name_row = (uint16)(2);
-        }
-        control->mode = (uint16)(2);
-        count = control->count;
-        control->reveal_a = (uint16)(64);
-        game_flow.phase = (uint16)(11);
-        control->revealed_count = (uint32)(0);
-        control->y = (uint16)(168 - count * 72);
-        break;
-    case 11:
-        val = control->scroll_start;
-        target = (sint16)control->y;
-        val = 168 - val * 72;
-        step = ((sint32)(sint16)val - target + 15) >> 4;
-        control->target_y = (uint16)(val);
-        if (!step)
-            step = 1;
-        else if (step >= 17)
-            step = 16;
-        val = control->y;
-        target = (sint16)control->target_y;
-        val += (uint32)step;
-        control->y = (uint16)(val);
-        target_word = control->target_y;
-        if ((sint16)val >= target) {
-            control->timer = (uint16)(3000);
-            control->y = (uint16)(target_word);
-            control->mode = (uint16)(3);
-            game_flow.phase = (uint16)(12);
-        }
-        break;
-    case 12:
-        val = control->timer - 1;
-        control->timer = (uint16)(val);
-        result = score_name_update((val & 0xFFFF) == 0);
-        if (score_flow.pending_names & 1)
-            strcpy(score_recs[score_flow.time_name_row].time.name, score_flow.name_editor.name);
-        if (score_flow.pending_names & 2)
-            strcpy(score_recs[22 + score_flow.survival_name_row].survival.name, score_flow.name_editor.name);
-        if (score_flow.name_editor.button_event)
-            sound_play_effect(0, 0x50F4, 0);
-        if (score_flow.name_editor.move_event)
-            sound_play_effect(0, 0x55F5, 0);
-        if (result) {
-            score_flow.pending_names = (uint8)(0);
-            game_save_mark_dirty();
-            control->mode = (uint16)(4);
+            game_flow.phase = (uint16)(2);
+            break;
+        case 2:
+            control->mode = (uint16)(1);
             game_flow.timer = (uint32)(0);
-            game_flow.phase = (uint16)(13);
-        }
-        break;
-    case 13:
-        val = game_flow.timer + 1;
-        game_flow.timer = (uint32)(val);
-        if ((sint32)val >= 120) {
-            music_volume_fade(0, 60);
-            game_flow.phase = (uint16)(8);
-        }
-        break;
-    case 14:
-        val = (score_flow.mode + 1) % 3;
-        control->mode = (uint16)(0);
-        score_flow.mode = (uint8)(val);
-        game_flow_start_frontend(3);
-        break;
-    default:
-        break;
+            game_flow.phase = (uint16)(3);
+            goto phase_three;
+        case 3:
+        phase_three:
+            packet = work_memory.packet_cursor;
+            ordering = graphics_ui_ordering_entry(0);
+            val = game_flow.timer;
+            packet = scr_append_fade(ordering + 7, packet, (sint32)val);
+            val = game_flow.timer;
+            work_memory.packet_cursor = packet;
+            val += 8;
+            game_flow.timer = (uint32)(val);
+            if ((sint32)val >= 256)
+                game_flow.phase = (uint16)(score_flow.pending_names ? 10 : 4);
+            break;
+        case 4:
+            count = control->count;
+            val = count % 5;
+            control->revealed_count = (uint32)(count);
+            if (!val)
+                val = 5;
+            control->scroll_start = (uint32)(count - val);
+            control->mode = (uint16)(2);
+            val = control->revealed_count;
+            game_flow.phase = (uint16)(5);
+            control->y = (uint16)(168 - val * 72);
+            break;
+        case 5:
+            val = control->scroll_start;
+            count = control->y;
+            control->target_y = (uint16)(168 - val * 72);
+            target = (sint16)control->target_y;
+            val = count + 12;
+            control->y = (uint16)(val);
+            target_word = control->target_y;
+            if ((sint16)val >= target)
+            {
+                val = control->scroll_start;
+                control->y = (uint16)(target_word);
+                control->timer = (uint16)(0);
+                control->reveal_a = (uint16)(0);
+                game_flow.phase = (uint16)(6);
+                control->revealed_count = (uint32)(val);
+            }
+            break;
+        case 6:
+            val = control->timer;
+            control->reveal_a = (uint16)(val < 64 ? val : 64);
+            val = control->timer;
+            count = control->hold_ticks;
+            val += 1;
+            control->timer = (uint16)(val);
+            if ((val & 0xFFFF) < count)
+                break;
+            val = control->scroll_start;
+            if ((sint32)val > 0)
+            {
+                control->scroll_start = (uint32)(val - 5);
+                game_flow.phase = (uint16)(5);
+            }
+            else
+            {
+                game_flow.timer = (uint32)(0);
+                game_flow.phase = (uint16)(7);
+            }
+            break;
+        case 7:
+            val = game_flow.timer + 1;
+            game_flow.timer = (uint32)(val);
+            if ((sint32)val >= 60)
+                game_flow.phase = (uint16)(8);
+            break;
+        case 8:
+            game_flow.timer = (uint32)(256);
+            game_flow.phase = (uint16)(9);
+            goto phase_nine;
+        case 9:
+        phase_nine:
+            packet = work_memory.packet_cursor;
+            ordering = graphics_ui_ordering_entry(0);
+            val = game_flow.timer;
+            packet = scr_append_fade(ordering + 7, packet, (sint32)val);
+            val = game_flow.timer;
+            work_memory.packet_cursor = packet;
+            val -= 8;
+            game_flow.timer = (uint32)(val);
+            if ((sint32)val <= 0)
+            {
+                control->mode = (uint16)(0);
+                game_flow.phase = (uint16)(14);
+            }
+            break;
+        case 10:
+            val = control->sel_rank;
+            count = control->count;
+            if (val < 2)
+            {
+                control->scroll_start = (uint32)(0);
+                control->name_row = (uint16)(val);
+            }
+            else if ((sint32)(count - 3) < (sint32)val)
+            {
+                control->scroll_start = (uint32)(count - 5);
+                control->name_row = (uint16)(5 - (count - val));
+            }
+            else
+            {
+                control->scroll_start = (uint32)(val - 2);
+                control->name_row = (uint16)(2);
+            }
+            control->mode = (uint16)(2);
+            count = control->count;
+            control->reveal_a = (uint16)(64);
+            game_flow.phase = (uint16)(11);
+            control->revealed_count = (uint32)(0);
+            control->y = (uint16)(168 - count * 72);
+            break;
+        case 11:
+            val = control->scroll_start;
+            target = (sint16)control->y;
+            val = 168 - val * 72;
+            step = ((sint32)(sint16)val - target + 15) >> 4;
+            control->target_y = (uint16)(val);
+            if (!step)
+                step = 1;
+            else if (step >= 17)
+                step = 16;
+            val = control->y;
+            target = (sint16)control->target_y;
+            val += (uint32)step;
+            control->y = (uint16)(val);
+            target_word = control->target_y;
+            if ((sint16)val >= target)
+            {
+                control->timer = (uint16)(3000);
+                control->y = (uint16)(target_word);
+                control->mode = (uint16)(3);
+                game_flow.phase = (uint16)(12);
+            }
+            break;
+        case 12:
+            val = control->timer - 1;
+            control->timer = (uint16)(val);
+            result = score_name_update((val & 0xFFFF) == 0);
+            if (score_flow.pending_names & 1)
+                strcpy(score_recs[score_flow.time_name_row].time.name, score_flow.name_editor.name);
+            if (score_flow.pending_names & 2)
+                strcpy(score_recs[22 + score_flow.survival_name_row].survival.name, score_flow.name_editor.name);
+            if (score_flow.name_editor.button_event)
+                sound_play_effect(0, 0x50F4, 0);
+            if (score_flow.name_editor.move_event)
+                sound_play_effect(0, 0x55F5, 0);
+            if (result)
+            {
+                score_flow.pending_names = (uint8)(0);
+                game_save_mark_dirty();
+                control->mode = (uint16)(4);
+                game_flow.timer = (uint32)(0);
+                game_flow.phase = (uint16)(13);
+            }
+            break;
+        case 13:
+            val = game_flow.timer + 1;
+            game_flow.timer = (uint32)(val);
+            if ((sint32)val >= 120)
+            {
+                music_volume_fade(0, 60);
+                game_flow.phase = (uint16)(8);
+            }
+            break;
+        case 14:
+            val = (score_flow.mode + 1) % 3;
+            control->mode = (uint16)(0);
+            score_flow.mode = (uint8)(val);
+            game_flow_start_frontend(3);
+            break;
+        default:
+            break;
     }
     bank = frame_clock.draw_bank;
     saved_packet = work_memory.packet_cursor;
@@ -1602,42 +1607,43 @@ phase_nine:
     packet_bank.size = sizeof(score_packets[bank]);
     work_memory.ui_packet_bank = &packet_bank;
     work_memory.packet_cursor = 0;
-    switch (mode) {
-    case 0:
-        ordering = graphics_ui_ordering_entry(0);
-        packet = work_memory.packet_cursor;
-        packet = scr_append_opaque_backdrop(ordering, packet, 0);
-        work_memory.packet_cursor = packet;
-        break;
-    case 1:
-        score_draw_background(score_flow.mode);
-        goto draw_scene;
-    case 2:
-        score_draw_background(score_flow.mode);
-        score_draw_reveal_rows(score_flow.mode);
-        goto draw_scene;
-    case 3:
-        ordering = graphics_ui_ordering_entry(0);
-        packet = work_memory.packet_cursor;
-        val = (control->name_row * 72 + 104) << 16;
-        packet = graphics_append_native_three_word_packet(ordering, packet, 0x62100000, val, 0x00480170);
-        packet = graphics_append_native_draw_mode(ordering, packet, 0);
-        work_memory.packet_cursor = packet;
-        goto countdown_text;
-    case 4:
-countdown_text:
-        val = control->timer;
-        if (val)
-            val = (val + 59) / 60;
-        text_render_native(score_countdown_format, 1, 6, 1, 316, 48, val);
-        score_draw_background(score_flow.mode);
-        score_draw_focused_rows(score_flow.mode);
-draw_scene:
-        stage_scene_request_overlay();
-        score_showcase_draw();
-        break;
-    default:
-        break;
+    switch (mode)
+    {
+        case 0:
+            ordering = graphics_ui_ordering_entry(0);
+            packet = work_memory.packet_cursor;
+            packet = scr_append_opaque_backdrop(ordering, packet, 0);
+            work_memory.packet_cursor = packet;
+            break;
+        case 1:
+            score_draw_background(score_flow.mode);
+            goto draw_scene;
+        case 2:
+            score_draw_background(score_flow.mode);
+            score_draw_reveal_rows(score_flow.mode);
+            goto draw_scene;
+        case 3:
+            ordering = graphics_ui_ordering_entry(0);
+            packet = work_memory.packet_cursor;
+            val = (control->name_row * 72 + 104) << 16;
+            packet = graphics_append_native_three_word_packet(ordering, packet, 0x62100000, val, 0x00480170);
+            packet = graphics_append_native_draw_mode(ordering, packet, 0);
+            work_memory.packet_cursor = packet;
+            goto countdown_text;
+        case 4:
+        countdown_text:
+            val = control->timer;
+            if (val)
+                val = (val + 59) / 60;
+            text_render_native(score_countdown_format, 1, 6, 1, 316, 48, val);
+            score_draw_background(score_flow.mode);
+            score_draw_focused_rows(score_flow.mode);
+        draw_scene:
+            stage_scene_request_overlay();
+            score_showcase_draw();
+            break;
+        default:
+            break;
     }
     work_memory.ui_packet_bank = saved_bank;
     work_memory.packet_cursor = saved_packet;
@@ -1685,9 +1691,11 @@ static uint32 score_name_update(uint32 mode)
     if (!(pressed & 0xF0))
         return 0;
     output->button_event = (uint8)(1);
-    if (character == '<') {
+    if (character == '<')
+    {
         pos = output->pos;
-        if (pos) {
+        if (pos)
+        {
             output->name[pos] = (char)(uint8)(' ');
             pos = output->pos;
             output->pos = (uint16)(pos - 1);
@@ -1702,7 +1710,8 @@ static uint32 score_name_update(uint32 mode)
     output->pos = (uint16)(pos);
     if ((pos & 0xFFFF) < 3)
         return 0;
-    if (!(game_settings.character_unlocks & 0x20000)) {
+    if (!(game_settings.character_unlocks & 0x20000))
+    {
         for (idx = 0; idx < 4; ++idx)
             candidate[idx] = (uint8)output->name[idx];
         pos = output->pos;
@@ -1714,20 +1723,23 @@ static uint32 score_name_update(uint32 mode)
     }
 complete_name:
     pos = output->pos;
-    while (pos < 3) {
+    while (pos < 3)
+    {
         output->name[pos] = (char)(uint8)(' ');
         ++pos;
     }
     output->name[3] = (char)(uint8)(0);
     output->pos = (uint16)(3);
-    for (idx = 0; idx < 5; ++idx) {
+    for (idx = 0; idx < 5; ++idx)
+    {
         if (strcmp(score_name_rejected[idx], output->name) == 0)
             goto restore_name;
     }
     return 1;
 restore_name:
     src = actor_get_character_rec(output->character, 0)->name.native;
-    for (idx = 0; idx < 3; ++idx) {
+    for (idx = 0; idx < 3; ++idx)
+    {
         val = src[idx];
         output->name[idx] = (char)(uint8)(val);
     }
@@ -1748,9 +1760,11 @@ static uint32 score_prepare_usage_list(SCORE_PRESENTATION *control)
     uint32 val;
 
     FUNCTION_MARKER(0x800C19B8, "SLUS_004.02-BNS-logical-06");
-    for (idx = 0; idx < 22; ++idx) {
+    for (idx = 0; idx < 22; ++idx)
+    {
         val = score_usage_total(idx);
-        if (val) {
+        if (val)
+        {
             mask |= (uint32)1 << idx;
             total += val;
         }
@@ -1758,8 +1772,10 @@ static uint32 score_prepare_usage_list(SCORE_PRESENTATION *control)
     mask &= 0x1FFFFF;
     count = game_count_set_bits(mask);
     control->count = (uint16)(count);
-    for (idx = 0; idx < 22; ++idx) {
-        if (mask & ((uint32)1 << idx)) {
+    for (idx = 0; idx < 22; ++idx)
+    {
+        if (mask & ((uint32)1 << idx))
+        {
             pairs[pos].key = idx;
             val = score_usage_total(idx);
             pairs[pos].val = val;
@@ -1796,30 +1812,41 @@ static uint32 score_draw_reveal_rows(uint32 mode)
     packet = work_memory.packet_cursor;
     packet = graphics_append_native_draw_area(ordering, packet, &render_viewport);
     work_memory.packet_cursor = packet;
-    if (mode == 0) {
-        if (control->count) {
+    if (mode == 0)
+    {
+        if (control->count)
+        {
             idx = 0;
-            do {
+            do
+            {
                 label = control->label[idx];
                 y = (uint32)(sint16)control->y + idx * 72;
                 score_draw_time_entry(idx, label, &score_recs[label], 0, y, 0);
                 ++idx;
             } while (idx < control->count);
         }
-    } else if (mode == 1) {
-        if (control->count) {
+    }
+    else if (mode == 1)
+    {
+        if (control->count)
+        {
             idx = 0;
-            do {
+            do
+            {
                 label = control->label[idx];
                 y = (uint32)(sint16)control->y + idx * 72;
                 score_draw_survival_entry(idx, &score_recs[22 + label], 0, y, 0);
                 ++idx;
             } while (idx < control->count);
         }
-    } else if (mode == 2) {
-        if (control->count) {
+    }
+    else if (mode == 2)
+    {
+        if (control->count)
+        {
             idx = 0;
-            do {
+            do
+            {
                 label = control->label[idx];
                 revealed = (sint32)control->revealed_count;
                 ratio = control->ratio[label];
@@ -1866,10 +1893,13 @@ static uint32 score_draw_focused_rows(uint32 mode)
         score_draw_time_list(control);
     else if (mode == 1)
         score_draw_survival_list(control);
-    else if (mode == 2) {
-        if (control->count) {
+    else if (mode == 2)
+    {
+        if (control->count)
+        {
             idx = 0;
-            do {
+            do
+            {
                 label = control->label[idx];
                 revealed = (sint32)control->revealed_count;
                 ratio = control->ratio[label];
@@ -1916,7 +1946,8 @@ static uint32 score_draw_usage_entry(uint32 idx, uint32 label, uint32 ratio, uin
     FUNCTION_MARKER(0x800C13C4, "SLUS_004.02-BNS-logical-06");
     if (y >= 552)
         return 0;
-    if (top_ratio) {
+    if (top_ratio)
+    {
         product = ratio * flags;
         scaled = product * 1000;
         if (scaled == 0x80000000 && top_ratio == 0xFFFFFFFF)
@@ -1925,7 +1956,9 @@ static uint32 score_draw_usage_entry(uint32 idx, uint32 label, uint32 ratio, uin
             quotient = ((sint32)scaled / (sint32)top_ratio);
         disp = ((sint32)product >> 6);
         bar = ((sint32)quotient >> 6);
-    } else {
+    }
+    else
+    {
         bar = 0;
         disp = 0;
     }
@@ -1949,14 +1982,15 @@ static uint32 score_draw_usage_entry(uint32 idx, uint32 label, uint32 ratio, uin
     color = *pal;
     if ((sint32)disp > 1000)
         disp = 1000;
-    if (disp == 1000 || disp == 0) {
-        text_render_native(disp ? score_full_percent_format : score_zero_percent_format, 1, color, 1,
-            x + 283, y - 34, 0, x + 325, y - 30);
-    } else {
+    if (disp == 1000 || disp == 0)
+    {
+        text_render_native(disp ? score_full_percent_format : score_zero_percent_format, 1, color, 1, x + 283, y - 34, 0, x + 325, y - 30);
+    }
+    else
+    {
         tens = ((sint32)disp / 10);
         units = disp - tens * 10;
-        text_render_native(score_percent_fields_format, 1, color, 1, x + 281, y - 34,
-            tens, 0, x + 308, y - 30, x + 315, units);
+        text_render_native(score_percent_fields_format, 1, color, 1, x + 281, y - 34, tens, 0, x + 308, y - 30, x + 315, units);
     }
     score_draw_usage_bar(label, bar, x + 273, y - 34);
     start = x + 8;
@@ -2004,17 +2038,14 @@ static uint32 score_draw_usage_bar(uint32 label, uint32 level, uint32 x, uint32 
     right_top = (x & 0xFFFF) | (y << 16);
     left_bottom = (left & 0xFFFF) | ((y + 24) << 16);
     right_bottom = (x & 0xFFFF) | ((y + 24) << 16);
-    packet = graphics_append_native_gouraud_quad(ordering, packet, first | 0x38000000, second, first, second,
-        left_top, right_top, left_bottom, right_bottom);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, first | 0x38000000, second, first, second, left_top, right_top, left_bottom, right_bottom);
     first = colors->edge;
     outer_top = ((left - 6) & 0xFFFF) | ((y - 8) << 16);
     outer_bottom = ((left - 6) & 0xFFFF) | ((y + 16) << 16);
-    packet = graphics_append_flat_quad(ordering, packet, first | 0x28000000,
-        outer_top, left_top, outer_bottom, left_bottom);
+    packet = graphics_append_flat_quad(ordering, packet, first | 0x28000000, outer_top, left_top, outer_bottom, left_bottom);
     first = colors->cap_left;
     second = colors->cap_right;
-    packet = graphics_append_native_gouraud_quad(ordering, packet, first | 0x38000000, second, first, second,
-        outer_top, ((x - 8) & 0xFFFF) | ((y - 8) << 16), left_top, right_top);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, first | 0x38000000, second, first, second, outer_top, ((x - 8) & 0xFFFF) | ((y - 8) << 16), left_top, right_top);
     packet = graphics_append_native_draw_mode(ordering, packet, 0);
     work_memory.packet_cursor = packet;
     return packet;
@@ -2030,14 +2061,10 @@ static uint32 score_draw_background(uint32 unused_mode)
     packet = work_memory.packet_cursor;
     packet = spr_draw_tex_rect(ordering, packet, 0, 36, 128, 48, 384, 0, 0x7F50, 128);
     packet = spr_draw_tex_rect(ordering, packet, 128, 36, 112, 48, 384, 48, 0x7F50, 128);
-    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E808080, 0x00606060, 0x00808080, 0x00606060,
-        0x002400F0, 0x00240100, 0x005400F0, 0x00540100, 0x7F503070, 0x00A63080, 0x60806070);
-    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E808080, 0x00606060, 0x00808080, 0x00606060,
-        0x002400F0, 0x00240100, 0x005400F0, 0x00540100, 0x7FD03070, 0x00C63080, 0x60806070);
-    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E606060, 0x00101010, 0x00606060, 0x00101010,
-        0x00240100, 0x00240170, 0x00540100, 0x00540170, 0x7F506000, 0x00A66070, 0x90709000);
-    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E606060, 0x00101010, 0x00606060, 0x00101010,
-        0x00240100, 0x00240170, 0x00540100, 0x00540170, 0x7FD06000, 0x00C66070, 0x90709000);
+    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E808080, 0x00606060, 0x00808080, 0x00606060, 0x002400F0, 0x00240100, 0x005400F0, 0x00540100, 0x7F503070, 0x00A63080, 0x60806070);
+    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E808080, 0x00606060, 0x00808080, 0x00606060, 0x002400F0, 0x00240100, 0x005400F0, 0x00540100, 0x7FD03070, 0x00C63080, 0x60806070);
+    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E606060, 0x00101010, 0x00606060, 0x00101010, 0x00240100, 0x00240170, 0x00540100, 0x00540170, 0x7F506000, 0x00A66070, 0x90709000);
+    packet = graphics_append_gouraud_textured_quad(ordering, packet, 0x3E606060, 0x00101010, 0x00606060, 0x00101010, 0x00240100, 0x00240170, 0x00540100, 0x00540170, 0x7FD06000, 0x00C66070, 0x90709000);
     work_memory.packet_cursor = packet;
     return packet;
 }

@@ -177,7 +177,10 @@ uint32 ball_background_draw(void)
     {
         column_start += 8;
     }
-    const HD_FORCE_FOREGROUND_PACKETS native_packets = {.data = {ball_background_packets.sprs[bank], ball_background_packets.pages[bank], &ball_background_packets.clips[bank], NULL}, .bytes = {sizeof(ball_background_packets.sprs[bank]), sizeof(ball_background_packets.pages[bank]), sizeof(ball_background_packets.clips[bank]), 0}};
+    const HD_FORCE_FOREGROUND_PACKETS native_packets = {
+        .data = {ball_background_packets.sprs[bank],         ball_background_packets.pages[bank],         &ball_background_packets.clips[bank],        NULL},
+          .bytes = {sizeof(ball_background_packets.sprs[bank]), sizeof(ball_background_packets.pages[bank]), sizeof(ball_background_packets.clips[bank]), 0   }
+    };
 
     hd_capture_ball_background(&camera_state.matrix.data, &input, camera_state.transform.data.yaw, (sint32)ball_background.origin_yaw, column_start - (offset / 32), bank, &native_packets);
     angles.vz = 0;

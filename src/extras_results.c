@@ -12,8 +12,7 @@ typedef struct EXTRAS_BACKGROUND_STATE
     uint32 ticker;
 } EXTRAS_BACKGROUND_STATE;
 
-typedef char EXTRAS_BACKGROUND_STATE_LAYOUT[
-    (sizeof(EXTRAS_BACKGROUND_STATE) == 8 && offsetof(EXTRAS_BACKGROUND_STATE, ticker) == 4) ? 1 : -1];
+typedef char EXTRAS_BACKGROUND_STATE_LAYOUT[(sizeof(EXTRAS_BACKGROUND_STATE) == 8 && offsetof(EXTRAS_BACKGROUND_STATE, ticker) == 4) ? 1 : -1];
 
 void extras_results_initialize_background(void)
 {
@@ -28,25 +27,29 @@ void extras_results_restore_component_background(uint32 component)
 {
     EXTRAS_BACKGROUND_STATE *background = work_resource_results_background();
 
-    switch (component) {
-    case 4:
-        background->scroll = 0x0280A702u;
-        background->ticker = 0x03E702C7u;
-        break;
-    case 7:
-        background->scroll = 0xF9A3FA23u;
-        background->ticker = 0xF784FE03u;
-        break;
-    case 8:
-        background->scroll = 0x3C02800Cu;
-        background->ticker = 0x08040821u;
-        break;
-    default:
-        break;
+    switch (component)
+    {
+        case 4:
+            background->scroll = 0x0280A702u;
+            background->ticker = 0x03E702C7u;
+            break;
+        case 7:
+            background->scroll = 0xF9A3FA23u;
+            background->ticker = 0xF784FE03u;
+            break;
+        case 8:
+            background->scroll = 0x3C02800Cu;
+            background->ticker = 0x08040821u;
+            break;
+        default:
+            break;
     }
 }
 
-enum { EXTRAS_BACKGROUND_MAX_BYTES = 1708 };
+enum
+{
+    EXTRAS_BACKGROUND_MAX_BYTES = 1708
+};
 
 typedef struct TEAM_RESULT_STATE
 {
@@ -75,7 +78,7 @@ static const EXTRAS_TEAM_RESULT_TEXT extras_team_results[5] = {
     {extras_presentation_text_800b8e5c, 3},
     {extras_presentation_text_800b8e50, 6},
     {extras_presentation_text_800b8e40, 7},
-    {extras_presentation_text_800b8e30, 7}
+    {extras_presentation_text_800b8e30, 7},
 };
 
 static const uint8 team_result_matchup_format[17] = "%c%f%H%V%2d.  VS";
@@ -132,18 +135,27 @@ static const uint16 force_result_portrait_pos[2][4] = {
 };
 
 static const uint16 force_result_portrait_borders[4][4] = {
-    {0, 0, 130, 6},
-    {0, 218, 130, 6},
-    {0, 6, 2, 212},
-    {128, 6, 2, 212},
+    {0,   0,   130, 6  },
+    {0,   218, 130, 6  },
+    {0,   6,   2,   212},
+    {128, 6,   2,   212},
 };
 
 static const uint8 survival_result_digit_styles[4] = {
-    6, 5, 8, 9,
+    6,
+    5,
+    8,
+    9,
 };
 
 static const uint32 extras_result_background_tiles[7] = {
-    2124042312, 2124021856, 2124032048, 2124032048, 2124021856, 2124032120, 2124062720,
+    2124042312,
+    2124021856,
+    2124032048,
+    2124032048,
+    2124021856,
+    2124032120,
+    2124062720,
 };
 
 static const uint8 extras_result_ticker_message[38] = "   THE KING OF IRON FIST TOURNAMENT 3";
@@ -166,12 +178,12 @@ typedef struct TIME_RESULT_STATE
 static TIME_RESULT_STATE time_result;
 
 static const uint16 time_result_pos[10][2] = {
-    {34, 64},
-    {34, 116},
-    {34, 168},
-    {34, 220},
-    {34, 272},
-    {182, 90},
+    {34,  64 },
+    {34,  116},
+    {34,  168},
+    {34,  220},
+    {34,  272},
+    {182, 90 },
     {182, 142},
     {182, 194},
     {182, 246},
@@ -196,22 +208,22 @@ typedef struct SURVIVAL_RESULT_STATE
 static SURVIVAL_RESULT_STATE survival_result;
 
 static const uint16 survival_result_pos[21][2] = {
-    {23, 60},
-    {69, 60},
-    {115, 60},
-    {161, 60},
-    {207, 60},
-    {253, 60},
-    {299, 60},
-    {23, 148},
-    {69, 148},
+    {23,  60 },
+    {69,  60 },
+    {115, 60 },
+    {161, 60 },
+    {207, 60 },
+    {253, 60 },
+    {299, 60 },
+    {23,  148},
+    {69,  148},
     {115, 148},
     {161, 148},
     {207, 148},
     {253, 148},
     {299, 148},
-    {23, 236},
-    {69, 236},
+    {23,  236},
+    {69,  236},
     {115, 236},
     {161, 236},
     {207, 236},
@@ -250,10 +262,10 @@ static const uint8 extras_presentation_text_800b8dfc[11] = "%fPLAYER 1";
 static const uint8 extras_presentation_text_800b8df0[11] = "%fPLAYER 2";
 static const uint8 extras_presentation_text_800b8de8[6] = "%fCPU";
 static const EXTRAS_TEAM_LABEL extras_team_labels[4] = {
-    {extras_presentation_text_800b8dfc, 20, 76, 6, 16, 84, 108, 168, 98, {255, 255, 0}},
+    {extras_presentation_text_800b8dfc, 20,  76,  6, 16,  84,  108, 168, 98,  {255, 255, 0}    },
     {extras_presentation_text_800b8df0, 244, 260, 6, 200, 268, 256, 352, 282, {0, 49407, 49407}},
-    {extras_presentation_text_800b8de8, 20, 76, 6, 16, 84, 108, 168, 98, {255, 255, 0}},
-    {extras_presentation_text_800b8de8, 318, 260, 6, 200, 268, 256, 352, 282, {0, 49407, 49407}}
+    {extras_presentation_text_800b8de8, 20,  76,  6, 16,  84,  108, 168, 98,  {255, 255, 0}    },
+    {extras_presentation_text_800b8de8, 318, 260, 6, 200, 268, 256, 352, 282, {0, 49407, 49407}},
 };
 
 static const uint8 extras_text_800b8efc[18] = "%c%f%H%VSTAGE %1x";
@@ -273,14 +285,30 @@ static const struct
     uint32 tex;
     uint16 page;
 } extras_result_portraits[] = {
-    {0x78101880, 0x8E}, {0x785018A0, 0x8E}, {0x789018C0, 0x8E},
-    {0x78D018E0, 0x8E}, {0x79105280, 0x8E}, {0x795052A0, 0x8E},
-    {0x799052C0, 0x8E}, {0x79D052E0, 0x8E}, {0x7A108C80, 0x8E},
-    {0x7A508CA0, 0x8E}, {0x7A908CC0, 0x8E}, {0x7AD08CE0, 0x8E},
-    {0x7B10C680, 0x8E}, {0x7B50C6A0, 0x8E}, {0x7B90C6C0, 0x8E},
-    {0x7BD0C6E0, 0x8E}, {0x7C101860, 0x8E}, {0x7C505260, 0x8E},
-    {0x7C908C60, 0x8E}, {0x7CD0C660, 0x8E}, {0x7D100080, 0x8E},
-    {0x7D100080, 0x8E}, {0x7F1B0EA0, 0x0F}, {0x7F1A0EA0, 0x0F},
+    {0x78101880, 0x8E},
+    {0x785018A0, 0x8E},
+    {0x789018C0, 0x8E},
+    {0x78D018E0, 0x8E},
+    {0x79105280, 0x8E},
+    {0x795052A0, 0x8E},
+    {0x799052C0, 0x8E},
+    {0x79D052E0, 0x8E},
+    {0x7A108C80, 0x8E},
+    {0x7A508CA0, 0x8E},
+    {0x7A908CC0, 0x8E},
+    {0x7AD08CE0, 0x8E},
+    {0x7B10C680, 0x8E},
+    {0x7B50C6A0, 0x8E},
+    {0x7B90C6C0, 0x8E},
+    {0x7BD0C6E0, 0x8E},
+    {0x7C101860, 0x8E},
+    {0x7C505260, 0x8E},
+    {0x7C908C60, 0x8E},
+    {0x7CD0C660, 0x8E},
+    {0x7D100080, 0x8E},
+    {0x7D100080, 0x8E},
+    {0x7F1B0EA0, 0x0F},
+    {0x7F1A0EA0, 0x0F},
 };
 
 static uint32 force_results_draw_portrait(uint32 x, uint32 y)
@@ -339,12 +367,7 @@ static uint32 force_results_draw_portrait(uint32 x, uint32 y)
         start_v = (tex_y & 0xFF) << 8;
         tex_y += height;
         end_v = (tex_y & 0xFF) << 8;
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | strip_top, right | strip_top,
-            left | strip_bottom, right | strip_bottom,
-            tex_x | start_v | (clut << 16),
-            (tex_x + 125) | start_v | (page << 16),
-            tex_x | end_v | (((tex_x + 125) | end_v) << 16));
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | strip_top, right | strip_top, left | strip_bottom, right | strip_bottom, tex_x | start_v | (clut << 16), (tex_x + 125) | start_v | (page << 16), tex_x | end_v | (((tex_x + 125) | end_v) << 16));
         clut += 4;
         remaining -= height;
         consumed += height;
@@ -355,20 +378,16 @@ static uint32 force_results_draw_portrait(uint32 x, uint32 y)
         uint32 border_y = (sint16)force_result_portrait_borders[row][1];
         uint32 height = (sint16)force_result_portrait_borders[row][3];
         uint32 width = force_result_portrait_borders[row][2];
-        packet = graphics_append_native_three_word_packet(ordering, packet, 0x60F0F0F0,
-            ((border_x + x) & 0xFFFF) | ((border_y + y) << 16),
-            width | (height << 16));
+        packet = graphics_append_native_three_word_packet(ordering, packet, 0x60F0F0F0, ((border_x + x) & 0xFFFF) | ((border_y + y) << 16), width | (height << 16));
     }
     left = (x + 2) & 0xFFFF;
     right = (x + 128) & 0xFFFF;
     top = (y + 6) << 16;
     middle = (y + 112) << 16;
     color = extras_result.portrait_color;
-    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A000000, 0, color, color,
-        left | top, right | top, left | middle, right | middle);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3A000000, 0, color, color, left | top, right | top, left | middle, right | middle);
     bottom = (y + 218) << 16;
-    packet = graphics_append_native_gouraud_quad(ordering, packet, color | 0x3A000000, color, 0xC0C0C0, 0xC0C0C0,
-        left | middle, right | middle, left | bottom, right | bottom);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, color | 0x3A000000, color, 0xC0C0C0, 0xC0C0C0, left | middle, right | middle, left | bottom, right | bottom);
     packet = graphics_append_native_draw_mode(ordering, packet, 32);
     work_memory.packet_cursor = packet;
     return packet;
@@ -424,63 +443,63 @@ static uint32 force_results_step(void)
     phase = (sint16)game_flow.phase;
     switch (phase)
     {
-    case 0:
-        force_results_load_texs();
-        game_flow_skip_cycle();
-        music_play(6, 0);
-        side &= 1;
-        portrait_pos = force_result_portrait_pos[side];
-        extras_result.ticks = (0);
-        extras_result.fade = (0);
-        extras_result.tex_x = (portrait_pos[0]);
-        extras_result.tex_y = (portrait_pos[1]);
-        extras_result.clut = (portrait_pos[2]);
-        extras_result.tex_page = (portrait_pos[3]);
-        character = match_control.sel_character[(side * 2) >> 1];
-        costume = match_control.sel_costume[(side * 2) >> 1];
-        style = ui_portrait_style(character, (sint32)costume);
-        extras_result.portrait_color = (style >> 8);
-        val = (uint8)style;
-        extras_result.reveal_ticks = (0);
-        extras_result.unlock_ticks = (0);
-        extras_result.bonus_phase = (0);
-        extras_result.bonus_count = (0);
-        game_flow.phase = (uint16)1;
-        extras_result.mirrored = (uint16)((val >> 5) & 1);
-        sound_result_cue_reset();
-        sound_stop_unreserved_voices(1);
-        break;
-    case 1:
-        val = extras_result.fade + 8;
-        extras_result.fade = (val);
-        if ((sint32)val >= 256)
-        {
-            extras_result.fade = (256);
-            game_flow.phase = (uint16)2;
-        }
-        break;
-    case 2:
-        if ((sint32)extras_result.ticks >= 4681)
-            game_flow.phase = (uint16)3;
-        break;
-    case 3:
-        music_begin_fade(60);
-        extras_result.fade = (256);
-        game_flow.phase = (uint16)4;
-        break;
-    case 4:
-        val = extras_result.fade - 4;
-        extras_result.fade = (val);
-        if ((sint32)val <= 0)
-        {
+        case 0:
+            force_results_load_texs();
+            game_flow_skip_cycle();
+            music_play(6, 0);
+            side &= 1;
+            portrait_pos = force_result_portrait_pos[side];
+            extras_result.ticks = (0);
             extras_result.fade = (0);
-            game_flow.phase = (uint16)5;
-        }
-        break;
-    case 5:
-        game_flow.scr = (uint16)16;
-        game_flow.phase = (uint16)0;
-        break;
+            extras_result.tex_x = (portrait_pos[0]);
+            extras_result.tex_y = (portrait_pos[1]);
+            extras_result.clut = (portrait_pos[2]);
+            extras_result.tex_page = (portrait_pos[3]);
+            character = match_control.sel_character[(side * 2) >> 1];
+            costume = match_control.sel_costume[(side * 2) >> 1];
+            style = ui_portrait_style(character, (sint32)costume);
+            extras_result.portrait_color = (style >> 8);
+            val = (uint8)style;
+            extras_result.reveal_ticks = (0);
+            extras_result.unlock_ticks = (0);
+            extras_result.bonus_phase = (0);
+            extras_result.bonus_count = (0);
+            game_flow.phase = (uint16)1;
+            extras_result.mirrored = (uint16)((val >> 5) & 1);
+            sound_result_cue_reset();
+            sound_stop_unreserved_voices(1);
+            break;
+        case 1:
+            val = extras_result.fade + 8;
+            extras_result.fade = (val);
+            if ((sint32)val >= 256)
+            {
+                extras_result.fade = (256);
+                game_flow.phase = (uint16)2;
+            }
+            break;
+        case 2:
+            if ((sint32)extras_result.ticks >= 4681)
+                game_flow.phase = (uint16)3;
+            break;
+        case 3:
+            music_begin_fade(60);
+            extras_result.fade = (256);
+            game_flow.phase = (uint16)4;
+            break;
+        case 4:
+            val = extras_result.fade - 4;
+            extras_result.fade = (val);
+            if ((sint32)val <= 0)
+            {
+                extras_result.fade = (0);
+                game_flow.phase = (uint16)5;
+            }
+            break;
+        case 5:
+            game_flow.scr = (uint16)16;
+            game_flow.phase = (uint16)0;
+            break;
     }
     if ((sint16)game_flow.phase >= 2)
         extras_result.reveal_ticks = (extras_result.reveal_ticks + 1);
@@ -496,9 +515,7 @@ static uint32 force_results_step(void)
         const uint8 *resource_bytes = storage.data;
         uint32 wire_address = packet;
 
-        XASSERT(resource_bytes != NULL && wire_address >= storage.address &&
-            wire_address - storage.address <= storage.size &&
-            packet_bank.size <= storage.size - (wire_address - storage.address));
+        XASSERT(resource_bytes != NULL && wire_address >= storage.address && wire_address - storage.address <= storage.size && packet_bank.size <= storage.size - (wire_address - storage.address));
         packet_bank.words = (uint32 *)(resource_bytes + (wire_address - storage.address));
     }
     work_memory.ui_packet_bank = &packet_bank;
@@ -705,12 +722,7 @@ static uint32 extras_results_draw_background(uint32 color)
             {
                 uint32 left = x & 0xFFFF;
                 uint32 right = (x + 48) & 0xFFFF;
-                packet = graphics_append_native_textured_quad(ordering, packet, 0x2C606060,
-                    left | 0x005F0000, right | 0x005F0000,
-                    left | 0x00AF0000, right | 0x00AF0000,
-                    u | (v << 8) | (desc & 0xFFFF0000),
-                    right_u | (v << 8) | 0x006E0000,
-                    u | bottom_v | ((right_u | bottom_v) << 16));
+                packet = graphics_append_native_textured_quad(ordering, packet, 0x2C606060, left | 0x005F0000, right | 0x005F0000, left | 0x00AF0000, right | 0x00AF0000, u | (v << 8) | (desc & 0xFFFF0000), right_u | (v << 8) | 0x006E0000, u | bottom_v | ((right_u | bottom_v) << 16));
             }
             x += 384;
         }
@@ -728,8 +740,7 @@ static uint32 extras_results_draw_background(uint32 color)
     bottom_right = ((uint32)(edge + width) & 0xFFFF) | 0x00F50000;
     ticker %= 836;
     background->ticker = ticker;
-    packet = graphics_append_flat_quad(ordering, packet, 0x2A606060,
-        top_left, top_right, bottom_left, bottom_right);
+    packet = graphics_append_flat_quad(ordering, packet, 0x2A606060, top_left, top_right, bottom_left, bottom_right);
     packet = graphics_append_native_draw_mode(ordering, packet, 64);
     work_memory.packet_cursor = packet;
     start_x = ticker - 836;
@@ -841,170 +852,170 @@ static uint32 survival_results_step(void)
     phase = (sint16)game_flow.phase;
     switch (phase)
     {
-    case 0:
-    {
-        GAME_VALUE_PAIR pairs[22];
-        uint32 filled = 0;
-        uint32 mask = 0;
-        uint32 count;
-        game_flow_skip_cycle();
-        music_play(6, 0);
-        sound_stop_unreserved_voices(1);
-        sound_result_cue_reset();
-        survival_result.ticks = (0);
-        extras_result.fade = (0);
-        for (row = 0; row < 22; ++row)
+        case 0:
         {
-            if (((0x001FFFFFu >> row) & 1) != 0)
+            GAME_VALUE_PAIR pairs[22];
+            uint32 filled = 0;
+            uint32 mask = 0;
+            uint32 count;
+            game_flow_skip_cycle();
+            music_play(6, 0);
+            sound_stop_unreserved_voices(1);
+            sound_result_cue_reset();
+            survival_result.ticks = (0);
+            extras_result.fade = (0);
+            for (row = 0; row < 22; ++row)
             {
-                val = match_control.session.variant.result.defeat_count[row];
-                if (val != 0)
+                if (((0x001FFFFFu >> row) & 1) != 0)
                 {
-                    pairs[filled].key = row;
-                    pairs[filled].val = val;
-                    ++filled;
-                    mask |= 1u << row;
+                    val = match_control.session.variant.result.defeat_count[row];
+                    if (val != 0)
+                    {
+                        pairs[filled].key = row;
+                        pairs[filled].val = val;
+                        ++filled;
+                        mask |= 1u << row;
+                    }
                 }
             }
-        }
-        count = game_count_set_bits(mask);
-        survival_result.character_count = (count);
-        game_sort_val_pairs(pairs, count, 0);
-        row = 0;
-        val = survival_result.character_count;
-        if ((sint32)val > 0)
-        {
-            do
+            count = game_count_set_bits(mask);
+            survival_result.character_count = (count);
+            game_sort_val_pairs(pairs, count, 0);
+            row = 0;
+            val = survival_result.character_count;
+            if ((sint32)val > 0)
             {
-                survival_result.characters[row] = (uint8)(pairs[row].key & 0xFF);
-                val = survival_result.character_count;
-                ++row;
-            } while ((sint32)row < (sint32)val);
-        }
-        game_flow.timer = (0);
-        survival_result.revealed_characters = (0);
-        survival_result.rank_state = (2);
-        survival_result.rank_delay = (30);
-        survival_result.total_defeats = (0);
-        game_flow.phase = (uint16)1;
-        survival_result.player_word = (match_control.session.variant.result.player[0].word);
-        survival_result.opponent_word = (match_control.session.variant.result.player[1].word);
-        survival_result.rank_word = (match_control.session.variant.result.totals.word);
-        break;
-    }
-    case 1:
-        val = extras_result.fade + 8;
-        extras_result.fade = (val);
-        if ((sint32)val >= 256)
-        {
-            extras_result.fade = (256);
-            game_flow.phase = (uint16)2;
-            first = survival_result.character_count;
+                do
+                {
+                    survival_result.characters[row] = (uint8)(pairs[row].key & 0xFF);
+                    val = survival_result.character_count;
+                    ++row;
+                } while ((sint32)row < (sint32)val);
+            }
+            game_flow.timer = (0);
             survival_result.revealed_characters = (0);
-            survival_result.revealed_defeats = (0);
-            if ((sint32)first <= 0)
-            {
-                game_flow.phase = (uint16)4;
-                survival_result.revealed_characters = (first);
-            }
+            survival_result.rank_state = (2);
+            survival_result.rank_delay = (30);
+            survival_result.total_defeats = (0);
+            game_flow.phase = (uint16)1;
+            survival_result.player_word = (match_control.session.variant.result.player[0].word);
+            survival_result.opponent_word = (match_control.session.variant.result.player[1].word);
+            survival_result.rank_word = (match_control.session.variant.result.totals.word);
+            break;
         }
-        break;
-    case 2:
-        survival_result.revealed_defeats = (1);
-        game_flow.timer = (4);
-        val = survival_result.total_defeats;
-        game_flow.phase = (uint16)3;
-        survival_result.total_defeats = (val + 1);
-        /* Fall through to decrement the new counter */
-    case 3:
-        val = game_flow.timer - 1;
-        game_flow.timer = (val);
-        if ((sint32)val <= 0)
-        {
-            sound_play_effect(0, 0x55F5, 0);
-            first = survival_result.revealed_characters;
-            val = survival_result.characters[first];
-            second = survival_result.revealed_defeats;
-            val = match_control.session.variant.result.defeat_count[val];
-            if (second < val)
+        case 1:
+            val = extras_result.fade + 8;
+            extras_result.fade = (val);
+            if ((sint32)val >= 256)
             {
-                game_flow.timer = (4);
-                val = survival_result.total_defeats;
-                survival_result.revealed_defeats = (second + 1);
-                survival_result.total_defeats = (val + 1);
-            }
-            else
-            {
-                val = survival_result.character_count;
-                ++first;
-                game_flow.timer = (0);
-                survival_result.revealed_characters = (first);
-                if ((sint32)first < (sint32)val)
-                    game_flow.phase = (uint16)2;
-                else
+                extras_result.fade = (256);
+                game_flow.phase = (uint16)2;
+                first = survival_result.character_count;
+                survival_result.revealed_characters = (0);
+                survival_result.revealed_defeats = (0);
+                if ((sint32)first <= 0)
                 {
                     game_flow.phase = (uint16)4;
-                    survival_result.revealed_characters = (val);
+                    survival_result.revealed_characters = (first);
                 }
             }
-        }
-        break;
-    case 4:
-        game_flow.timer = (4);
-        game_flow.phase = (uint16)5;
-        break;
-    case 5:
-        survival_result.rank_state = (2);
-        survival_result.rank_delay = (30);
-        game_flow.phase = (uint16)6;
-        /* Fall through to decrement the new countdown */
-    case 6:
-        val = survival_result.rank_delay - 1;
-        survival_result.rank_delay = (val);
-        if (val == 0)
-        {
-            survival_result.rank_delay = (0);
-            sound_play_effect(0, 0x50F4, 0);
-            if (survival_result.rank_word != 0)
-            {
-                actor_get_character_rec_by_key(survival_result.opponent_word);
-                val = round_play_character_cue(&actor_identity[survival_result.player_word]);
-                if (val != 0)
-                    sound_play_effect(survival_result.player_word, 0x86CA, 0);
-                else
-                    sound_result_cue_request();
-            }
-            game_flow.phase = (uint16)7;
-        }
-        break;
-    case 7:
-        if ((sint32)survival_result.ticks < 4680)
             break;
-        game_flow.phase = (uint16)8;
-        /* Fall through to start the fade */
-    case 8:
-        survival_result.rank_state = (0);
-        music_begin_fade(60);
-        extras_result.fade = (256);
-        game_flow.phase = (uint16)9;
-        break;
-    case 9:
-        val = extras_result.fade - 4;
-        extras_result.fade = (val);
-        if ((sint32)val <= 0)
-        {
-            extras_result.fade = (0);
-            game_flow.phase = (uint16)10;
-        }
-        break;
-    case 10:
-        game_flow.scr = (uint16)16;
-        game_flow.phase = (uint16)0;
-        break;
-    case 11:
-        game_flow.scr = (uint16)8;
-        game_flow.phase = (uint16)0;
-        break;
+        case 2:
+            survival_result.revealed_defeats = (1);
+            game_flow.timer = (4);
+            val = survival_result.total_defeats;
+            game_flow.phase = (uint16)3;
+            survival_result.total_defeats = (val + 1);
+            /* Fall through to decrement the new counter */
+        case 3:
+            val = game_flow.timer - 1;
+            game_flow.timer = (val);
+            if ((sint32)val <= 0)
+            {
+                sound_play_effect(0, 0x55F5, 0);
+                first = survival_result.revealed_characters;
+                val = survival_result.characters[first];
+                second = survival_result.revealed_defeats;
+                val = match_control.session.variant.result.defeat_count[val];
+                if (second < val)
+                {
+                    game_flow.timer = (4);
+                    val = survival_result.total_defeats;
+                    survival_result.revealed_defeats = (second + 1);
+                    survival_result.total_defeats = (val + 1);
+                }
+                else
+                {
+                    val = survival_result.character_count;
+                    ++first;
+                    game_flow.timer = (0);
+                    survival_result.revealed_characters = (first);
+                    if ((sint32)first < (sint32)val)
+                        game_flow.phase = (uint16)2;
+                    else
+                    {
+                        game_flow.phase = (uint16)4;
+                        survival_result.revealed_characters = (val);
+                    }
+                }
+            }
+            break;
+        case 4:
+            game_flow.timer = (4);
+            game_flow.phase = (uint16)5;
+            break;
+        case 5:
+            survival_result.rank_state = (2);
+            survival_result.rank_delay = (30);
+            game_flow.phase = (uint16)6;
+            /* Fall through to decrement the new countdown */
+        case 6:
+            val = survival_result.rank_delay - 1;
+            survival_result.rank_delay = (val);
+            if (val == 0)
+            {
+                survival_result.rank_delay = (0);
+                sound_play_effect(0, 0x50F4, 0);
+                if (survival_result.rank_word != 0)
+                {
+                    actor_get_character_rec_by_key(survival_result.opponent_word);
+                    val = round_play_character_cue(&actor_identity[survival_result.player_word]);
+                    if (val != 0)
+                        sound_play_effect(survival_result.player_word, 0x86CA, 0);
+                    else
+                        sound_result_cue_request();
+                }
+                game_flow.phase = (uint16)7;
+            }
+            break;
+        case 7:
+            if ((sint32)survival_result.ticks < 4680)
+                break;
+            game_flow.phase = (uint16)8;
+            /* Fall through to start the fade */
+        case 8:
+            survival_result.rank_state = (0);
+            music_begin_fade(60);
+            extras_result.fade = (256);
+            game_flow.phase = (uint16)9;
+            break;
+        case 9:
+            val = extras_result.fade - 4;
+            extras_result.fade = (val);
+            if ((sint32)val <= 0)
+            {
+                extras_result.fade = (0);
+                game_flow.phase = (uint16)10;
+            }
+            break;
+        case 10:
+            game_flow.scr = (uint16)16;
+            game_flow.phase = (uint16)0;
+            break;
+        case 11:
+            game_flow.scr = (uint16)8;
+            game_flow.phase = (uint16)0;
+            break;
     }
     sound_result_cue_update();
     ordering = graphics_ui_ordering_entry(28);
@@ -1019,9 +1030,7 @@ static uint32 survival_results_step(void)
         const uint8 *resource_bytes = storage.data;
         uint32 wire_address = packet;
 
-        XASSERT(resource_bytes != NULL && wire_address >= storage.address &&
-            wire_address - storage.address <= storage.size &&
-            packet_bank.size <= storage.size - (wire_address - storage.address));
+        XASSERT(resource_bytes != NULL && wire_address >= storage.address && wire_address - storage.address <= storage.size && packet_bank.size <= storage.size - (wire_address - storage.address));
         packet_bank.words = (uint32 *)(resource_bytes + (wire_address - storage.address));
     }
     work_memory.ui_packet_bank = &packet_bank;
@@ -1108,11 +1117,7 @@ static uint32 team_results_draw_history_links(MATCH_SESSION *state, uint32 sel, 
         }
         packet = work_memory.packet_cursor;
         ordering = graphics_ui_ordering_entry(0);
-        result = graphics_append_flat_quad(ordering + 7, packet, color | 0x28000000,
-            (first_x & 0xFFFF) | (first_y << 16),
-            ((first_x + 3) & 0xFFFF) | (first_y << 16),
-            (second_x & 0xFFFF) | (second_y << 16),
-            ((second_x + 3) & 0xFFFF) | (second_y << 16));
+        result = graphics_append_flat_quad(ordering + 7, packet, color | 0x28000000, (first_x & 0xFFFF) | (first_y << 16), ((first_x + 3) & 0xFFFF) | (first_y << 16), (second_x & 0xFFFF) | (second_y << 16), ((second_x + 3) & 0xFFFF) | (second_y << 16));
         work_memory.packet_cursor = result;
     }
     row = sel - 1;
@@ -1130,11 +1135,7 @@ static uint32 team_results_draw_history_links(MATCH_SESSION *state, uint32 sel, 
         --row;
         packet = work_memory.packet_cursor;
         ordering = graphics_ui_ordering_entry(0);
-        result = graphics_append_flat_quad(ordering + 7, packet, color | 0x28000000,
-            (first_x & 0xFFFF) | 0x00A40000,
-            ((first_x + 3) & 0xFFFF) | 0x00A40000,
-            (second_x & 0xFFFF) | second_y,
-            ((second_x + 3) & 0xFFFF) | second_y);
+        result = graphics_append_flat_quad(ordering + 7, packet, color | 0x28000000, (first_x & 0xFFFF) | 0x00A40000, ((first_x + 3) & 0xFFFF) | 0x00A40000, (second_x & 0xFFFF) | second_y, ((second_x + 3) & 0xFFFF) | second_y);
         work_memory.packet_cursor = result;
     }
     return result;
@@ -1203,14 +1204,10 @@ static uint32 team_results_draw_labels(MATCH_SESSION *state)
         color0 = desc->shade[0] | 0x38000000;
         color1 = desc->shade[1] | 0x38000000;
         color2 = desc->shade[2] | 0x38000000;
-        packet = graphics_append_native_gouraud_quad(ordering, packet, color0 | 0x3A000000,
-            color1, color0, color1, left | top, middle | top,
-            left | bottom, middle | bottom);
+        packet = graphics_append_native_gouraud_quad(ordering, packet, color0 | 0x3A000000, color1, color0, color1, left | top, middle | top, left | bottom, middle | bottom);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = packet;
-        packet = graphics_append_native_gouraud_quad(ordering, packet, color1 | 0x3A000000,
-            color2, color1, color2, middle | top, right | top,
-            middle | bottom, right | bottom);
+        packet = graphics_append_native_gouraud_quad(ordering, packet, color1 | 0x3A000000, color2, color1, color2, middle | top, right | top, middle | bottom, right | bottom);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = packet;
         packet = graphics_append_native_draw_mode(ordering, packet, 32);
@@ -1244,11 +1241,13 @@ static uint32 team_results_draw_summary(MATCH_SESSION *state)
     result = team_result.summary_visible;
     if (result == 0)
         return result;
-    if (state->human_count == 1) {
+    if (state->human_count == 1)
+    {
         first = team_result.remaining[0];
         second = team_result.remaining[1];
         style = 2;
-        if (first != second) {
+        if (first != second)
+        {
             first_idx = state->human_side;
             second_idx = state->cpu_side;
             first = team_result.remaining[first_idx];
@@ -1256,16 +1255,23 @@ static uint32 team_results_draw_summary(MATCH_SESSION *state)
             style = (sint32)second >= (sint32)first;
         }
         dir = state->human_side != 0 ? 1 : 0xFFFFFFFF;
-    } else {
+    }
+    else
+    {
         first = team_result.remaining[0];
         second = team_result.remaining[1];
-        if (first == second) {
+        if (first == second)
+        {
             style = 2;
             dir = 0xFFFFFFFF;
-        } else if ((sint32)second < (sint32)first) {
+        }
+        else if ((sint32)second < (sint32)first)
+        {
             style = 3;
             dir = 0xFFFFFFFF;
-        } else {
+        }
+        else
+        {
             style = 4;
             dir = 1;
         }
@@ -1285,11 +1291,11 @@ static uint32 team_results_draw_summary(MATCH_SESSION *state)
     second = team_result.remaining[1];
     color = first == second ? 0xC0C0C0 : (sint32)second < (sint32)first ? 0xFF : 0xC0FF;
     result = team_result.summary_delay;
-    if (result == 0) {
+    if (result == 0)
+    {
         packet = work_memory.packet_cursor;
         ordering = graphics_ui_ordering_entry(0);
-        packet = graphics_append_native_three_word_packet(ordering + 7, packet, color | 0x62000000,
-            ((x - 8) & 0xFFFF) | ((y - 2) << 16), ((len * 22 + 16) & 0xFFFF) | 0x002E0000);
+        packet = graphics_append_native_three_word_packet(ordering + 7, packet, color | 0x62000000, ((x - 8) & 0xFFFF) | ((y - 2) << 16), ((len * 22 + 16) & 0xFFFF) | 0x002E0000);
         ordering = graphics_ui_ordering_entry(0);
         work_memory.packet_cursor = packet;
         result = graphics_append_native_draw_mode(ordering + 7, packet, 0);
@@ -1317,7 +1323,8 @@ static uint32 team_results_draw_roster(MATCH_TEAM *entries, sint32 sel, uint32 x
     ordering = graphics_ui_ordering_entry(0);
     if (count >= 8)
         count = 8;
-    for (idx = 0; idx < 8; ++idx) {
+    for (idx = 0; idx < 8; ++idx)
+    {
         code = entries->fighter[idx];
         if (code >= 88)
             code = 88;
@@ -1326,21 +1333,22 @@ static uint32 team_results_draw_roster(MATCH_TEAM *entries, sint32 sel, uint32 x
             flags = 96;
         else if ((sint32)idx == sel && idx < count)
             flags = alternate ? 1 : 2;
-        if (idx < entries->total) {
+        if (idx < entries->total)
+        {
             packet = spr_draw_portrait(ordering, packet, x, y, code, flags);
-        } else {
+        }
+        else
+        {
             left = (x + 1) & 0xFFFF;
             right = (x + 35) & 0xFFFF;
             top = (y + 2) << 16;
             bottom = (y + 62) << 16;
-            packet = graphics_append_native_gouraud_quad(ordering, packet, 0x38000000, 0,
-                0x0C0C0C, 0x0C0C0C, left | top, right | top, left | bottom, right | bottom);
+            packet = graphics_append_native_gouraud_quad(ordering, packet, 0x38000000, 0, 0x0C0C0C, 0x0C0C0C, left | top, right | top, left | bottom, right | bottom);
             left = x & 0xFFFF;
             right = (x + 36) & 0xFFFF;
             top = y << 16;
             bottom = (y + 64) << 16;
-            packet = graphics_append_flat_quad(ordering, packet, 0x28303030,
-                left | top, right | top, left | bottom, right | bottom);
+            packet = graphics_append_flat_quad(ordering, packet, 0x28303030, left | top, right | top, left | bottom, right | bottom);
         }
         x += 36;
     }
@@ -1362,14 +1370,10 @@ static uint32 extras_results_draw_small_portrait(uint32 *ordering, uint32 packet
     {
         uint32 top = y << 16;
         uint32 bottom = (y + 15) << 16;
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | top, right | top, left | bottom, right | bottom,
-            0x7F1DE000, 0x001FE01F, 0xFF1FFF00);
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, 0x7F1DE000, 0x001FE01F, 0xFF1FFF00);
         top = (y + 16) << 16;
         bottom = (y + 31) << 16;
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | top, right | top, left | bottom, right | bottom,
-            0x7F1DE020, 0x001FE03F, 0xFF3FFF20);
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, 0x7F1DE020, 0x001FE03F, 0xFF3FFF20);
     }
     if ((flags & 0x80) != 0)
         return packet;
@@ -1431,9 +1435,7 @@ static uint32 extras_results_draw_small_portrait(uint32 *ordering, uint32 packet
         uv0 = u | (v << 8) | (piece_tex & 0xFFFF0000);
         uv1 = right_u | (v << 8) | page;
         uv_bottom = u | bottom_v | ((right_u | bottom_v) << 16);
-        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000,
-            left | top, right | top, left | bottom, right | bottom,
-            uv0, uv1, uv_bottom);
+        packet = graphics_append_native_textured_quad(ordering, packet, 0x2D000000, left | top, right | top, left | bottom, right | bottom, uv0, uv1, uv_bottom);
     }
     return packet;
 }
@@ -1521,8 +1523,7 @@ static uint32 team_results_draw_history(MATCH_SESSION *state, uint32 sel, MATCH_
             total = state->variant.team.team[0].total;
             total += state->variant.team.team[1].total;
             top = (5u - (total + 1) / 3) * 30;
-            xy[corner] = ((x + ((corner & 1) ? 135 : 40)) & 0xFFFF) |
-                         ((y + top + (corner < 2 ? 309 : 323)) << 16);
+            xy[corner] = ((x + ((corner & 1) ? 135 : 40)) & 0xFFFF) | ((y + top + (corner < 2 ? 309 : 323)) << 16);
         }
         packet = work_memory.packet_cursor;
         packet = graphics_append_native_gouraud_quad(ordering, packet, 0x38000000, 0, background, background, xy[0], xy[1], xy[2], xy[3]);
@@ -1561,8 +1562,7 @@ static uint32 team_results_draw_history(MATCH_SESSION *state, uint32 sel, MATCH_
             total = state->variant.team.team[0].total;
             total += state->variant.team.team[1].total;
             top = (5u - (total + 1) / 3) * 30;
-            xy[corner] = ((x + ((corner & 1) ? 135 : 40)) & 0xFFFF) |
-                         ((y + top + (corner < 2 ? 309 : 323)) << 16);
+            xy[corner] = ((x + ((corner & 1) ? 135 : 40)) & 0xFFFF) | ((y + top + (corner < 2 ? 309 : 323)) << 16);
         }
         packet = work_memory.packet_cursor;
         packet = graphics_append_native_gouraud_quad(ordering, packet, 0x38000000, 0, 0x404040, 0x404040, xy[0], xy[1], xy[2], xy[3]);
@@ -1611,138 +1611,138 @@ static uint32 team_results_step(void)
     phase = (sint16)game_flow.phase;
     switch (phase)
     {
-    case 0:
-        music_play(6, 0);
-        sound_stop_unreserved_voices(1);
-        first = 0;
-        second = 0;
-        val = match_control.session.variant.team.history_count;
-        for (row = 0; row < val; ++row)
-        {
-            uint32 kind;
-            team_result.history_consumed[0][row] = (first);
-            team_result.history_consumed[1][row] = (second);
-            kind = match_control.session.variant.team.history[row];
-            if (kind == 2 || kind == 3)
-                ++first;
-            if (kind == 1 || kind == 3)
-                ++second;
-        }
-        team_result.sel_history = (0);
-        extras_result.fade = (0);
-        team_result.consumed[0] = (0);
-        team_result.consumed[1] = (0);
-        team_result.history_progress = (0);
-        team_result.summary_visible = (0);
-        team_result.summary_delay = (0);
-        game_flow.phase = (uint16)1;
-        team_result.remaining[0] = (match_control.session.variant.team.team[0].total);
-        team_result.remaining[1] = (match_control.session.variant.team.team[1].total);
-        break;
-    case 1:
-        val = extras_result.fade + 8;
-        extras_result.fade = (val);
-        if ((sint32)val >= 256)
-        {
-            extras_result.fade = (256);
-            game_flow.phase = (uint16)2;
-        }
-        break;
-    case 2:
-        val = team_result.history_progress + 1;
-        team_result.history_progress = (val);
-        if ((sint32)val < 9)
-            break;
-        val = team_result.sel_history;
-        team_result.history_progress = (8);
-        val = match_control.session.variant.team.history[val];
-        if (val == 2 || val == 3)
-        {
-            first = team_result.consumed[0];
-            second = team_result.remaining[0];
-            team_result.consumed[0] = (first + 1);
-            team_result.remaining[0] = (second - 1);
-        }
-        if (val == 1 || val == 3)
-        {
-            first = team_result.consumed[1];
-            second = team_result.remaining[1];
-            team_result.consumed[1] = (first + 1);
-            team_result.remaining[1] = (second - 1);
-        }
-        game_flow.timer = (0);
-        game_flow.phase = (uint16)3;
-        break;
-    case 3:
-        val = game_flow.timer + 1;
-        game_flow.timer = (val);
-        if ((sint32)val >= 2)
-        {
-            sound_play_effect(0, 0x55F5, 0);
+        case 0:
+            music_play(6, 0);
+            sound_stop_unreserved_voices(1);
+            first = 0;
+            second = 0;
+            val = match_control.session.variant.team.history_count;
+            for (row = 0; row < val; ++row)
+            {
+                uint32 kind;
+                team_result.history_consumed[0][row] = (first);
+                team_result.history_consumed[1][row] = (second);
+                kind = match_control.session.variant.team.history[row];
+                if (kind == 2 || kind == 3)
+                    ++first;
+                if (kind == 1 || kind == 3)
+                    ++second;
+            }
+            team_result.sel_history = (0);
+            extras_result.fade = (0);
+            team_result.consumed[0] = (0);
+            team_result.consumed[1] = (0);
             team_result.history_progress = (0);
-            val = team_result.sel_history;
-            first = match_control.session.variant.team.history_count;
-            ++val;
-            team_result.sel_history = (val);
-            game_flow.phase = (uint16)((sint32)val < (sint32)first ? 2 : 4);
-        }
-        break;
-    case 4:
-        team_result.summary_visible = (1);
-        team_result.summary_delay = (30);
-        game_flow.phase = (uint16)5;
-        /* Fall through to decrement the new countdown */
-    case 5:
-        val = team_result.summary_delay - 1;
-        team_result.summary_delay = (val);
-        if ((sint32)val <= 0)
-        {
+            team_result.summary_visible = (0);
             team_result.summary_delay = (0);
-            sound_play_effect(0, 0x50F4, 0);
-            game_flow.phase = (uint16)6;
-        }
-        break;
-    case 6:
-        game_flow.timer = (0);
-        game_flow.phase = (uint16)7;
-        /* Fall through to handle the result screen input */
-    case 7:
-        first = pad_input.pressed[0];
-        second = pad_input.pressed[1];
-        val = first | second;
-        if (val == 0x100)
-        {
+            game_flow.phase = (uint16)1;
+            team_result.remaining[0] = (match_control.session.variant.team.team[0].total);
+            team_result.remaining[1] = (match_control.session.variant.team.team[1].total);
+            break;
+        case 1:
+            val = extras_result.fade + 8;
+            extras_result.fade = (val);
+            if ((sint32)val >= 256)
+            {
+                extras_result.fade = (256);
+                game_flow.phase = (uint16)2;
+            }
+            break;
+        case 2:
+            val = team_result.history_progress + 1;
+            team_result.history_progress = (val);
+            if ((sint32)val < 9)
+                break;
+            val = team_result.sel_history;
+            team_result.history_progress = (8);
+            val = match_control.session.variant.team.history[val];
+            if (val == 2 || val == 3)
+            {
+                first = team_result.consumed[0];
+                second = team_result.remaining[0];
+                team_result.consumed[0] = (first + 1);
+                team_result.remaining[0] = (second - 1);
+            }
+            if (val == 1 || val == 3)
+            {
+                first = team_result.consumed[1];
+                second = team_result.remaining[1];
+                team_result.consumed[1] = (first + 1);
+                team_result.remaining[1] = (second - 1);
+            }
+            game_flow.timer = (0);
+            game_flow.phase = (uint16)3;
+            break;
+        case 3:
+            val = game_flow.timer + 1;
+            game_flow.timer = (val);
+            if ((sint32)val >= 2)
+            {
+                sound_play_effect(0, 0x55F5, 0);
+                team_result.history_progress = (0);
+                val = team_result.sel_history;
+                first = match_control.session.variant.team.history_count;
+                ++val;
+                team_result.sel_history = (val);
+                game_flow.phase = (uint16)((sint32)val < (sint32)first ? 2 : 4);
+            }
+            break;
+        case 4:
+            team_result.summary_visible = (1);
+            team_result.summary_delay = (30);
+            game_flow.phase = (uint16)5;
+            /* Fall through to decrement the new countdown */
+        case 5:
+            val = team_result.summary_delay - 1;
+            team_result.summary_delay = (val);
+            if ((sint32)val <= 0)
+            {
+                team_result.summary_delay = (0);
+                sound_play_effect(0, 0x50F4, 0);
+                game_flow.phase = (uint16)6;
+            }
+            break;
+        case 6:
+            game_flow.timer = (0);
+            game_flow.phase = (uint16)7;
+            /* Fall through to handle the result screen input */
+        case 7:
+            first = pad_input.pressed[0];
+            second = pad_input.pressed[1];
+            val = first | second;
+            if (val == 0x100)
+            {
+                game_flow.phase = (uint16)0;
+                break;
+            }
+            if ((val & 0xF0) != 0)
+                team_result.summary_visible = ((team_result.summary_visible + 1) & 1);
+            val = game_flow.timer + 1;
+            game_flow.timer = (val);
+            if ((sint32)val >= 1800)
+            {
+                team_result.summary_visible = (0);
+                extras_result.fade = (256);
+                game_flow.phase = (uint16)8;
+            }
+            break;
+        case 8:
+            val = extras_result.fade - 4;
+            extras_result.fade = (val);
+            if ((sint32)val <= 0)
+            {
+                extras_result.fade = (0);
+                game_flow.phase = (uint16)9;
+            }
+            break;
+        case 9:
+            game_flow.scr = (uint16)16;
             game_flow.phase = (uint16)0;
             break;
-        }
-        if ((val & 0xF0) != 0)
-            team_result.summary_visible = ((team_result.summary_visible + 1) & 1);
-        val = game_flow.timer + 1;
-        game_flow.timer = (val);
-        if ((sint32)val >= 1800)
-        {
-            team_result.summary_visible = (0);
-            extras_result.fade = (256);
-            game_flow.phase = (uint16)8;
-        }
-        break;
-    case 8:
-        val = extras_result.fade - 4;
-        extras_result.fade = (val);
-        if ((sint32)val <= 0)
-        {
-            extras_result.fade = (0);
-            game_flow.phase = (uint16)9;
-        }
-        break;
-    case 9:
-        game_flow.scr = (uint16)16;
-        game_flow.phase = (uint16)0;
-        break;
-    case 10:
-        game_flow.scr = (uint16)8;
-        game_flow.phase = (uint16)0;
-        break;
+        case 10:
+            game_flow.scr = (uint16)8;
+            game_flow.phase = (uint16)0;
+            break;
     }
     ordering = graphics_ui_ordering_entry(28);
     buffer = frame_clock.draw_bank;
@@ -1756,9 +1756,7 @@ static uint32 team_results_step(void)
         const uint8 *resource_bytes = storage.data;
         uint32 wire_address = packet;
 
-        XASSERT(resource_bytes != NULL && wire_address >= storage.address &&
-            wire_address - storage.address <= storage.size &&
-            packet_bank.size <= storage.size - (wire_address - storage.address));
+        XASSERT(resource_bytes != NULL && wire_address >= storage.address && wire_address - storage.address <= storage.size && packet_bank.size <= storage.size - (wire_address - storage.address));
         packet_bank.words = (uint32 *)(resource_bytes + (wire_address - storage.address));
     }
     work_memory.ui_packet_bank = &packet_bank;
@@ -1778,8 +1776,7 @@ static uint32 team_results_step(void)
     first = match_control.session.variant.team.team[0].total;
     second = match_control.session.variant.team.team[1].total;
     val = team_result.consumed[1];
-    team_results_draw_roster(&match_control.session.variant.team.team[1], val, 40,
-        (5u - (first + second + 1) / 3) * 30 + 192, 1);
+    team_results_draw_roster(&match_control.session.variant.team.team[1], val, 40, (5u - (first + second + 1) / 3) * 30 + 192, 1);
     val = team_result.sel_history;
     team_results_draw_history(&match_control.session, val, &match_control.session.variant.team.team[0]);
     val = extras_results_draw_background(0x1830F0);
@@ -1820,8 +1817,7 @@ static uint32 time_results_draw_total(void)
     seconds = total_seconds % 60;
     hundredths = (frames % 60) * 100 / 60;
     text_render_native(time_result_separator_format, 7, 2, 128, 380, 189, 200);
-    text_render_native(time_result_digits_format, 7, 2, 94, 380,
-        (uint32)minutes, 151, (uint32)seconds, 215, (uint32)hundredths);
+    text_render_native(time_result_digits_format, 7, 2, 94, 380, (uint32)minutes, 151, (uint32)seconds, 215, (uint32)hundredths);
     packet = work_memory.packet_cursor;
     ordering = graphics_ui_ordering_entry(0);
     code = time_result.opponent_word;
@@ -1863,8 +1859,7 @@ static uint32 time_results_draw_stage(uint32 stage, sint32 frames, uint32 charac
     seconds = total_seconds % 60;
     hundredths = (frames % 60) * 100 / 60;
     text_render_native(extras_text_800b8f24, 6, 1, y + 32, x + 57, x + 92);
-    text_render_native(extras_text_800b8f34, 6, 1, y + 36, x + 34,
-        (uint32)minutes, x + 66, (uint32)seconds, x + 102, (uint32)hundredths);
+    text_render_native(extras_text_800b8f34, 6, 1, y + 36, x + 34, (uint32)minutes, x + 66, (uint32)seconds, x + 102, (uint32)hundredths);
     packet = work_memory.packet_cursor;
     packet = extras_results_draw_small_portrait(ordering, packet, x + 15, y + 30, character, flags);
     left = (x + 13) & 0xFFFF;
@@ -1872,8 +1867,7 @@ static uint32 time_results_draw_stage(uint32 stage, sint32 frames, uint32 charac
     top = (y + 24) << 16;
     bottom = (y + 64) << 16;
     work_memory.packet_cursor = packet;
-    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3ADEDEDE, 0, 0x00DEDEDE, 0,
-        left | top, right | top, left | bottom, right | bottom);
+    packet = graphics_append_native_gouraud_quad(ordering, packet, 0x3ADEDEDE, 0, 0x00DEDEDE, 0, left | top, right | top, left | bottom, right | bottom);
     work_memory.packet_cursor = packet;
     packet = graphics_append_native_draw_mode(ordering, packet, 64);
     work_memory.packet_cursor = packet;
@@ -1952,101 +1946,101 @@ static uint32 time_results_step(void)
     phase = (sint16)game_flow.phase;
     switch (phase)
     {
-    case 0:
-        time_results_load_texs();
-        game_flow_skip_cycle();
-        music_play(6, 0);
-        time_result.ticks = (0);
-        time_result.completed_rows = (0);
-        time_result.row_progress = (0);
-        time_result.total_visible = (0);
-        extras_result.fade = (0);
-        time_result.total_delay = (0);
-        val = time_results_total_frames();
-        time_result.total_frames = (val);
-        val = score_flow_has_time_name();
-        time_result.name_available = (val);
-        game_flow.phase = (uint16)1;
-        time_result.player_word = (match_control.session.variant.result.player[0].word);
-        time_result.opponent_word = (match_control.session.variant.result.player[1].word);
-        sound_result_cue_reset();
-        sound_stop_unreserved_voices(1);
-        break;
-    case 1:
-        val = extras_result.fade + 8;
-        extras_result.fade = (val);
-        if ((sint32)val >= 256)
-        {
-            extras_result.fade = (256);
-            game_flow.phase = (uint16)2;
-        }
-        break;
-    case 2:
-        val = time_result.row_progress + 1;
-        time_result.row_progress = (val);
-        if ((sint32)val >= 17)
-        {
-            sound_play_effect(0, 0x55F5, 0);
-            game_flow.timer = (0);
-            val = time_result.completed_rows;
+        case 0:
+            time_results_load_texs();
+            game_flow_skip_cycle();
+            music_play(6, 0);
+            time_result.ticks = (0);
+            time_result.completed_rows = (0);
             time_result.row_progress = (0);
-            game_flow.phase = (uint16)3;
-            time_result.completed_rows = (val + 1);
-        }
-        break;
-    case 3:
-        val = game_flow.timer + 1;
-        game_flow.timer = (val);
-        if ((sint32)val >= 6)
-            game_flow.phase = (uint16)((sint32)time_result.completed_rows < 10 ? 2 : 4);
-        break;
-    case 4:
-        time_result.total_visible = (1);
-        time_result.total_delay = (30);
-        game_flow.phase = (uint16)5;
-        /* Fall through to decrement the new countdown */
-    case 5:
-        val = time_result.total_delay - 1;
-        time_result.total_delay = (val);
-        if ((sint32)val <= 0)
-        {
-            time_result.total_delay = (0);
-            sound_play_effect(0, 0x55F5, 0);
-            actor_get_character_rec_by_key(time_result.opponent_word);
-            val = round_play_character_cue(&actor_identity[time_result.player_word]);
-            if (val != 0)
-                sound_play_effect(time_result.player_word, 0x86CA, 0);
-            else
-                sound_result_cue_request();
-            game_flow.phase = (uint16)6;
-        }
-        break;
-    case 6:
-        val = time_result.player_word;
-        if ((pad_input.pressed[(val * 2) >> 1] & 0xF0) != 0)
-            time_result.total_visible = ((time_result.total_visible + 1) & 1);
-        if ((sint32)time_result.ticks < 4680)
-            break;
-        game_flow.phase = (uint16)7;
-        /* Fall through to start the fade */
-    case 7:
-        time_result.total_visible = (0);
-        extras_result.fade = (256);
-        game_flow.phase = (uint16)8;
-        break;
-    case 8:
-        val = extras_result.fade - 4;
-        extras_result.fade = (val);
-        if ((sint32)val <= 0)
-        {
+            time_result.total_visible = (0);
             extras_result.fade = (0);
-            game_flow.phase = (uint16)9;
-        }
-        break;
-    case 9:
-        game_flow.scr = (uint16)16;
-        game_flow.phase = (uint16)0;
-        break;
+            time_result.total_delay = (0);
+            val = time_results_total_frames();
+            time_result.total_frames = (val);
+            val = score_flow_has_time_name();
+            time_result.name_available = (val);
+            game_flow.phase = (uint16)1;
+            time_result.player_word = (match_control.session.variant.result.player[0].word);
+            time_result.opponent_word = (match_control.session.variant.result.player[1].word);
+            sound_result_cue_reset();
+            sound_stop_unreserved_voices(1);
+            break;
+        case 1:
+            val = extras_result.fade + 8;
+            extras_result.fade = (val);
+            if ((sint32)val >= 256)
+            {
+                extras_result.fade = (256);
+                game_flow.phase = (uint16)2;
+            }
+            break;
+        case 2:
+            val = time_result.row_progress + 1;
+            time_result.row_progress = (val);
+            if ((sint32)val >= 17)
+            {
+                sound_play_effect(0, 0x55F5, 0);
+                game_flow.timer = (0);
+                val = time_result.completed_rows;
+                time_result.row_progress = (0);
+                game_flow.phase = (uint16)3;
+                time_result.completed_rows = (val + 1);
+            }
+            break;
+        case 3:
+            val = game_flow.timer + 1;
+            game_flow.timer = (val);
+            if ((sint32)val >= 6)
+                game_flow.phase = (uint16)((sint32)time_result.completed_rows < 10 ? 2 : 4);
+            break;
+        case 4:
+            time_result.total_visible = (1);
+            time_result.total_delay = (30);
+            game_flow.phase = (uint16)5;
+            /* Fall through to decrement the new countdown */
+        case 5:
+            val = time_result.total_delay - 1;
+            time_result.total_delay = (val);
+            if ((sint32)val <= 0)
+            {
+                time_result.total_delay = (0);
+                sound_play_effect(0, 0x55F5, 0);
+                actor_get_character_rec_by_key(time_result.opponent_word);
+                val = round_play_character_cue(&actor_identity[time_result.player_word]);
+                if (val != 0)
+                    sound_play_effect(time_result.player_word, 0x86CA, 0);
+                else
+                    sound_result_cue_request();
+                game_flow.phase = (uint16)6;
+            }
+            break;
+        case 6:
+            val = time_result.player_word;
+            if ((pad_input.pressed[(val * 2) >> 1] & 0xF0) != 0)
+                time_result.total_visible = ((time_result.total_visible + 1) & 1);
+            if ((sint32)time_result.ticks < 4680)
+                break;
+            game_flow.phase = (uint16)7;
+            /* Fall through to start the fade */
+        case 7:
+            time_result.total_visible = (0);
+            extras_result.fade = (256);
+            game_flow.phase = (uint16)8;
+            break;
+        case 8:
+            val = extras_result.fade - 4;
+            extras_result.fade = (val);
+            if ((sint32)val <= 0)
+            {
+                extras_result.fade = (0);
+                game_flow.phase = (uint16)9;
+            }
+            break;
+        case 9:
+            game_flow.scr = (uint16)16;
+            game_flow.phase = (uint16)0;
+            break;
     }
     sound_result_cue_update();
     ordering = graphics_ui_ordering_entry(28);
@@ -2061,9 +2055,7 @@ static uint32 time_results_step(void)
         const uint8 *resource_bytes = storage.data;
         uint32 wire_address = packet;
 
-        XASSERT(resource_bytes != NULL && wire_address >= storage.address &&
-            wire_address - storage.address <= storage.size &&
-            packet_bank.size <= storage.size - (wire_address - storage.address));
+        XASSERT(resource_bytes != NULL && wire_address >= storage.address && wire_address - storage.address <= storage.size && packet_bank.size <= storage.size - (wire_address - storage.address));
         packet_bank.words = (uint32 *)(resource_bytes + (wire_address - storage.address));
     }
     work_memory.ui_packet_bank = &packet_bank;
@@ -2084,8 +2076,7 @@ static uint32 time_results_step(void)
         uint32 character;
         uint32 costume;
         time_results_copy_stage(entry, row);
-        frames = (uint32)entry[0] | ((uint32)entry[1] << 8)
-            | ((uint32)entry[2] << 16) | ((uint32)entry[3] << 24);
+        frames = (uint32)entry[0] | ((uint32)entry[1] << 8) | ((uint32)entry[2] << 16) | ((uint32)entry[3] << 24);
         character = match_control.session.variant.arcade.roster[row].character;
         costume = match_control.session.variant.arcade.roster[row].costume;
         time_results_draw_stage(row, frames, (character << 2) | costume, 64, x, y);
@@ -2099,8 +2090,7 @@ static uint32 time_results_step(void)
         uint32 character;
         uint32 costume;
         time_results_copy_stage(entry, row);
-        frames = (uint32)entry[0] | ((uint32)entry[1] << 8)
-            | ((uint32)entry[2] << 16) | ((uint32)entry[3] << 24);
+        frames = (uint32)entry[0] | ((uint32)entry[1] << 8) | ((uint32)entry[2] << 16) | ((uint32)entry[3] << 24);
         frames *= progress;
         if ((sint32)frames < 0)
             frames += 15;

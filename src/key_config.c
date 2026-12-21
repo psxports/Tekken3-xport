@@ -20,7 +20,16 @@ const uint16 key_config_saved_button_masks[256] = {
 
 const uint8 key_config_default_bindings[8] = {12, 12, 12, 12, 1, 3, 2, 0};
 
-static const KEY_CONFIG_PROFILE key_config_profiles[8] = {{1, 0, 0, {18, 90, 105, 74, 30, 22, 0, 0}, 14737632}, {2, 1, 0, {103, 90, 16, 74, 29, 22, 60, 0}, 14737632}, {4, 2, 1, {14, 114, 105, 74, 26, 22, 0, 0}, 14737632}, {8, 3, 1, {107, 114, 16, 74, 33, 22, 60, 0}, 14737632}, {16, 4, 1, {90, 278, 16, 74, 0, 0, 60, 0}, 8452096}, {32, 5, 0, {98, 304, 16, 74, 0, 0, 60, 0}, 16632}, {64, 6, 0, {30, 304, 16, 74, 60, 0, 60, 0}, 16285760}, {128, 7, 1, {22, 278, 16, 74, 60, 0, 60, 0}, 16269560}};
+static const KEY_CONFIG_PROFILE key_config_profiles[8] = {
+    {1,   0, 0, {18, 90, 105, 74, 30, 22, 0, 0},   14737632},
+    {2,   1, 0, {103, 90, 16, 74, 29, 22, 60, 0},  14737632},
+    {4,   2, 1, {14, 114, 105, 74, 26, 22, 0, 0},  14737632},
+    {8,   3, 1, {107, 114, 16, 74, 33, 22, 60, 0}, 14737632},
+    {16,  4, 1, {90, 278, 16, 74, 0, 0, 60, 0},    8452096 },
+    {32,  5, 0, {98, 304, 16, 74, 0, 0, 60, 0},    16632   },
+    {64,  6, 0, {30, 304, 16, 74, 60, 0, 60, 0},   16285760},
+    {128, 7, 1, {22, 278, 16, 74, 60, 0, 60, 0},   16269560},
+};
 
 KEY_CONFIG_PLAYER key_config_players[2];
 
@@ -45,8 +54,18 @@ static float key_config_visual_pos(float first, float target, float factor)
 
 static void key_config_visual_rect(const void *packet, float bx, float by, float bw, float bh, float x, float y, float width, float height)
 {
-    const float before[4][2] = {{bx, by}, {bx + bw, by}, {bx, by + bh}, {bx + bw, by + bh}};
-    const float current[4][2] = {{x, y}, {x + width, y}, {x, y + height}, {x + width, y + height}};
+    const float before[4][2] = {
+        {bx,      by     },
+        {bx + bw, by     },
+        {bx,      by + bh},
+        {bx + bw, by + bh},
+    };
+    const float current[4][2] = {
+        {x,         y         },
+        {x + width, y         },
+        {x,         y + height},
+        {x + width, y + height},
+    };
 
     hd_ui_vertices_motion(packet, before, current);
 }
@@ -196,7 +215,10 @@ static const uint8 key_config_format_exit[13] = "%c%f%H%VEXIT";
 
 static const uint8 key_config_format_title[26] = "%c%f%H%VKEY CONFIGURATION";
 
-static const uint16 key_config_binding_endpoints[2][8][2] = {{{48, 140}, {136, 140}, {44, 156}, {140, 156}, {138, 214}, {150, 230}, {132, 244}, {120, 226}}, {{52, 144}, {132, 144}, {48, 158}, {136, 158}, {134, 214}, {146, 230}, {128, 244}, {116, 226}}};
+static const uint16 key_config_binding_endpoints[2][8][2] = {
+    {{48, 140}, {136, 140}, {44, 156}, {140, 156}, {138, 214}, {150, 230}, {132, 244}, {120, 226}},
+    {{52, 144}, {132, 144}, {48, 158}, {136, 158}, {134, 214}, {146, 230}, {128, 244}, {116, 226}},
+};
 
 static uint32 key_config_draw_button(uint32 x, uint32 y, uint32 code, uint32 depth, uint32 highlighted, uint32 used_mask)
 {
@@ -405,7 +427,12 @@ static uint32 key_config_draw_binding(KEY_CONFIG_PLAYER *state, KEY_CONFIG_BINDI
     target_y = endpoints[1];
     endpoint = (target_x & 0xFFFF) | ((target_y + base_y) << 16);
     packet = graphics_append_native_flat_line(ordering_entry + depth, packet, color | 0x40000000, ((x + 2) & 0xFFFF) | (y << 16), endpoint);
-    hd_ui_vertices_motion(ui_packet_read(packet - 16, 16), (float[4][2]){{old_x + 2.0f, old_y}, {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}}, (float[4][2]){{native_x + 2.0f, native_y}, {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}});
+    hd_ui_vertices_motion(ui_packet_read(packet - 16, 16),
+                          (float[4][2]){
+                              {old_x + 2.0f,            old_y                          },
+                              {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}
+    },
+                          (float[4][2]){{native_x + 2.0f, native_y}, {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}});
     ordering_entry = graphics_ui_ordering_entry(0);
     target_x = endpoints[0];
     base_x = state->x;
@@ -415,7 +442,13 @@ static uint32 key_config_draw_binding(KEY_CONFIG_PLAYER *state, KEY_CONFIG_BINDI
     target_y = endpoints[1];
     endpoint = (target_x & 0xFFFF) | ((target_y + base_y) << 16);
     packet = graphics_append_native_four_word_packet(ordering_entry + depth, packet, color | 0x20000000, (x & 0xFFFF) | (y << 16), endpoint, ((x + 5) & 0xFFFF) | (y << 16));
-    hd_ui_vertices_motion(ui_packet_read(packet - sizeof(POLY_F3), sizeof(POLY_F3)), (float[4][2]){{old_x, old_y}, {old_x + 5.0f, old_y}, {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}}, (float[4][2]){{native_x, native_y}, {native_x + 5.0f, native_y}, {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}});
+    hd_ui_vertices_motion(ui_packet_read(packet - sizeof(POLY_F3), sizeof(POLY_F3)),
+                          (float[4][2]){
+                              {old_x,                   old_y                          },
+                              {old_x + 5.0f,            old_y                          },
+                              {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}
+    },
+                          (float[4][2]){{native_x, native_y}, {native_x + 5.0f, native_y}, {(float)(sint16)endpoint, (float)(sint16)(endpoint >> 16)}});
     work_memory.packet_cursor = packet;
     *next_expanded = color | 0x20000000;
     return packet;

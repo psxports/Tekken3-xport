@@ -33,12 +33,14 @@ static uint8 model_rec_cleanup_registered;
 
 static void model_resource_release(void)
 {
-    while (model_rec_blocks) {
+    while (model_rec_blocks)
+    {
         ACTOR_MODEL_RESOURCE *block = model_rec_blocks;
         model_rec_blocks = block->next;
         free(block);
     }
-    while (auxiliary_rec_blocks) {
+    while (auxiliary_rec_blocks)
+    {
         ACTOR_AUX_STORAGE *block = auxiliary_rec_blocks;
 
         auxiliary_rec_blocks = block->next;
@@ -58,8 +60,10 @@ ACTOR_MODEL_RECORD *model_resource_recs(ACTOR_RESOURCE_INPUT input, uint32 bytes
 
     while (block && block->wire != wire_recs)
         block = block->next;
-    if (!block) {
-        if (!model_rec_cleanup_registered) {
+    if (!block)
+    {
+        if (!model_rec_cleanup_registered)
+        {
             if (atexit(model_resource_release) != 0)
                 abort();
             model_rec_cleanup_registered = 1;
@@ -68,17 +72,18 @@ ACTOR_MODEL_RECORD *model_resource_recs(ACTOR_RESOURCE_INPUT input, uint32 bytes
         if (!block)
             abort();
         block->wire = wire_recs;
-        for (idx = 0; idx < ACTOR_MODEL_RECORD_COUNT; ++idx) {
+        for (idx = 0; idx < ACTOR_MODEL_RECORD_COUNT; ++idx)
+        {
             block->recs[idx].resource = block;
-            block->recs[idx].wire = (ACTOR_MODEL_RECORD_WIRE *)(block->wire +
-                idx * sizeof(ACTOR_MODEL_RECORD_WIRE));
+            block->recs[idx].wire = (ACTOR_MODEL_RECORD_WIRE *)(block->wire + idx * sizeof(ACTOR_MODEL_RECORD_WIRE));
             model_resource_bind_fields(&block->recs[idx]);
         }
         created = 1;
     }
     block->address = address;
     block->bytes = bytes;
-    if (created) {
+    if (created)
+    {
         block->next = model_rec_blocks;
         model_rec_blocks = block;
     }
@@ -90,8 +95,7 @@ uint8 *model_resource_load_bytes(ACTOR_MODEL_RESOURCE_SOURCE src, uint32 bytes)
     const uint32 dram_begin = 0x80000000u;
     const uint32 dram_end = dram_begin + PSX_DRAM_SIZE;
 
-    if (!src.recs || src.encoded_base < dram_begin ||
-        src.encoded_base >= dram_end || bytes > dram_end - src.encoded_base)
+    if (!src.recs || src.encoded_base < dram_begin || src.encoded_base >= dram_end || bytes > dram_end - src.encoded_base)
         return NULL;
     src.recs[0].resource->address = src.encoded_base;
     src.recs[0].resource->bytes = bytes;
@@ -112,16 +116,13 @@ ACTOR_RESOURCE_INPUT model_resource_stream_input(const ACTOR_MODEL_RECORD *rec, 
     ACTOR_RESOURCE_INPUT common = work_resource_storage_input();
     uint8 *shared = common.data;
 
-    if (shared && resource->address >= 0x800B0548u &&
-        resource->address <= 0x80200000u - (ACTOR_MODEL_RECORD_COUNT * sizeof(ACTOR_MODEL_RECORD_WIRE)) &&
-        resource->wire == shared + (resource->address - 0x800B0548u) &&
-        address >= 0x800B0548u && address < 0x80200000u) {
+    if (shared && resource->address >= 0x800B0548u && resource->address <= 0x80200000u - (ACTOR_MODEL_RECORD_COUNT * sizeof(ACTOR_MODEL_RECORD_WIRE)) && resource->wire == shared + (resource->address - 0x800B0548u) && address >= 0x800B0548u && address < 0x80200000u)
+    {
         result.data = shared + (address - 0x800B0548u);
         result.size = 0x80200000u - address;
-    } else if (resource->address >= 0x80000000u &&
-        resource->address < 0x80000000u + PSX_DRAM_SIZE &&
-        resource->bytes <= 0x80000000u + PSX_DRAM_SIZE - resource->address &&
-        offset <= resource->bytes) {
+    }
+    else if (resource->address >= 0x80000000u && resource->address < 0x80000000u + PSX_DRAM_SIZE && resource->bytes <= 0x80000000u + PSX_DRAM_SIZE - resource->address && offset <= resource->bytes)
+    {
         result.data = resource->wire + offset;
         result.size = resource->bytes - offset;
     }
@@ -139,8 +140,10 @@ ACTOR_AUX_RESOURCE *auxiliary_resource_rec(ACTOR_RESOURCE_INPUT input, uint32 by
 
     while (block && block->wire != wire)
         block = block->next;
-    if (!block) {
-        if (!model_rec_cleanup_registered) {
+    if (!block)
+    {
+        if (!model_rec_cleanup_registered)
+        {
             if (atexit(model_resource_release) != 0)
                 abort();
             model_rec_cleanup_registered = 1;
@@ -156,7 +159,8 @@ ACTOR_AUX_RESOURCE *auxiliary_resource_rec(ACTOR_RESOURCE_INPUT input, uint32 by
     }
     block->address = address;
     block->bytes = bytes;
-    if (created) {
+    if (created)
+    {
         block->next = auxiliary_rec_blocks;
         auxiliary_rec_blocks = block;
     }
@@ -168,8 +172,7 @@ static uint8 *auxiliary_resource_load_bytes(ACTOR_AUX_RESOURCE_SOURCE src, uint3
     const uint32 dram_begin = 0x80000000u;
     const uint32 dram_end = dram_begin + PSX_DRAM_SIZE;
 
-    if (!src.resource || src.encoded_base < dram_begin ||
-        src.encoded_base >= dram_end || bytes > dram_end - src.encoded_base)
+    if (!src.resource || src.encoded_base < dram_begin || src.encoded_base >= dram_end || bytes > dram_end - src.encoded_base)
         return NULL;
     src.resource->storage->address = src.encoded_base;
     src.resource->storage->bytes = bytes;
@@ -179,18 +182,17 @@ static uint8 *auxiliary_resource_load_bytes(ACTOR_AUX_RESOURCE_SOURCE src, uint3
 ACTOR_RESOURCE_INPUT auxiliary_resource_input(const ACTOR_AUX_RESOURCE *resource, ACTOR_AUX_STREAM_KIND kind, uint32 idx)
 {
     const ACTOR_AUX_STORAGE *storage = resource->storage;
-    uint32 address = kind == ACTOR_AUX_TOPOLOGY ? auxiliary_resource_field(resource, topology) :
-        kind == ACTOR_AUX_PACKETS ? auxiliary_resource_field(resource, packet_banks[idx]) : auxiliary_resource_field(resource, vertex_streams[idx]);
+    uint32 address = kind == ACTOR_AUX_TOPOLOGY ? auxiliary_resource_field(resource, topology) : kind == ACTOR_AUX_PACKETS ? auxiliary_resource_field(resource, packet_banks[idx]) : auxiliary_resource_field(resource, vertex_streams[idx]);
     uint32 offset = address - storage->address;
     ACTOR_RESOURCE_INPUT result = {NULL, address, 0};
 
-    if (kind == ACTOR_AUX_PACKETS) {
+    if (kind == ACTOR_AUX_PACKETS)
+    {
         const uint32 pool_begin = 0x800B0548u;
         const uint32 pool_end = 0x80200000u;
 
-        if (storage->address >= pool_begin &&
-            storage->address <= pool_end - sizeof(ACTOR_AUX_RESOURCE_WIRE) &&
-            address >= pool_begin && address < pool_end) {
+        if (storage->address >= pool_begin && storage->address <= pool_end - sizeof(ACTOR_AUX_RESOURCE_WIRE) && address >= pool_begin && address < pool_end)
+        {
             result.data = storage->wire - (storage->address - pool_begin) + (address - pool_begin);
             result.size = pool_end - address;
         }
@@ -199,16 +201,13 @@ ACTOR_RESOURCE_INPUT auxiliary_resource_input(const ACTOR_AUX_RESOURCE *resource
     ACTOR_RESOURCE_INPUT common = work_resource_storage_input();
     uint8 *shared = common.data;
 
-    if (shared && storage->address >= 0x800B0548u &&
-        storage->address <= 0x80200000u - (sizeof(ACTOR_AUX_RESOURCE_WIRE)) &&
-        storage->wire == shared + (storage->address - 0x800B0548u) &&
-        address >= 0x800B0548u && address < 0x80200000u) {
+    if (shared && storage->address >= 0x800B0548u && storage->address <= 0x80200000u - (sizeof(ACTOR_AUX_RESOURCE_WIRE)) && storage->wire == shared + (storage->address - 0x800B0548u) && address >= 0x800B0548u && address < 0x80200000u)
+    {
         result.data = shared + (address - 0x800B0548u);
         result.size = 0x80200000u - address;
-    } else if (storage->address >= 0x80000000u &&
-        storage->address < 0x80000000u + PSX_DRAM_SIZE &&
-        storage->bytes <= 0x80000000u + PSX_DRAM_SIZE - storage->address &&
-        offset <= storage->bytes) {
+    }
+    else if (storage->address >= 0x80000000u && storage->address < 0x80000000u + PSX_DRAM_SIZE && storage->bytes <= 0x80000000u + PSX_DRAM_SIZE - storage->address && offset <= storage->bytes)
+    {
         result.data = storage->wire + offset;
         result.size = storage->bytes - offset;
     }
@@ -225,18 +224,13 @@ static void model_resource_bind_fields(ACTOR_MODEL_RECORD *rec)
     uint32 idx;
 
     for (idx = 0; idx < 4; ++idx)
-        rec->fields.metadata[idx] = (uint32 *)model_resource_member_address(
-            (uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, metadata) + idx * sizeof(uint32));
+        rec->fields.metadata[idx] = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, metadata) + idx * sizeof(uint32));
     for (idx = 0; idx < 5; ++idx)
-        rec->fields.streams.word[idx] = (uint32 *)model_resource_member_address(
-            (uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, streams) + idx * sizeof(uint32));
+        rec->fields.streams.word[idx] = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, streams) + idx * sizeof(uint32));
     for (idx = 0; idx < 3; ++idx)
-        rec->fields.bind_translation[idx] = (uint32 *)model_resource_member_address(
-            (uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, bind_translation) + idx * sizeof(uint32));
-    rec->fields.parent = (sint32 *)model_resource_member_address(
-        (uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, parent));
-    rec->fields.metadata_tail = (uint32 *)model_resource_member_address(
-        (uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, metadata_tail));
+        rec->fields.bind_translation[idx] = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, bind_translation) + idx * sizeof(uint32));
+    rec->fields.parent = (sint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, parent));
+    rec->fields.metadata_tail = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_MODEL_RECORD_WIRE, metadata_tail));
 }
 
 static void auxiliary_resource_bind_fields(ACTOR_AUX_RESOURCE *rec)
@@ -244,17 +238,12 @@ static void auxiliary_resource_bind_fields(ACTOR_AUX_RESOURCE *rec)
     uint32 idx;
 
     for (idx = 0; idx < 2; ++idx)
-        rec->fields.packet_banks[idx] = (uint32 *)model_resource_member_address(
-            (uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, packet_banks) + idx * sizeof(uint32));
-    rec->fields.topology = (uint32 *)model_resource_member_address(
-        (uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, topology));
-    rec->fields.triangle_count = (uint32 *)model_resource_member_address(
-        (uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, triangle_count));
-    rec->fields.quad_count = (uint32 *)model_resource_member_address(
-        (uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, quad_count));
+        rec->fields.packet_banks[idx] = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, packet_banks) + idx * sizeof(uint32));
+    rec->fields.topology = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, topology));
+    rec->fields.triangle_count = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, triangle_count));
+    rec->fields.quad_count = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, quad_count));
     for (idx = 0; idx < 18; ++idx)
-        rec->fields.vertex_streams[idx] = (uint32 *)model_resource_member_address(
-            (uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, vertex_streams) + idx * sizeof(uint32));
+        rec->fields.vertex_streams[idx] = (uint32 *)model_resource_member_address((uint8 *)rec->wire, offsetof(ACTOR_AUX_RESOURCE_WIRE, vertex_streams) + idx * sizeof(uint32));
 }
 
 ACTOR_MODEL_STREAM_VIEWS model_resource_stream_view(const ACTOR_MODEL_RECORD *rec)
@@ -277,7 +266,8 @@ void auxiliary_resource_copy_payload(ACTOR_AUX_RESOURCE_SOURCE output, const uin
     uint32 offset;
 
     XASSERT(dst != NULL);
-    for (offset = 0; offset < bytes; offset += sizeof(uint32)) {
+    for (offset = 0; offset < bytes; offset += sizeof(uint32))
+    {
         uint32 val;
 
         memcpy(&val, src + offset, sizeof(val));

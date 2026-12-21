@@ -15,7 +15,10 @@ typedef struct ATTACK_HISTORY_STATE
 
 extern ATTACK_HISTORY_STATE attack_history;
 
-enum { ATTACK_HISTORY_ARENA_BYTES = 0x1060 };
+enum
+{
+    ATTACK_HISTORY_ARENA_BYTES = 0x1060
+};
 
 uint32 attack_history_storage_size(void);
 void attack_history_reset(void);

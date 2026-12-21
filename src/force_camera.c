@@ -9,7 +9,8 @@ uint32 force_camera_set_mode(uint32 mode)
     FUNCTION_MARKER(0x800B4EFC, "SLUS_004.02-BNS-logical-02");
     if (!mode)
         force_camera.right_threshold = (1);
-    else if (mode == 2) {
+    else if (mode == 2)
+    {
         center = force_camera.center_x;
         force_camera.left_threshold = ((uint32)-100);
         force_camera.right_threshold = (60);
@@ -104,30 +105,37 @@ void force_camera_update(void)
     scale = (sint32)quotient / 3;
     displacement = camera_divide(horizontal * 500, depth);
     force_camera.target_x = (prev_x);
-    if (mode == 0 || mode == 2) {
-        if (mode == 2) {
+    if (mode == 0 || mode == 2)
+    {
+        if (mode == 2)
+        {
             limit = force_camera.left_threshold;
             if ((sint32)displacement < (sint32)limit)
                 force_camera.target_x = (prev_x - (limit - displacement) * 5);
         }
         limit = force_camera.right_threshold;
-        if ((sint32)limit < (sint32)displacement) {
+        if ((sint32)limit < (sint32)displacement)
+        {
             cur = force_camera.center_x;
             force_camera.target_x = (cur + (displacement - limit) * 5);
         }
     }
-    if ((sint32)displacement > 0) {
+    if ((sint32)displacement > 0)
+    {
         cur = force_camera.center_x;
         target = force_camera.target_x;
         if ((sint32)cur < (sint32)target)
             force_camera.center_x = (target);
-    } else if ((sint32)displacement < 0) {
+    }
+    else if ((sint32)displacement < 0)
+    {
         cur = force_camera.center_x;
         target = force_camera.target_x;
         if ((sint32)target < (sint32)cur)
             force_camera.center_x = (target);
     }
-    if (force_camera.mode == 2) {
+    if (force_camera.mode == 2)
+    {
         cur = force_camera.center_x;
         limit = force_camera.min_x;
         if ((sint32)cur < (sint32)limit)
@@ -137,16 +145,20 @@ void force_camera_update(void)
         if ((sint32)limit < (sint32)cur)
             force_camera.center_x = (limit);
     }
-    if (scale >= 213) {
+    if (scale >= 213)
+    {
         cur = force_camera.pitch_q6;
         force_camera.target_pitch_q6 = (cur + 728);
-    } else if (scale < 188) {
+    }
+    else if (scale < 188)
+    {
         cur = force_camera.pitch_q6;
         force_camera.target_pitch_q6 = (cur - 728);
     }
     cur = force_camera.pitch_q6;
     target = force_camera.target_pitch_q6;
-    if (cur != target) {
+    if (cur != target)
+    {
         uint32 difference = cur - target;
         uint32 step = ((sint32)difference / 8);
         force_camera.pitch_q6 = (cur - step);

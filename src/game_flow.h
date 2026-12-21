@@ -25,7 +25,10 @@ typedef struct FRONTEND_MENU_STATE
     FRONTEND_MENU_ENTRY entries[10];
 } FRONTEND_MENU_STATE;
 
-enum { FRONTEND_MENU_PACKET_BYTES = 15360 };
+enum
+{
+    FRONTEND_MENU_PACKET_BYTES = 15360
+};
 
 extern FRONTEND_MENU_STATE frontend_menu;
 extern uint32 frontend_menu_packets[2][FRONTEND_MENU_PACKET_BYTES / sizeof(uint32)];

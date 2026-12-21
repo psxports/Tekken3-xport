@@ -5,12 +5,20 @@
 
 #include "xport.h"
 
-enum { BALL_MESSAGE_COUNT = 8, BALL_MESSAGE_TEXT_BYTES = 19 };
+enum
+{
+    BALL_MESSAGE_COUNT = 8,
+    BALL_MESSAGE_TEXT_BYTES = 19
+};
 
 typedef union BALL_MESSAGE_POSITION
 {
     uint32 packed;
-    struct { uint16 x, y; };
+
+    struct
+    {
+        uint16 x, y;
+    };
 } BALL_MESSAGE_POSITION;
 
 typedef char BALL_MESSAGE_POSITION_LAYOUT[(sizeof(BALL_MESSAGE_POSITION) == 4 && offsetof(BALL_MESSAGE_POSITION, x) == 0 && offsetof(BALL_MESSAGE_POSITION, y) == 2) ? 1 : -1];
