@@ -9,10 +9,18 @@
   <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration"><ConfigurationType>Application</ConfigurationType><UseDebugLibraries>true</UseDebugLibraries><PlatformToolset>v143</PlatformToolset><CharacterSet>MultiByte</CharacterSet></PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration"><ConfigurationType>Application</ConfigurationType><UseDebugLibraries>false</UseDebugLibraries><PlatformToolset>v143</PlatformToolset><CharacterSet>MultiByte</CharacterSet><WholeProgramOptimization>true</WholeProgramOptimization></PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup><USE_NET Condition="'$(USE_NET)'==''">1</USE_NET></PropertyGroup>
+  <Import Project="..\..\..\..\xport\src\platform\win\net.props" />
+  <ItemGroup Condition="'$(USE_NET)'=='1'">
+    <ClCompile Include="..\..\multiplayer.c" />
+    <ClInclude Include="..\..\multiplayer.h" />
+    <ClCompile Include="..\..\multiplayer_state.c" />
+    <ClInclude Include="..\..\multiplayer_state.h" />
+  </ItemGroup>
   <ImportGroup Label="ExtensionSettings"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" /></ImportGroup>
   <PropertyGroup>
     <UseXcrt Condition="'$(UseXcrt)'==''">true</UseXcrt>
-    <XcrtEnabled Condition="'$(Configuration)'=='Release' and '$(UseXcrt)'=='true'">true</XcrtEnabled>
+    <XcrtEnabled Condition="'$(Configuration)'=='Release' and '$(UseXcrt)'=='true' and '$(USE_NET)'!='1'">true</XcrtEnabled>
   </PropertyGroup>
   <PropertyGroup><NativeArch Condition="'$(Platform)'=='Win32'">x86</NativeArch><NativeArch Condition="'$(Platform)'=='x64'">x64</NativeArch><OutDir>$(ProjectDir)..\..\..\bin\</OutDir><IntDir>$(ProjectDir)..\..\..\_build\$(NativeArch)\$(Configuration)\</IntDir><LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory><LocalDebuggerCommand>$(TargetPath)</LocalDebuggerCommand><DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor><LinkIncremental>false</LinkIncremental></PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='Debug'"><TargetName>T3_debug</TargetName></PropertyGroup>

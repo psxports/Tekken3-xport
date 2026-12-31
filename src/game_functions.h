@@ -116,6 +116,7 @@ void frontend_draw_background(uint32 draw_mode);
 uint32 movie_prepare(uint32 selection);
 uint32 movie_poll(void);
 uint32 frontend_apply_disp_settings(void);
+void frontend_draw_face_button(uint32 x, uint32 y, uint32 button);
 uint32 frontend_draw_face_button_icons(uint32 x, uint32 y);
 uint32 frontend_draw_selection_highlight(uint32 x, uint32 y, uint32 width, uint32 pulse);
 uint32 frontend_select_demo_fighters(void);

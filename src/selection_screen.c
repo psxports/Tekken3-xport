@@ -316,6 +316,23 @@ typedef struct SELECTION_SCENE_STATE
     SELECTION_PLAYER_STATE players[2];
 } SELECTION_SCENE_STATE;
 
+#if USE_NET
+sint32 selection_validate_snapshot(const uint8 *data)
+{
+    SELECTION_SCENE_STATE scene;
+    memcpy(&scene, data, sizeof(scene));
+    if (scene.flow.mode != 1)
+        return 0;
+    for (uint32 i = 0; i < 2; ++i)
+    {
+        const SELECTION_PLAYER_STATE *p = &scene.players[i];
+        if (p->side != i || p->column >= 7 || p->row >= 3 || p->phase > 15 || p->sel_count > 8 || p->team_size > 8 || p->result_setting > 10)
+            return 0;
+    }
+    return 1;
+}
+#endif
+
 typedef char SELECTION_SCENE_LAYOUT_CHECK[(offsetof(SELECTION_FLOW, mode) == 0 && offsetof(SELECTION_FLOW, idle_ticks) == 4 && offsetof(SELECTION_FLOW, fade_mode) == 8 && offsetof(SELECTION_FLOW, fade_level) == 12 && offsetof(SELECTION_FLOW, background_scroll) == 16 && offsetof(SELECTION_FLOW, label_scroll) == 20 && offsetof(SELECTION_PLAYER_STATE, phase) == 0 && offsetof(SELECTION_PLAYER_STATE, side) == 4 && offsetof(SELECTION_PLAYER_STATE, column) == 8 && offsetof(SELECTION_PLAYER_STATE, row) == 12 && offsetof(SELECTION_PLAYER_STATE, team_x) == 16 && offsetof(SELECTION_PLAYER_STATE, team_y) == 20 && offsetof(SELECTION_PLAYER_STATE, cursor_style) == 24 && offsetof(SELECTION_PLAYER_STATE, label_style) == 28 && offsetof(SELECTION_PLAYER_STATE, team_style) == 32 && offsetof(SELECTION_PLAYER_STATE, available_mask) == 36 && offsetof(SELECTION_PLAYER_STATE, team_size) == 40 && offsetof(SELECTION_PLAYER_STATE, sel_count) == 44 && offsetof(SELECTION_PLAYER_STATE, single_selection) == 48 &&
                                            offsetof(SELECTION_PLAYER_STATE, team_costume) == 52 && sizeof(SELECTION_FLOW) == 24 && offsetof(SELECTION_PLAYER_STATE, fighters) == 56 && offsetof(SELECTION_PLAYER_STATE, result_setting) == 88 && offsetof(SELECTION_PLAYER_STATE, result_target_x) == 92 && offsetof(SELECTION_PLAYER_STATE, result_cur_x) == 96 && offsetof(SELECTION_PLAYER_STATE, last_packed_character) == 100 && sizeof(MATCH_COSTUME_CHOICE) == 16 && offsetof(SELECTION_LAYOUT, cursor_x_offset) == 16 && sizeof(SELECTION_LAYOUT) == 52 && offsetof(SELECTION_PLAYER_STATE, costume) == 104 && offsetof(SELECTION_PLAYER_STATE, layout) == 120 && sizeof(SELECTION_PLAYER_STATE) == 172 && offsetof(SELECTION_SCENE_STATE, players) == 24 && sizeof(SELECTION_SCENE_STATE) == WORK_SELECTION_STATE_BYTES && sizeof(SELECTION_SCENE_STATE) <= WORK_SCENE_RESOURCE_BYTES)
                                               ? 1

@@ -32,6 +32,9 @@ PAD_STATE *pad_set_rumble_enabled(uint32 pad, uint32 enabled);
 uint32 pad_get_kind(uint32 pad);
 uint32 pad_is_connected(uint32 pad);
 void pad_update(uint32 mode);
+#if USE_NET
+uint16 pad_sample_local(void);
+#endif
 
 uint32 pad_draw_start_prompt(void);
 

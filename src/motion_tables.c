@@ -234,6 +234,29 @@ static const struct
     {65383, {0x0032, 5184}  },
 };
 
+#if USE_NET
+const uint16 *motion_reaction_snapshot_row(uint32 index)
+{
+    uint32 count = sizeof(reaction_words) / sizeof(*reaction_words);
+    if (index < count)
+        return index <= count - 21 ? reaction_words + index : NULL;
+    index -= count;
+    return index < sizeof(extra_reactions) / sizeof(*extra_reactions) ? extra_reactions[index].values : NULL;
+}
+
+uint32 motion_reaction_snapshot_index(const uint16 *row)
+{
+    uint32 count = sizeof(reaction_words) / sizeof(*reaction_words);
+    for (uint32 i = 0; i <= count - 21; ++i)
+        if (row == reaction_words + i)
+            return i;
+    for (uint32 i = 0; i < sizeof(extra_reactions) / sizeof(*extra_reactions); ++i)
+        if (row == extra_reactions[i].values)
+            return count + i;
+    return 0xFFFFFFFFu;
+}
+#endif
+
 const uint16 *motion_reaction_row(uint16 selector)
 {
     uint32 word = selector & 0xF000 ? 13294u + (selector & 0xFFFu) : (uint32)selector * 21u;

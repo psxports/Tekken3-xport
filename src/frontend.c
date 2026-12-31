@@ -361,40 +361,22 @@ static const uint32 menu_icon_triangle = 0x7ED5E06C;
 static const uint32 menu_icon_cross = 0x7ED6E078;
 static const uint32 menu_icon_circle = 0x7ED7E084;
 
+void frontend_draw_face_button(uint32 x, uint32 y, uint32 button)
+{
+    uint32 *ordering = graphics_ui_ordering_entry(0) + 4;
+    uint32 tex = button == 0x80 ? menu_icon_sq : button == 0x10 ? menu_icon_triangle : button == 0x40 ? menu_icon_cross : menu_icon_circle;
+    uint32 cursor = graphics_append_native_four_word_packet(ordering, work_memory.packet_cursor, 0x65000000, (x & 0xFFFF) | (y << 16), 0x0014000C, tex);
+    work_memory.packet_cursor = graphics_append_native_draw_mode(ordering, cursor, 31);
+}
+
 uint32 frontend_draw_face_button_icons(uint32 x, uint32 y)
 {
-    uint32 cursor;
-    uint32 *ordering;
-    uint32 tex;
-    uint32 packed_y = y << 16;
-
     FUNCTION_MARKER(0x800DC098, "SLUS_004.02-BNS-logical-05");
-    cursor = work_memory.packet_cursor;
-    ordering = graphics_ui_ordering_entry(0);
-    tex = menu_icon_sq;
-    ordering += 4;
-    cursor = graphics_append_native_four_word_packet(ordering, cursor, 0x65000000, (x & 0xFFFF) | packed_y, 0x0014000C, tex);
-    cursor = graphics_append_native_draw_mode(ordering, cursor, 31);
-    ordering = graphics_ui_ordering_entry(0);
-    tex = menu_icon_triangle;
-    work_memory.packet_cursor = cursor;
-    ordering += 4;
-    cursor = graphics_append_native_four_word_packet(ordering, cursor, 0x65000000, ((x + 18) & 0xFFFF) | packed_y, 0x0014000C, tex);
-    cursor = graphics_append_native_draw_mode(ordering, cursor, 31);
-    ordering = graphics_ui_ordering_entry(0);
-    tex = menu_icon_cross;
-    work_memory.packet_cursor = cursor;
-    ordering += 4;
-    cursor = graphics_append_native_four_word_packet(ordering, cursor, 0x65000000, ((x + 36) & 0xFFFF) | packed_y, 0x0014000C, tex);
-    cursor = graphics_append_native_draw_mode(ordering, cursor, 31);
-    ordering = graphics_ui_ordering_entry(0);
-    tex = menu_icon_circle;
-    work_memory.packet_cursor = cursor;
-    ordering += 4;
-    cursor = graphics_append_native_four_word_packet(ordering, cursor, 0x65000000, ((x + 80) & 0xFFFF) | packed_y, 0x0014000C, tex);
-    cursor = graphics_append_native_draw_mode(ordering, cursor, 31);
-    work_memory.packet_cursor = cursor;
-    return cursor;
+    frontend_draw_face_button(x, y, 0x80);
+    frontend_draw_face_button(x + 18, y, 0x10);
+    frontend_draw_face_button(x + 36, y, 0x40);
+    frontend_draw_face_button(x + 80, y, 0x20);
+    return work_memory.packet_cursor;
 }
 
 uint32 frontend_draw_selection_highlight(uint32 x, uint32 y, uint32 width, uint32 pulse)

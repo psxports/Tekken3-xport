@@ -252,6 +252,9 @@ typedef struct CAMERA_STATE
 } CAMERA_STATE;
 
 extern CAMERA_STATE camera_state;
+#if USE_NET
+const CAMERA_RETURN_TRACK *camera_return_by_index(uint32 index);
+#endif
 
 void camera_update(const ACTOR_IDENTITY *actor, const ACTOR_IDENTITY *opponent, uint32 *presentation_phase, uint32 incoming_result);
 

@@ -7,6 +7,7 @@
 #include "game_functions.h"
 #include "frontend_assets.h"
 #include "hd.h"
+#include "multiplayer.h"
 #include "psx_gpu.h"
 
 static void game_flow_load_extra(void);
@@ -37,17 +38,20 @@ static const uint8 frontend_menu_text_6[18] = "TEKKEN FORCE MODE";
 static const uint8 frontend_menu_text_7[14] = "PRACTICE MODE";
 static const uint8 frontend_menu_text_8[13] = "THEATER MODE";
 static const uint8 frontend_menu_text_9[12] = "OPTION MODE";
-static const FRONTEND_MENU_ENTRY frontend_menu_entries[10] = {
-    {frontend_menu_text_0, 0,  0, 5,  0},
-    {frontend_menu_text_1, 1,  1, 2,  0},
-    {frontend_menu_text_2, 2,  0, 7,  0},
-    {frontend_menu_text_3, 3,  0, 6,  0},
-    {frontend_menu_text_4, 4,  0, 1,  0},
-    {frontend_menu_text_5, 7,  0, 4,  0},
-    {frontend_menu_text_6, 8,  0, 8,  0},
-    {frontend_menu_text_7, 5,  0, 0,  0},
-    {frontend_menu_text_8, 10, 0, 12, 0},
-    {frontend_menu_text_9, 9,  0, 9,  0},
+static const FRONTEND_MENU_ENTRY frontend_menu_entries[] = {
+    {frontend_menu_text_0,         0,  0, 5,  0},
+    {frontend_menu_text_1,         1,  1, 2,  0},
+    {frontend_menu_text_2,         2,  0, 7,  0},
+    {frontend_menu_text_3,         3,  0, 6,  0},
+    {frontend_menu_text_4,         4,  0, 1,  0},
+    {frontend_menu_text_5,         7,  0, 4,  0},
+    {frontend_menu_text_6,         8,  0, 8,  0},
+    {frontend_menu_text_7,         5,  0, 0,  0},
+    {frontend_menu_text_8,         10, 0, 12, 0},
+    {frontend_menu_text_9,         9,  0, 9,  0},
+#if USE_NET
+    {(const uint8 *)"MULTIPLAYER", 11, 0, 2,  0},
+#endif
 };
 
 GAME_FLOW_STATE game_flow;
@@ -220,6 +224,11 @@ void game_flow_run(void)
             uint32 pause_owner = round_state.pause.sim_owner;
             uint32 held = round_state.simulation_hold;
 
+            if (!multiplayer_step())
+            {
+                field_cursor = field;
+                break;
+            }
             gpu_frame_begin();
             frame_clock_step(capture);
             gpu_frame_end();
@@ -276,6 +285,7 @@ uint32 game_flow_start_frontend(uint32 mode)
     uint32 transitioned = 0;
     uint32 prev;
     FUNCTION_MARKER(0x8004F8F8, "SLUS_004.02");
+    multiplayer_end();
     frame_clock_set_manual(1);
     if (mode == 3)
     {
@@ -536,6 +546,28 @@ uint32 game_flow_advance_cycle(void)
     return result;
 }
 
+static void frontend_highlight_band(uint32 center, uint32 top, uint32 radius, uint32 height, uint32 color)
+{
+    uint32 *ordering = graphics_ui_ordering_entry(0) + 2;
+    uint32 cursor = work_memory.packet_cursor;
+    uint32 bottom = (top + height) << 16;
+    uint32 left = center - radius;
+    uint32 right = center + radius;
+    top <<= 16;
+    cursor = graphics_append_native_gouraud_quad(ordering, cursor, 0x38000000, color, 0, color, top | left, top | center, bottom | left, bottom | center);
+    work_memory.packet_cursor = cursor;
+    work_memory.packet_cursor = graphics_append_native_gouraud_quad(ordering, cursor, color | 0x38000000, 0, color, 0, top | center, top | right, bottom | center, bottom | right);
+}
+
+void frontend_menu_highlight(uint32 center, uint32 top, uint32 radius, uint32 height, uint32 intensity)
+{
+    uint32 dark = graphics_scale_rgb(0x00C0C0C0, intensity);
+    uint32 light = graphics_scale_rgb(0x00F8F8F8, intensity);
+    frontend_highlight_band(center, top, radius, 2, light);
+    frontend_highlight_band(center, top + height - 2, radius, 2, light);
+    frontend_highlight_band(center, top, radius - 8, height, dark);
+}
+
 static uint32 frontend_menu_update(void)
 {
     uint32 buttons;
@@ -570,8 +602,6 @@ static uint32 frontend_menu_update(void)
     uint32 len;
     uint32 locked;
     uint32 color;
-    uint32 dark;
-    uint32 light;
     PSX_RECT rect;
 
     FUNCTION_MARKER(0x800DB5B4, "SLUS_004.02-BNS-logical-05");
@@ -617,7 +647,7 @@ static uint32 frontend_menu_update(void)
             dst = frontend_menu.entries;
             count = 0;
             frontend_menu.locked = 0;
-            for (idx = 0; idx < 10; ++idx)
+            for (idx = 0; idx < sizeof(frontend_menu_entries) / sizeof(*src); ++idx)
             {
                 *dst = *src;
                 dst->newly_unlocked = 0;
@@ -664,6 +694,15 @@ static uint32 frontend_menu_update(void)
             game_flow.phase = (uint16)1;
             break;
         case 1:
+            if (multiplayer_menu(first, x))
+            {
+                if (!multiplayer_visible() && !multiplayer_active())
+                {
+                    game_flow.phase = 0;
+                    return 0x800B0000;
+                }
+                break;
+            }
             val = game_flow.timer;
             if ((sint32)val >= 2)
                 SetDispMask(1);
@@ -720,7 +759,13 @@ static uint32 frontend_menu_update(void)
         case 2:
             sel = frontend_menu.sel;
             val = frontend_menu.entries[sel].mode;
-            if (val == 9)
+            if (val == 11)
+            {
+                frontend_menu.locked = 0;
+                game_flow.phase = 1;
+                multiplayer_open();
+            }
+            else if (val == 9)
                 game_flow_start_frontend(5);
             else if (val == 10)
             {
@@ -764,6 +809,13 @@ static uint32 frontend_menu_update(void)
     work_memory.ui_packet_bank = &packet_bank;
     cursor = 0;
     work_memory.packet_cursor = cursor;
+    if (multiplayer_visible())
+    {
+        multiplayer_draw();
+        work_memory.ui_packet_bank = saved_bank;
+        work_memory.packet_cursor = saved_cursor;
+        return 0x800B0000;
+    }
     cursor = graphics_append_native_draw_area(ordering + 7, cursor, &rect);
     ordering = graphics_ui_ordering_entry(0);
     work_memory.packet_cursor = cursor;
@@ -831,27 +883,7 @@ static uint32 frontend_menu_update(void)
         frontend_menu.highlight = val;
         if ((sint32)val >= 257)
             frontend_menu.highlight = 256;
-        dark = graphics_scale_rgb(0x00C0C0C0, frontend_menu.highlight);
-        light = graphics_scale_rgb(0x00F8F8F8, frontend_menu.highlight);
-        cursor = work_memory.packet_cursor;
-        ordering = graphics_ui_ordering_entry(0);
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, light, 0, light, 0x01680000, 0x016800B8, 0x016A0000, 0x016A00B8);
-        ordering = graphics_ui_ordering_entry(0);
-        work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, light | 0x38000000, 0, light, 0, 0x016800B8, 0x01680170, 0x016A00B8, 0x016A0170);
-        ordering = graphics_ui_ordering_entry(0);
-        work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, light, 0, light, 0x01820000, 0x018200B8, 0x01840000, 0x018400B8);
-        ordering = graphics_ui_ordering_entry(0);
-        work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, light | 0x38000000, 0, light, 0, 0x018200B8, 0x01820170, 0x018400B8, 0x01840170);
-        ordering = graphics_ui_ordering_entry(0);
-        work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, 0x38000000, dark, 0, dark, 0x01680008, 0x016800B8, 0x01840008, 0x018400B8);
-        ordering = graphics_ui_ordering_entry(0);
-        work_memory.packet_cursor = cursor;
-        cursor = graphics_append_native_gouraud_quad(ordering + 2, cursor, dark | 0x38000000, 0, dark, 0, 0x016800B8, 0x01680168, 0x018400B8, 0x01840168);
-        work_memory.packet_cursor = cursor;
+        frontend_menu_highlight(184, 360, 184, 28, frontend_menu.highlight);
     }
     frontend_draw_background(5);
     work_memory.ui_packet_bank = saved_bank;

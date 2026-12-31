@@ -22,7 +22,7 @@ typedef struct FRONTEND_MENU_STATE
     uint32 input_mask;
     uint8 sel;
     uint8 select_options;
-    FRONTEND_MENU_ENTRY entries[10];
+    FRONTEND_MENU_ENTRY entries[11];
 } FRONTEND_MENU_STATE;
 
 enum
@@ -30,6 +30,7 @@ enum
     FRONTEND_MENU_PACKET_BYTES = 15360
 };
 
+void frontend_menu_highlight(uint32 center, uint32 top, uint32 radius, uint32 height, uint32 intensity);
 extern FRONTEND_MENU_STATE frontend_menu;
 extern uint32 frontend_menu_packets[2][FRONTEND_MENU_PACKET_BYTES / sizeof(uint32)];
 void frontend_draw_copyright(void);

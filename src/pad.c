@@ -1,4 +1,5 @@
 #include "pad.h"
+#include "multiplayer.h"
 #include "game_functions.h"
 
 typedef struct PAD_START_PROMPT
@@ -255,6 +256,14 @@ static uint32 pad_set_rumble(uint32 pad, uint32 first, uint32 second)
     return 0;
 }
 
+#if USE_NET
+uint16 pad_sample_local(void)
+{
+    pad_update_device(&pad_state[0]);
+    return pad_state[0].buttons;
+}
+#endif
+
 uint32 pad_get_kind(uint32 pad)
 {
     FUNCTION_MARKER(0x8002A0FC, "SLUS_004.02");
@@ -288,6 +297,8 @@ void pad_update(uint32 mode)
         connected_mask = 1;
     if (pad_state[1].kind)
         connected_mask = (uint8)(connected_mask | 2);
+    if (multiplayer_input(&pad_state[0].buttons, &pad_state[1].buttons))
+        connected_mask = 3;
     buttons = pad_state[0].buttons;
     mapped = 0;
     for (idx = 0; idx < 16; ++idx)
@@ -301,6 +312,7 @@ void pad_update(uint32 mode)
         mapped &= 0xAFFF;
     if ((mapped & 0xA000) == 0xA000)
         mapped &= 0x5FFF;
+    mapped = multiplayer_mapped(0, mapped);
     prev = pad_input.mapped_held[0];
     pad_input.mapped_held[0] = (uint16)mapped;
     buttons = pad_state[1].buttons;
@@ -317,6 +329,7 @@ void pad_update(uint32 mode)
         mapped &= 0xAFFF;
     if ((mapped & 0xA000) == 0xA000)
         mapped &= 0x5FFF;
+    mapped = multiplayer_mapped(1, mapped);
     prev = pad_input.mapped_held[1];
     pad_input.mapped_held[1] = (uint16)mapped;
     pad_input.mapped_pressed[1] = (uint16)((mapped ^ prev) & mapped);

@@ -776,6 +776,13 @@ static const CAMERA_RETURN_TRACK camera_return_tracks[6] = {
     {0,  100, 0, 0, 0,    0,    {0, 0, 102, -102},    {796, 455, 568, 682}    },
 };
 
+#if USE_NET
+const CAMERA_RETURN_TRACK *camera_return_by_index(uint32 index)
+{
+    return index < sizeof(camera_return_tracks) / sizeof(*camera_return_tracks) ? &camera_return_tracks[index] : NULL;
+}
+#endif
+
 static const CAMERA_RETURN_TRACK *const camera_hit_tracks[CAMERA_HIT_CHOICE_COUNT][4] = {
     {&camera_return_tracks[1], &camera_return_tracks[1], &camera_return_tracks[1], &camera_return_tracks[5]},
     {&camera_return_tracks[2], &camera_return_tracks[2], &camera_return_tracks[2], &camera_return_tracks[5]},

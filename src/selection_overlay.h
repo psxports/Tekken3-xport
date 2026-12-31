@@ -37,5 +37,8 @@ typedef struct SELECTION_OVERLAY_CONTROL
 extern SELECTION_OVERLAY_CONTROL selection_overlay_control;
 
 void selection_overlay_dispatch(void);
+#if USE_NET
+sint32 selection_validate_snapshot(const uint8 *data);
+#endif
 
 #endif
