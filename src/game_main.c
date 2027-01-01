@@ -4,7 +4,7 @@
 #include "xport.h"
 #include "game_functions.h"
 #include "hd.h"
-#include "multiplayer.h"
+#include "online.h"
 #include "psx_gpu.h"
 #include "render_scratch.h"
 
@@ -22,7 +22,7 @@ static XportCleanup game_previous_cleanup;
 
 static void game_cleanup(void)
 {
-    multiplayer_close();
+    online_close();
     hd_free();
     if (game_previous_cleanup)
         game_previous_cleanup();

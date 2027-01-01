@@ -7,7 +7,7 @@
 #include "game_functions.h"
 #include "frontend_assets.h"
 #include "hd.h"
-#include "multiplayer.h"
+#include "online.h"
 #include "psx_gpu.h"
 
 static void game_flow_load_extra(void);
@@ -224,7 +224,7 @@ void game_flow_run(void)
             uint32 pause_owner = round_state.pause.sim_owner;
             uint32 held = round_state.simulation_hold;
 
-            if (!multiplayer_step())
+            if (!online_step())
             {
                 field_cursor = field;
                 break;
@@ -285,7 +285,7 @@ uint32 game_flow_start_frontend(uint32 mode)
     uint32 transitioned = 0;
     uint32 prev;
     FUNCTION_MARKER(0x8004F8F8, "SLUS_004.02");
-    multiplayer_end();
+    online_end();
     frame_clock_set_manual(1);
     if (mode == 3)
     {
@@ -694,9 +694,9 @@ static uint32 frontend_menu_update(void)
             game_flow.phase = (uint16)1;
             break;
         case 1:
-            if (multiplayer_menu(first, x))
+            if (online_menu(first, x))
             {
-                if (!multiplayer_visible() && !multiplayer_active())
+                if (!online_visible() && !online_active())
                 {
                     game_flow.phase = 0;
                     return 0x800B0000;
@@ -763,7 +763,7 @@ static uint32 frontend_menu_update(void)
             {
                 frontend_menu.locked = 0;
                 game_flow.phase = 1;
-                multiplayer_open();
+                online_open();
             }
             else if (val == 9)
                 game_flow_start_frontend(5);
@@ -809,9 +809,9 @@ static uint32 frontend_menu_update(void)
     work_memory.ui_packet_bank = &packet_bank;
     cursor = 0;
     work_memory.packet_cursor = cursor;
-    if (multiplayer_visible())
+    if (online_visible())
     {
-        multiplayer_draw();
+        online_draw();
         work_memory.ui_packet_bank = saved_bank;
         work_memory.packet_cursor = saved_cursor;
         return 0x800B0000;

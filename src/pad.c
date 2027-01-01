@@ -1,5 +1,5 @@
 #include "pad.h"
-#include "multiplayer.h"
+#include "online.h"
 #include "game_functions.h"
 
 typedef struct PAD_START_PROMPT
@@ -297,7 +297,7 @@ void pad_update(uint32 mode)
         connected_mask = 1;
     if (pad_state[1].kind)
         connected_mask = (uint8)(connected_mask | 2);
-    if (multiplayer_input(&pad_state[0].buttons, &pad_state[1].buttons))
+    if (online_input(&pad_state[0].buttons, &pad_state[1].buttons))
         connected_mask = 3;
     buttons = pad_state[0].buttons;
     mapped = 0;
@@ -312,7 +312,7 @@ void pad_update(uint32 mode)
         mapped &= 0xAFFF;
     if ((mapped & 0xA000) == 0xA000)
         mapped &= 0x5FFF;
-    mapped = multiplayer_mapped(0, mapped);
+    mapped = online_mapped(0, mapped);
     prev = pad_input.mapped_held[0];
     pad_input.mapped_held[0] = (uint16)mapped;
     buttons = pad_state[1].buttons;
@@ -329,7 +329,7 @@ void pad_update(uint32 mode)
         mapped &= 0xAFFF;
     if ((mapped & 0xA000) == 0xA000)
         mapped &= 0x5FFF;
-    mapped = multiplayer_mapped(1, mapped);
+    mapped = online_mapped(1, mapped);
     prev = pad_input.mapped_held[1];
     pad_input.mapped_held[1] = (uint16)mapped;
     pad_input.mapped_pressed[1] = (uint16)((mapped ^ prev) & mapped);

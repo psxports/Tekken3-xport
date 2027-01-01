@@ -1,4 +1,4 @@
-#include "multiplayer_state.h"
+#include "online_state.h"
 
 #if USE_NET
     #include <string.h>

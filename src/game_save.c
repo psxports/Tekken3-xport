@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "game_functions.h"
-#include "multiplayer.h"
+#include "online.h"
 
 static const uint8 game_save_notice[25] = "%c%f%H%VAUTO SAVE ERROR!";
 static const uint8 game_store_error[] = "%c%f%H%VSAVE ERROR!";
@@ -38,7 +38,7 @@ void game_save_initialize(void)
 uint32 game_save_mark_dirty(void)
 {
     FUNCTION_MARKER(0x8004C390, "SLUS_004.02");
-    if (multiplayer_active())
+    if (online_active())
         return 1;
     game_settings_refresh_unlocks();
     game_save_state.dirty = (uint8)1;

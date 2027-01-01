@@ -1,5 +1,5 @@
-#ifndef MULTIPLAYER_STATE_H
-#define MULTIPLAYER_STATE_H
+#ifndef ONLINE_STATE_H
+#define ONLINE_STATE_H
 
 #include "xport.h"
 

@@ -12,10 +12,10 @@
   <PropertyGroup><USE_NET Condition="'$(USE_NET)'==''">1</USE_NET></PropertyGroup>
   <Import Project="..\..\..\..\xport\src\platform\win\net.props" />
   <ItemGroup Condition="'$(USE_NET)'=='1'">
-    <ClCompile Include="..\..\multiplayer.c" />
-    <ClInclude Include="..\..\multiplayer.h" />
-    <ClCompile Include="..\..\multiplayer_state.c" />
-    <ClInclude Include="..\..\multiplayer_state.h" />
+    <ClCompile Include="..\..\online.c" />
+    <ClInclude Include="..\..\online.h" />
+    <ClCompile Include="..\..\online_state.c" />
+    <ClInclude Include="..\..\online_state.h" />
   </ItemGroup>
   <ImportGroup Label="ExtensionSettings"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" /></ImportGroup>
   <PropertyGroup>

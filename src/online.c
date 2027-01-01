@@ -1,5 +1,5 @@
-#include "multiplayer.h"
-#include "multiplayer_state.h"
+#include "online.h"
+#include "online_state.h"
 
 #if USE_NET
     #include <stdio.h>
@@ -10,7 +10,9 @@
 
 enum
 {
-    INPUT_DELAY = 3,
+    INPUT_PERIOD = FIELD_RATE / 30,
+    INPUT_DELAY = INPUT_PERIOD,
+    INPUT_MASK = 0x00F5F9FF,
     INPUT_WINDOW = 16,
     LINK_TIMEOUT = 600,
     ACCEPT = 0x840,
@@ -21,12 +23,12 @@ enum
 typedef struct DUEL_INPUT
 {
     uint32 buttons[2];
-    uint32 checksum[2];
+    uint32 checksum[2], end;
 } DUEL_INPUT;
 
 enum
 {
-    DUEL_PROTOCOL = 7,
+    DUEL_PROTOCOL = 12,
     COMMAND_RESUME = 0x7FFFFFFF,
     COMMAND_EXIT = 0x7FFFFFFE,
     COMMAND_EPOCH = 0x7FFFFFFD
@@ -35,7 +37,7 @@ enum
 typedef struct DUEL
 {
     uint32 active, side, peer, epoch, connection, match;
-    uint32 sent, received, frame, origin;
+    uint32 sampled, sent, received, frame, origin;
     uint32 checkpoint, loading, expected, muted, queued;
     uint32 solo, restoring, confirmed, owner, token, seed;
     uint32 handback, acknowledged;
@@ -114,7 +116,8 @@ static void membership(sint32 save)
 }
 
 static const char *failure;
-static const NET_SESSION_CONFIG config = {"t3", "T3RM", "T3PK", "T3LN", DUEL_PROTOCOL, 1, 1, 0x54334C4E, 37823, xport_frame, 0, 1};
+// compact reliable commands carry exact spans and state checksums
+static const NET_SESSION_CONFIG config = {"t3", "T3RM", "T3PK", "T3LN", DUEL_PROTOCOL, 1, 1, 0x54334C4E, 37823, xport_frame, 0, 1, NET_SESSION_SPARSE};
 
 static struct
 {
@@ -126,7 +129,6 @@ static struct
 
 static void receive_input(uint32 token, uint32 tick, uint32 input, uint32 checksum)
 {
-    DUEL_INPUT *entry = &duel.queue[tick % INPUT_WINDOW];
     if (token != duel.peer)
         return;
     if (tick == COMMAND_EXIT)
@@ -149,14 +151,34 @@ static void receive_input(uint32 token, uint32 tick, uint32 input, uint32 checks
     }
     if (duel.solo && !duel.confirmed)
         return;
-    if (tick != duel.received + 1 || tick >= duel.frame + INPUT_WINDOW || (input & ~0x00F5F9FFu))
+    // consecutive endpoints on the ordered channel define the exact span
+    uint32 peer = 1 - duel.side;
+    uint32 held = duel.queue[duel.received % INPUT_WINDOW].buttons[peer];
+    if (tick <= duel.received || tick - duel.received > INPUT_PERIOD || tick >= duel.frame + INPUT_WINDOW ||
+        (input & ~INPUT_MASK) || (input == held && tick % INPUT_PERIOD) ||
+        duel.received / INPUT_PERIOD != (tick - 1) / INPUT_PERIOD)
     {
         failure = "BAD INPUT";
         return;
     }
-    entry->buttons[1 - duel.side] = input;
-    entry->checksum[1 - duel.side] = checksum;
+    // only the last step of a span can change the held buttons
+    for (uint32 step = duel.received + 1; step <= tick; ++step)
+    {
+        DUEL_INPUT *entry = &duel.queue[step % INPUT_WINDOW];
+        entry->buttons[peer] = step == tick ? input : held;
+        entry->end = step == duel.received + 1 ? tick : 0;
+        entry->checksum[peer] = checksum;
+    }
     duel.received = tick;
+}
+
+// fold every completed state in the sender's exact span before consuming its first input
+static uint32 span_checksum(uint32 first, uint32 last)
+{
+    uint32 value = first;
+    for (uint32 tick = first; tick <= last; ++tick)
+        value = (value ^ duel.queue[tick % INPUT_WINDOW].checksum[duel.side]) * 16777619u;
+    return value;
 }
 
 static uint32 state_checksum(void)
@@ -225,7 +247,7 @@ static void clear_duel(void)
     lobby.returning = 0;
 }
 
-void multiplayer_close(void)
+void online_close(void)
 {
     if (lobby.editing)
         xport_text_capture(0);
@@ -246,25 +268,25 @@ void multiplayer_close(void)
     clear_duel();
 }
 
-void multiplayer_end(void)
+void online_end(void)
 {
     if (!duel.active)
         return;
     game_settings = duel.settings;
     pad_input = duel.pad;
     memcpy(score_recs, duel.scores, sizeof(score_recs));
-    multiplayer_close();
+    online_close();
     if (failure)
         lobby.open = 1;
 }
 
-sint32 multiplayer_active(void)
+sint32 online_active(void)
 {
     return duel.active;
 }
 
 // keep raw menu buttons and each player's own attack bindings
-uint32 multiplayer_mapped(uint32 side, uint32 mapped)
+uint32 online_mapped(uint32 side, uint32 mapped)
 {
     if (!duel.active)
         return mapped;
@@ -282,7 +304,7 @@ static uint32 local_command(uint16 buttons)
     return buttons | ((mapped & 0xF5) << 16);
 }
 
-sint32 multiplayer_input(uint16 *first, uint16 *second)
+sint32 online_input(uint16 *first, uint16 *second)
 {
     if (!duel.active)
         return 0;
@@ -293,7 +315,7 @@ sint32 multiplayer_input(uint16 *first, uint16 *second)
 
 static void reset_window(void)
 {
-    duel.origin = duel.sent = duel.received = duel.frame;
+    duel.origin = duel.sampled = duel.sent = duel.received = duel.frame;
     memset(duel.queue, 0, sizeof(duel.queue));
     memset(duel.buttons, 0, sizeof(duel.buttons));
     duel.progress = xport_frame();
@@ -437,7 +459,7 @@ static sint32 load_snapshot(void)
 }
 
 // each field submits once, even when waiting for a delayed remote command
-sint32 multiplayer_step(void)
+sint32 online_step(void)
 {
     const NET_SESSION_VIEW *view;
     uint32 tick, due;
@@ -519,16 +541,19 @@ sint32 multiplayer_step(void)
         duel.buttons[1 - duel.side] = 0;
         goto advance;
     }
-    if (duel.sent < tick)
+    entry = &duel.queue[tick % INPUT_WINDOW];
+    if (duel.sampled < tick)
     {
-        sint32 result;
-        entry = &duel.queue[tick % INPUT_WINDOW];
         entry->buttons[duel.side] = local_command(local);
         entry->checksum[duel.side] = state_checksum();
-        result = net_session_command_send(session, duel.peer, duel.match, tick, entry->buttons[duel.side], entry->checksum[duel.side]);
-        if (result == NET_ERROR_BACKPRESSURE)
-            return 0;
-        if (result != NET_OK)
+        duel.sampled = tick;
+    }
+    uint32 buttons = entry->buttons[duel.side];
+    sint32 changed = buttons != duel.queue[(tick - 1) % INPUT_WINDOW].buttons[duel.side];
+    if (duel.sent < tick && (changed || tick % INPUT_PERIOD == 0))
+    {
+        uint32 checksum = span_checksum(duel.sent + 1, tick);
+        if (net_session_command_send(session, duel.peer, duel.match, tick, buttons, checksum) != NET_OK)
             return 0;
         duel.sent = tick;
     }
@@ -538,14 +563,17 @@ sint32 multiplayer_step(void)
         if (duel.received < due)
             return 0;
         entry = &duel.queue[due % INPUT_WINDOW];
-        if (entry->checksum[0] != entry->checksum[1])
+        if (entry->end)
         {
-            failure = "MATCH OUT OF SYNC";
-            goto leave;
+            if (entry->end > duel.frame || span_checksum(due, entry->end) != entry->checksum[1 - duel.side])
+            {
+                failure = "MATCH OUT OF SYNC";
+                goto leave;
+            }
+            uint32 completed = entry->end - 1;
+            if (duel.owner != duel.token && completed && net_session_command_confirmed(session, duel.match, completed) == NET_OK)
+                duel.checkpoint = completed;
         }
-        // command N carries the checksum of completed frame N - 1
-        if (duel.owner != duel.token && due > 1 && net_session_command_confirmed(session, duel.match, due - 1) == NET_OK)
-            duel.checkpoint = due - 1;
         memcpy(duel.buttons, entry->buttons, sizeof(duel.buttons));
     }
 advance:
@@ -562,7 +590,7 @@ leave:
 static void browse(void)
 {
     const char *endpoint = getenv("T3_NET_DIRECTORY");
-    multiplayer_close();
+    online_close();
     failure = NULL;
     lobby.syncing = 0;
     lobby.open = 1;
@@ -638,7 +666,7 @@ static void create_room(NET_SESSION *source)
     }
 }
 
-void multiplayer_open(void)
+void online_open(void)
 {
     memset(&lobby, 0, sizeof(lobby));
     membership(0);
@@ -648,7 +676,7 @@ void multiplayer_open(void)
     browse();
 }
 
-sint32 multiplayer_visible(void)
+sint32 online_visible(void)
 {
     return lobby.open;
 }
@@ -1044,7 +1072,7 @@ static void draw_lobby(const NET_SESSION_VIEW *view)
     hint(274, BACK, syncing ? "CANCEL" : "EXIT");
 }
 
-void multiplayer_draw(void)
+void online_draw(void)
 {
     const NET_SESSION_VIEW *view = session ? net_session_view(session) : NULL;
     // two half blends leave the original title artwork at quarter brightness
@@ -1068,7 +1096,7 @@ void multiplayer_draw(void)
     frontend_draw_background(5);
 }
 
-sint32 multiplayer_menu(uint32 keys, uint32 repeat)
+sint32 online_menu(uint32 keys, uint32 repeat)
 {
     const NET_SESSION_VIEW *view;
     if (!lobby.open)
@@ -1095,7 +1123,7 @@ sint32 multiplayer_menu(uint32 keys, uint32 repeat)
         line(3, failure);
         if (keys & (BACK | ACCEPT))
         {
-            multiplayer_close();
+            online_close();
             failure = NULL;
         }
         return 1;
@@ -1115,7 +1143,7 @@ sint32 multiplayer_menu(uint32 keys, uint32 repeat)
                 browser(0, 0);
         }
         else if (keys & BACK)
-            multiplayer_close();
+            online_close();
         else
             browser(keys, repeat);
         return 1;
